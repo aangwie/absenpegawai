@@ -10,7 +10,7 @@
     id="photo-lightbox"
     data-photo-lightbox
     aria-label="{{ $label }}"
-    class="w-[calc(100%-1rem)] max-w-2xl rounded-3xl border-0 bg-transparent p-0 shadow-none backdrop:bg-slate-950/85 backdrop:backdrop-blur-sm sm:w-[calc(100%-2rem)]"
+    class="m-auto max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl rounded-3xl border-0 bg-transparent p-0 shadow-none backdrop:bg-slate-950/85 backdrop:backdrop-blur-sm sm:w-[calc(100%-2rem)]"
 >
     <div class="relative">
         <button

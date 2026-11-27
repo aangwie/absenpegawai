@@ -267,7 +267,7 @@
 
     </div>
 
-    <dialog id="camera-dialog" class="w-[calc(100%-1.5rem)] max-w-md rounded-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-900/60 sm:w-[calc(100%-2rem)]">
+    <dialog id="camera-dialog" class="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-md rounded-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-900/60 sm:w-[calc(100%-2rem)]">
         <div class="max-h-[92dvh] overflow-y-auto p-4 sm:p-5">
             <div class="flex items-center justify-between gap-3">
                 <div>
