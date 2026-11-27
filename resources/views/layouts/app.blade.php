@@ -155,6 +155,9 @@
         </nav>
     @endif
 
+    {{-- Lightbox foto absensi, tersedia untuk semua role. --}}
+    <x-photo-lightbox />
+
     @stack('scripts')
 </body>
 </html>

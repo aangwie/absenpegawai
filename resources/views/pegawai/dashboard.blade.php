@@ -183,16 +183,32 @@
 
                     <div class="mt-4 flex gap-2">
                         @if ($todayAttendance->check_in_photo_url)
-                            <a href="{{ $todayAttendance->check_in_photo_url }}" target="_blank" class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200">
+                            <button type="button"
+                                    class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                    data-lightbox="{{ $todayAttendance->check_in_photo_url }}"
+                                    data-lightbox-group="beranda-hari-ini"
+                                    data-lightbox-caption="Foto absen masuk · {{ $todayAttendance->check_in_at->format('H:i') }} · {{ tanggal_indonesia($today, 'j F Y') }}"
+                                    aria-label="Perbesar foto absen masuk">
                                 <img src="{{ $todayAttendance->check_in_photo_url }}" alt="Foto absen masuk" class="h-24 w-full object-cover transition group-hover:scale-105">
                                 <span class="absolute bottom-1 left-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">Masuk</span>
-                            </a>
+                                <span class="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white opacity-0 transition group-hover:bg-slate-900/30 group-hover:opacity-100">
+                                    <x-icon name="eye" class="size-5" />
+                                </span>
+                            </button>
                         @endif
                         @if ($todayAttendance->check_out_photo_url)
-                            <a href="{{ $todayAttendance->check_out_photo_url }}" target="_blank" class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200">
+                            <button type="button"
+                                    class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                    data-lightbox="{{ $todayAttendance->check_out_photo_url }}"
+                                    data-lightbox-group="beranda-hari-ini"
+                                    data-lightbox-caption="Foto absen pulang · {{ $todayAttendance->check_out_at->format('H:i') }} · {{ tanggal_indonesia($today, 'j F Y') }}"
+                                    aria-label="Perbesar foto absen pulang">
                                 <img src="{{ $todayAttendance->check_out_photo_url }}" alt="Foto absen pulang" class="h-24 w-full object-cover transition group-hover:scale-105">
                                 <span class="absolute bottom-1 left-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">Pulang</span>
-                            </a>
+                                <span class="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white opacity-0 transition group-hover:bg-slate-900/30 group-hover:opacity-100">
+                                    <x-icon name="eye" class="size-5" />
+                                </span>
+                            </button>
                         @endif
                     </div>
                 @else

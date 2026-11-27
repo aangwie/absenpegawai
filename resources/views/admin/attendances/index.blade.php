@@ -96,14 +96,26 @@
                             <td class="table-td">
                                 <div class="flex gap-1.5">
                                     @if ($attendance->check_in_photo_url)
-                                        <a href="{{ $attendance->check_in_photo_url }}" target="_blank" title="Foto masuk">
-                                            <img src="{{ $attendance->check_in_photo_url }}" alt="Foto masuk {{ $attendance->user->name }}" class="size-10 rounded-lg object-cover ring-1 ring-slate-200">
-                                        </a>
+                                        <button type="button"
+                                                class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                data-lightbox="{{ $attendance->check_in_photo_url }}"
+                                                data-lightbox-group="monitoring-absensi"
+                                                data-lightbox-caption="Foto masuk · {{ $attendance->user->name }} · {{ tanggal_indonesia($attendance->work_date, 'j F Y') }} · {{ $attendance->check_in_at->format('H:i') }}"
+                                                title="Perbesar foto masuk"
+                                                aria-label="Perbesar foto masuk {{ $attendance->user->name }}">
+                                            <img src="{{ $attendance->check_in_photo_url }}" alt="Foto masuk {{ $attendance->user->name }}" class="size-10 object-cover transition group-hover:scale-105">
+                                        </button>
                                     @endif
                                     @if ($attendance->check_out_photo_url)
-                                        <a href="{{ $attendance->check_out_photo_url }}" target="_blank" title="Foto pulang">
-                                            <img src="{{ $attendance->check_out_photo_url }}" alt="Foto pulang {{ $attendance->user->name }}" class="size-10 rounded-lg object-cover ring-1 ring-slate-200">
-                                        </a>
+                                        <button type="button"
+                                                class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                data-lightbox="{{ $attendance->check_out_photo_url }}"
+                                                data-lightbox-group="monitoring-absensi"
+                                                data-lightbox-caption="Foto pulang · {{ $attendance->user->name }} · {{ tanggal_indonesia($attendance->work_date, 'j F Y') }} · {{ $attendance->check_out_at->format('H:i') }}"
+                                                title="Perbesar foto pulang"
+                                                aria-label="Perbesar foto pulang {{ $attendance->user->name }}">
+                                            <img src="{{ $attendance->check_out_photo_url }}" alt="Foto pulang {{ $attendance->user->name }}" class="size-10 object-cover transition group-hover:scale-105">
+                                        </button>
                                     @endif
                                     @if (! $attendance->check_in_photo_url && ! $attendance->check_out_photo_url)
                                         <span class="text-xs text-slate-400">Tidak ada</span>

@@ -110,16 +110,32 @@
 
                     <div class="mt-4 grid grid-cols-2 gap-3">
                         @if ($todayAttendance->check_in_photo_url)
-                            <a href="{{ $todayAttendance->check_in_photo_url }}" target="_blank" class="relative block overflow-hidden rounded-xl ring-1 ring-slate-200">
-                                <img src="{{ $todayAttendance->check_in_photo_url }}" alt="Foto absen masuk" class="h-40 w-full object-cover">
+                            <button type="button"
+                                    class="group relative block overflow-hidden rounded-xl ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                    data-lightbox="{{ $todayAttendance->check_in_photo_url }}"
+                                    data-lightbox-group="absensi-hari-ini"
+                                    data-lightbox-caption="Foto absen masuk · {{ $todayAttendance->check_in_at->format('H:i') }} · {{ tanggal_indonesia($today, 'j F Y') }}"
+                                    aria-label="Perbesar foto absen masuk">
+                                <img src="{{ $todayAttendance->check_in_photo_url }}" alt="Foto absen masuk" class="h-40 w-full object-cover transition group-hover:scale-105">
                                 <span class="absolute bottom-1.5 left-1.5 rounded-md bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-white">Masuk</span>
-                            </a>
+                                <span class="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white opacity-0 transition group-hover:bg-slate-900/30 group-hover:opacity-100">
+                                    <x-icon name="eye" class="size-6" />
+                                </span>
+                            </button>
                         @endif
                         @if ($todayAttendance->check_out_photo_url)
-                            <a href="{{ $todayAttendance->check_out_photo_url }}" target="_blank" class="relative block overflow-hidden rounded-xl ring-1 ring-slate-200">
-                                <img src="{{ $todayAttendance->check_out_photo_url }}" alt="Foto absen pulang" class="h-40 w-full object-cover">
+                            <button type="button"
+                                    class="group relative block overflow-hidden rounded-xl ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                    data-lightbox="{{ $todayAttendance->check_out_photo_url }}"
+                                    data-lightbox-group="absensi-hari-ini"
+                                    data-lightbox-caption="Foto absen pulang · {{ $todayAttendance->check_out_at->format('H:i') }} · {{ tanggal_indonesia($today, 'j F Y') }}"
+                                    aria-label="Perbesar foto absen pulang">
+                                <img src="{{ $todayAttendance->check_out_photo_url }}" alt="Foto absen pulang" class="h-40 w-full object-cover transition group-hover:scale-105">
                                 <span class="absolute bottom-1.5 left-1.5 rounded-md bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-white">Pulang</span>
-                            </a>
+                                <span class="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white opacity-0 transition group-hover:bg-slate-900/30 group-hover:opacity-100">
+                                    <x-icon name="eye" class="size-6" />
+                                </span>
+                            </button>
                         @endif
                     </div>
 
@@ -184,14 +200,26 @@
                                     <td class="table-td px-3 sm:px-4">
                                         <div class="flex gap-1.5">
                                             @if ($attendance->check_in_photo_url)
-                                                <a href="{{ $attendance->check_in_photo_url }}" target="_blank" title="Foto masuk">
-                                                    <img src="{{ $attendance->check_in_photo_url }}" alt="Foto masuk {{ $attendance->work_date->format('d/m/Y') }}" class="size-10 rounded-lg object-cover ring-1 ring-slate-200">
-                                                </a>
+                                                <button type="button"
+                                                        class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                        data-lightbox="{{ $attendance->check_in_photo_url }}"
+                                                        data-lightbox-group="riwayat-absensi"
+                                                        data-lightbox-caption="Foto masuk · {{ tanggal_indonesia($attendance->work_date, 'j F Y') }} · {{ $attendance->check_in_at->format('H:i') }}"
+                                                        title="Perbesar foto masuk"
+                                                        aria-label="Perbesar foto masuk {{ $attendance->work_date->format('d/m/Y') }}">
+                                                    <img src="{{ $attendance->check_in_photo_url }}" alt="Foto masuk {{ $attendance->work_date->format('d/m/Y') }}" class="size-10 object-cover transition group-hover:scale-105">
+                                                </button>
                                             @endif
                                             @if ($attendance->check_out_photo_url)
-                                                <a href="{{ $attendance->check_out_photo_url }}" target="_blank" title="Foto pulang">
-                                                    <img src="{{ $attendance->check_out_photo_url }}" alt="Foto pulang {{ $attendance->work_date->format('d/m/Y') }}" class="size-10 rounded-lg object-cover ring-1 ring-slate-200">
-                                                </a>
+                                                <button type="button"
+                                                        class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                        data-lightbox="{{ $attendance->check_out_photo_url }}"
+                                                        data-lightbox-group="riwayat-absensi"
+                                                        data-lightbox-caption="Foto pulang · {{ tanggal_indonesia($attendance->work_date, 'j F Y') }} · {{ $attendance->check_out_at->format('H:i') }}"
+                                                        title="Perbesar foto pulang"
+                                                        aria-label="Perbesar foto pulang {{ $attendance->work_date->format('d/m/Y') }}">
+                                                    <img src="{{ $attendance->check_out_photo_url }}" alt="Foto pulang {{ $attendance->work_date->format('d/m/Y') }}" class="size-10 object-cover transition group-hover:scale-105">
+                                                </button>
                                             @endif
                                         </div>
                                     </td>

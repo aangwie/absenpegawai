@@ -127,9 +127,38 @@
                     <div class="divide-y divide-slate-100">
                         @foreach ($recentAttendances as $attendance)
                             <div class="flex items-center justify-between gap-3 px-5 py-3">
-                                <div class="min-w-0">
-                                    <p class="truncate text-sm font-semibold text-slate-900">{{ $attendance->user->name }}</p>
-                                    <p class="text-xs text-slate-500">{{ $attendance->work_date->format('d M') }} · {{ $attendance->check_in_at->format('H:i') }}–{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</p>
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <div class="flex shrink-0 gap-1">
+                                        @if ($attendance->check_in_photo_url)
+                                            <button type="button"
+                                                    class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                    data-lightbox="{{ $attendance->check_in_photo_url }}"
+                                                    data-lightbox-group="admin-absensi-terbaru"
+                                                    data-lightbox-caption="Foto absen masuk · {{ $attendance->user->name }} · {{ tanggal_indonesia($attendance->work_date, 'j F Y') }} · {{ $attendance->check_in_at->format('H:i') }}"
+                                                    aria-label="Perbesar foto absen masuk {{ $attendance->user->name }}">
+                                                <img src="{{ $attendance->check_in_photo_url }}" alt="Foto masuk {{ $attendance->user->name }}" class="size-10 object-cover transition group-hover:scale-105">
+                                            </button>
+                                        @endif
+                                        @if ($attendance->check_out_photo_url)
+                                            <button type="button"
+                                                    class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                    data-lightbox="{{ $attendance->check_out_photo_url }}"
+                                                    data-lightbox-group="admin-absensi-terbaru"
+                                                    data-lightbox-caption="Foto absen pulang · {{ $attendance->user->name }} · {{ tanggal_indonesia($attendance->work_date, 'j F Y') }} · {{ $attendance->check_out_at->format('H:i') }}"
+                                                    aria-label="Perbesar foto absen pulang {{ $attendance->user->name }}">
+                                                <img src="{{ $attendance->check_out_photo_url }}" alt="Foto pulang {{ $attendance->user->name }}" class="size-10 object-cover transition group-hover:scale-105">
+                                            </button>
+                                        @endif
+                                        @unless ($attendance->check_in_photo_url || $attendance->check_out_photo_url)
+                                            <span class="flex size-10 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                                                <x-icon name="camera" class="size-4" />
+                                            </span>
+                                        @endunless
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-semibold text-slate-900">{{ $attendance->user->name }}</p>
+                                        <p class="text-xs text-slate-500">{{ $attendance->work_date->format('d M') }} · {{ $attendance->check_in_at->format('H:i') }}–{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</p>
+                                    </div>
                                 </div>
                                 <span class="badge shrink-0 bg-slate-100 text-slate-600 ring-slate-200">{{ duration_label($attendance->worked_minutes) }}</span>
                             </div>
