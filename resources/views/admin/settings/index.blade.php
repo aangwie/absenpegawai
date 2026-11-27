@@ -353,6 +353,16 @@
                         </dd>
                     </div>
                     <div class="flex items-center justify-between gap-2">
+                        <dt class="text-slate-500">Ekstensi fileinfo</dt>
+                        <dd>
+                            @if ($system['fileinfo'])
+                                <span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Aktif</span>
+                            @else
+                                <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">Fallback</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
                         <dt class="text-slate-500">Fungsi proc_open</dt>
                         <dd>
                             @if ($system['process'])

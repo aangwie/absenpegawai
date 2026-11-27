@@ -53,6 +53,7 @@ class SettingsTest extends TestCase
             ->assertSee('Migrasi database')
             ->assertSee('Clear cache')
             ->assertSee('Symlink storage')
+            ->assertSee('Ekstensi fileinfo')
             ->assertSee('Status sistem');
     }
 

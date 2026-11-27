@@ -217,6 +217,7 @@ class SettingController extends Controller
             'timezone' => (string) config('app.timezone'),
             'storage_link' => file_exists(public_path('storage')) || is_link(public_path('storage')),
             'zip' => class_exists(ZipArchive::class),
+            'fileinfo' => class_exists(\finfo::class),
             'process' => function_exists('proc_open'),
             'base_writable' => is_writable(base_path()),
             'storage_writable' => is_writable(storage_path()),

@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Models\Attendance;
 use App\Models\SalarySetting;
+use App\Rules\AttendancePhoto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -69,12 +72,10 @@ class AttendanceController extends Controller
     public function checkIn(Request $request): RedirectResponse
     {
         $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photo' => ['required', 'file', new AttendancePhoto('Foto absen masuk')],
         ], [
             'photo.required' => 'Foto absen masuk wajib diambil.',
-            'photo.image' => 'File harus berupa gambar.',
-            'photo.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
-            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+            'photo.file' => 'Foto absen masuk gagal diunggah. Silakan ambil foto ulang.',
         ]);
 
         $user = $request->user();
@@ -88,7 +89,12 @@ class AttendanceController extends Controller
             return back()->with('error', 'Hari Minggu adalah hari libur. Ajukan lembur dan tunggu persetujuan admin sebelum absen.');
         }
 
-        $photoPath = $request->file('photo')->store('attendance/'.$today->format('Y/m'), 'public');
+        $photo = $request->file('photo');
+        $photoPath = $photo->storeAs(
+            'attendance/'.$today->format('Y/m'),
+            $this->photoFilename($photo),
+            'public'
+        );
 
         Attendance::create([
             'user_id' => $user->id,
@@ -125,18 +131,21 @@ class AttendanceController extends Controller
         }
 
         $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photo' => ['required', 'file', new AttendancePhoto('Foto absen pulang')],
             'note' => ['nullable', 'string', 'max:255'],
         ], [
             'photo.required' => 'Foto absen pulang wajib diambil.',
-            'photo.image' => 'File harus berupa gambar.',
-            'photo.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
-            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+            'photo.file' => 'Foto absen pulang gagal diunggah. Silakan ambil foto ulang.',
             'note.max' => 'Catatan maksimal 255 karakter.',
         ]);
 
         $checkOutAt = now();
-        $photoPath = $request->file('photo')->store('attendance/'.$checkOutAt->format('Y/m'), 'public');
+        $photo = $request->file('photo');
+        $photoPath = $photo->storeAs(
+            'attendance/'.$checkOutAt->format('Y/m'),
+            $this->photoFilename($photo),
+            'public'
+        );
         $workedMinutes = Attendance::calculateWorkedMinutes($attendance->check_in_at, $checkOutAt);
 
         $attendance->update([
@@ -153,5 +162,16 @@ class AttendanceController extends Controller
             duration_label($workedMinutes),
             $overtimeMinutes > 0 ? ', lembur '.duration_label($overtimeMinutes) : ''
         ));
+    }
+
+    /**
+     * Nama file foto absensi dengan ekstensi eksplisit.
+     *
+     * Nama dibuat manual agar tidak memakai UploadedFile::hashName() yang
+     * membutuhkan deteksi MIME Symfony (bergantung pada ekstensi fileinfo).
+     */
+    private function photoFilename(UploadedFile $photo): string
+    {
+        return Str::random(40).'.'.(AttendancePhoto::extensionFor($photo) ?? 'jpg');
     }
 }
