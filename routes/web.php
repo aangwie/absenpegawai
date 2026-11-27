@@ -75,6 +75,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/pengaturan', [Admin\SettingController::class, 'update'])->name('pengaturan.update');
         Route::post('/pengaturan/github/test', [Admin\SettingController::class, 'testGithub'])->name('pengaturan.github.test');
         Route::post('/pengaturan/github/update', [Admin\SettingController::class, 'updateGithub'])->name('pengaturan.github.update');
+        Route::post('/pengaturan/github/push', [Admin\SettingController::class, 'pushGithub'])->name('pengaturan.github.push');
+        Route::get('/pengaturan/log', [Admin\SettingController::class, 'log'])->name('pengaturan.log');
+        Route::post('/pengaturan/log/clear', [Admin\SettingController::class, 'clearLog'])->name('pengaturan.log.clear');
         Route::post('/pengaturan/migrate', [Admin\SettingController::class, 'migrate'])->name('pengaturan.migrate');
         Route::post('/pengaturan/cache', [Admin\SettingController::class, 'clearCache'])->name('pengaturan.cache');
         Route::post('/pengaturan/symlink', [Admin\SettingController::class, 'storageLink'])->name('pengaturan.symlink');

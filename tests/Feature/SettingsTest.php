@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\UpdateLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
@@ -33,6 +34,9 @@ class SettingsTest extends TestCase
         $this->actingAs($employee)->post(route('admin.pengaturan.migrate'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.cache'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.symlink'))->assertForbidden();
+        $this->actingAs($employee)->post(route('admin.pengaturan.github.push'))->assertForbidden();
+        $this->actingAs($employee)->get(route('admin.pengaturan.log'))->assertForbidden();
+        $this->actingAs($employee)->post(route('admin.pengaturan.log.clear'))->assertForbidden();
     }
 
     public function test_admin_can_view_settings_page(): void
@@ -43,6 +47,9 @@ class SettingsTest extends TestCase
             ->assertSee('Pengaturan aplikasi')
             ->assertSee('Koneksi GitHub')
             ->assertSee('github_pat_')
+            ->assertSee('aangwie/absenpegawai')
+            ->assertSee('Terminal log update')
+            ->assertSee('Push perubahan ke GitHub')
             ->assertSee('Migrasi database')
             ->assertSee('Clear cache')
             ->assertSee('Symlink storage')
@@ -159,22 +166,63 @@ class SettingsTest extends TestCase
         $this->assertSame('abcdef1', Setting::get('github_last_commit'));
     }
 
-    public function test_github_connection_test_requires_configuration(): void
+    public function test_github_connection_test_requires_token(): void
     {
         $response = $this->actingAs($this->admin())->post(route('admin.pengaturan.github.test'));
 
         $response->assertRedirect();
         $response->assertSessionHas('error');
-        $this->assertStringContainsString('Repository GitHub belum diatur', (string) session('error'));
+        $this->assertStringContainsString('Token GitHub belum diisi', (string) session('error'));
     }
 
-    public function test_github_update_requires_configuration(): void
+    public function test_github_update_requires_token(): void
     {
         $response = $this->actingAs($this->admin())->post(route('admin.pengaturan.github.update'));
 
         $response->assertRedirect();
         $response->assertSessionHas('error');
-        $this->assertStringContainsString('belum diatur', (string) session('error'));
+        $this->assertStringContainsString('Token GitHub belum diisi', (string) session('error'));
+    }
+
+    public function test_github_push_requires_token(): void
+    {
+        $response = $this->actingAs($this->admin())->post(route('admin.pengaturan.github.push'), [
+            'commit_message' => 'Tes push',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertStringContainsString('Token GitHub belum diisi', (string) session('error'));
+    }
+
+    public function test_admin_can_fetch_update_log_as_json(): void
+    {
+        $logger = app(UpdateLogger::class);
+        $logger->clear();
+        $logger->log('Marker log terminal unik 12345', 'success');
+
+        $response = $this->actingAs($this->admin())
+            ->getJson(route('admin.pengaturan.log'))
+            ->assertOk();
+
+        $this->assertStringContainsString('Marker log terminal unik 12345', (string) $response->json('log'));
+        $this->assertNotNull($response->json('updated_at'));
+    }
+
+    public function test_admin_can_clear_update_log(): void
+    {
+        $logger = app(UpdateLogger::class);
+        $logger->log('Log lama yang harus hilang');
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.pengaturan.log.clear'))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $log = $logger->tail(50);
+
+        $this->assertStringNotContainsString('Log lama yang harus hilang', $log);
+        $this->assertStringContainsString('Log terminal dibersihkan', $log);
     }
 
     public function test_github_token_is_not_rendered_on_settings_page(): void

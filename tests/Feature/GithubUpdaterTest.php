@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Services\GithubUpdater;
+use App\Services\UpdateLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -20,13 +21,24 @@ class GithubUpdaterTest extends TestCase
         Setting::put('github_token', 'github_pat_abc123', encrypted: true);
     }
 
-    public function test_is_configured_requires_owner_slash_repository(): void
+    public function test_repository_defaults_to_bundled_repository(): void
     {
         $updater = app(GithubUpdater::class);
 
+        $this->assertSame('aangwie/absenpegawai', $updater->repository());
+        $this->assertSame('main', $updater->branch());
+        $this->assertSame('https://github.com/aangwie/absenpegawai.git', $updater->remoteUrl());
+    }
+
+    public function test_is_configured_requires_valid_repository_and_token(): void
+    {
+        $updater = app(GithubUpdater::class);
+
+        // Repository sudah otomatis, tetapi token belum diisi.
         $this->assertFalse($updater->isConfigured());
 
         Setting::put('github_repository', 'tanpa-slash');
+        Setting::put('github_token', 'github_pat_abc123', encrypted: true);
         $this->assertFalse($updater->isConfigured());
 
         Setting::put('github_repository', 'akun/absenpegawai');
@@ -73,10 +85,10 @@ class GithubUpdaterTest extends TestCase
         });
     }
 
-    public function test_latest_commit_throws_when_repository_is_not_configured(): void
+    public function test_latest_commit_throws_when_token_is_missing(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Repository GitHub belum diatur');
+        $this->expectExceptionMessage('Token GitHub belum diisi');
 
         app(GithubUpdater::class)->latestCommit();
     }
@@ -109,11 +121,30 @@ class GithubUpdaterTest extends TestCase
         app(GithubUpdater::class)->latestCommit();
     }
 
-    public function test_update_returns_failure_when_not_configured(): void
+    public function test_update_returns_failure_when_token_is_missing(): void
     {
         $result = app(GithubUpdater::class)->update();
 
         $this->assertFalse($result['success']);
-        $this->assertStringContainsString('belum diatur', $result['message']);
+        $this->assertStringContainsString('Token GitHub belum diisi', $result['message']);
+    }
+
+    public function test_update_writes_progress_to_update_log(): void
+    {
+        $logger = app(UpdateLogger::class);
+        $logger->clear();
+
+        app(GithubUpdater::class)->update();
+
+        $this->assertStringContainsString('Update gagal', $logger->tail(20));
+        $this->assertFileExists($logger->path());
+    }
+
+    public function test_push_returns_failure_when_token_is_missing(): void
+    {
+        $result = app(GithubUpdater::class)->push('Percobaan push');
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('Token GitHub belum diisi', $result['message']);
     }
 }

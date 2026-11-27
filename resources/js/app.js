@@ -3,6 +3,7 @@ import './searchable-select';
 import './sidebar';
 import './password-toggle';
 import './csrf';
+import './update-terminal';
 
 /*
  * Progressive Web App

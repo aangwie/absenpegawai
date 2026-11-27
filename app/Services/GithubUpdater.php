@@ -33,16 +33,28 @@ class GithubUpdater
         'database/database.sqlite',
     ];
 
+    /**
+     * Repository bawaan aplikasi. Pengguna hanya perlu mengisi token karena
+     * alamat repository sudah otomatis terpasang.
+     */
+    public const DEFAULT_REPOSITORY = 'aangwie/absenpegawai';
+
+    public const DEFAULT_BRANCH = 'main';
+
+    public function __construct(protected UpdateLogger $logger) {}
+
     public function repository(): string
     {
-        return trim((string) Setting::get('github_repository', ''));
+        $repository = trim((string) Setting::get('github_repository', ''));
+
+        return $repository !== '' ? $repository : self::DEFAULT_REPOSITORY;
     }
 
     public function branch(): string
     {
         $branch = trim((string) Setting::get('github_branch', ''));
 
-        return $branch !== '' ? $branch : 'main';
+        return $branch !== '' ? $branch : self::DEFAULT_BRANCH;
     }
 
     public function token(): string
@@ -50,9 +62,23 @@ class GithubUpdater
         return trim((string) Setting::get('github_token', ''));
     }
 
+    public function hasToken(): bool
+    {
+        return $this->token() !== '';
+    }
+
+    /**
+     * Update cukup membutuhkan repository + token. Repository sudah otomatis
+     * terisi, jadi admin hanya perlu menyimpan token.
+     */
     public function isConfigured(): bool
     {
-        return preg_match('#^[\w.\-]+/[\w.\-]+$#', $this->repository()) === 1;
+        return preg_match('#^[\w.\-]+/[\w.\-]+$#', $this->repository()) === 1 && $this->hasToken();
+    }
+
+    public function remoteUrl(): string
+    {
+        return 'https://github.com/'.$this->repository().'.git';
     }
 
     protected function client(): PendingRequest
@@ -97,8 +123,12 @@ class GithubUpdater
 
     protected function ensureConfigured(): void
     {
-        if (! $this->isConfigured()) {
-            throw new RuntimeException('Repository GitHub belum diatur. Isi format owner/repository pada pengaturan.');
+        if (preg_match('#^[\w.\-]+/[\w.\-]+$#', $this->repository()) !== 1) {
+            throw new RuntimeException('Format repository GitHub tidak valid. Gunakan format owner/repository.');
+        }
+
+        if (! $this->hasToken()) {
+            throw new RuntimeException('Token GitHub belum diisi. Simpan personal access token pada pengaturan terlebih dahulu.');
         }
     }
 
@@ -108,10 +138,26 @@ class GithubUpdater
 
         return match ($response->status()) {
             401 => 'Token GitHub tidak valid atau kedaluwarsa (401).',
-            403 => 'Akses ditolak GitHub (403). Pastikan token memiliki izin Contents: Read.',
+            403 => 'Akses ditolak GitHub (403). Pastikan token memiliki izin Contents: Read and write.',
             404 => 'Repository atau branch tidak ditemukan (404). Periksa kembali owner/repository dan branch.',
             default => 'GitHub mengembalikan error '.$response->status().($message ? ': '.$message : '.'),
         };
+    }
+
+    /**
+     * Unduh arsip branch terbaru dari GitHub (mendukung repository privat).
+     */
+    protected function downloadArchive(string $destination): void
+    {
+        $response = $this->client()->get(
+            'https://api.github.com/repos/'.$this->repository().'/zipball/'.$this->branch()
+        );
+
+        if ($response->failed()) {
+            throw new RuntimeException($this->errorMessage($response));
+        }
+
+        File::put($destination, $response->body());
     }
 
     /**
@@ -122,6 +168,11 @@ class GithubUpdater
     public function update(bool $runComposer = false, bool $runMigrations = false, bool $clearCache = false): array
     {
         $messages = [];
+
+        $log = function (string $message, string $level = 'info') use (&$messages): void {
+            $messages[] = $message;
+            $this->logger->log($message, $level);
+        };
 
         try {
             $this->ensureConfigured();
@@ -134,9 +185,10 @@ class GithubUpdater
                 throw new RuntimeException('Folder aplikasi tidak dapat ditulis. Periksa permission hosting.');
             }
 
-            $messages[] = 'Mengambil commit terbaru dari '.$this->repository().' ('.$this->branch().')...';
+            $log('Memulai update dari '.$this->repository().' ('.$this->branch().').');
+            $log('Mengambil commit terbaru...');
             $commit = $this->latestCommit();
-            $messages[] = 'Commit: '.$commit['sha'].' — '.$commit['message'];
+            $log('Commit terbaru: '.$commit['sha'].' — '.$commit['message']);
 
             $workspace = storage_path('app/updates/'.now()->format('YmdHis'));
 
@@ -145,7 +197,7 @@ class GithubUpdater
             }
 
             $archive = $workspace.'/source.zip';
-            $messages[] = 'Mengunduh arsip repository...';
+            $log('Mengunduh arsip repository...');
             $this->downloadArchive($archive);
 
             $extracted = $workspace.'/extracted';
@@ -161,28 +213,31 @@ class GithubUpdater
             $zip->close();
 
             $root = $this->extractRoot($extracted);
-            $messages[] = 'Menyalin berkas aplikasi...';
+            $log('Menyalin berkas aplikasi...');
             $copied = $this->copyTree($root, base_path());
-            $messages[] = $copied.' berkas diperbarui.';
+            $log($copied.' berkas diperbarui.');
 
             File::deleteDirectory($workspace);
 
             if ($runComposer) {
-                $messages[] = $this->runComposerInstall();
+                $log('Menjalankan composer install...');
+                $log($this->runComposerInstall());
             }
 
             if ($runMigrations) {
                 Artisan::call('migrate', ['--force' => true]);
-                $messages[] = 'Migrasi database: '.$this->artisanOutput();
+                $log('Migrasi database: '.$this->artisanOutput());
             }
 
             if ($clearCache) {
                 Artisan::call('optimize:clear');
-                $messages[] = 'Cache aplikasi dibersihkan.';
+                $log('Cache aplikasi dibersihkan.');
             }
 
             Setting::put('github_last_update_at', now()->toDateTimeString());
             Setting::put('github_last_commit', $commit['sha']);
+
+            $log('Update selesai. Aplikasi sekarang berada pada commit '.$commit['sha'].'.', 'success');
 
             return [
                 'success' => true,
@@ -190,12 +245,220 @@ class GithubUpdater
                 'messages' => $messages,
             ];
         } catch (Throwable $e) {
+            $log('Update gagal: '.$e->getMessage(), 'error');
+
             return [
                 'success' => false,
                 'message' => 'Update gagal: '.$e->getMessage(),
                 'messages' => $messages,
             ];
         }
+    }
+
+    /**
+     * Informasi repository Git lokal untuk ditampilkan pada halaman pengaturan.
+     *
+     * @return array{available: bool, installed: bool, branch: string, changes: int, last_commit: ?string, remote: string}
+     */
+    public function gitInfo(): array
+    {
+        $info = [
+            'available' => function_exists('proc_open'),
+            'installed' => false,
+            'branch' => $this->branch(),
+            'changes' => 0,
+            'last_commit' => null,
+            'remote' => $this->remoteUrl(),
+        ];
+
+        if (! $info['available'] || ! File::isDirectory(base_path('.git'))) {
+            return $info;
+        }
+
+        $status = $this->git(['status', '--porcelain=v1', '-b']);
+
+        if (! $status['successful']) {
+            return $info;
+        }
+
+        $info['installed'] = true;
+        $rows = array_values(array_filter(explode("\n", trim($status['output']))));
+
+        if ($rows !== []) {
+            $header = trim((string) array_shift($rows));
+            $header = trim((string) preg_replace('/^#+\s*/', '', $header));
+            $header = trim((string) preg_replace('/^No commits yet on\s+/', '', $header));
+            $branch = (string) (preg_split('/[\s.]/', $header)[0] ?? '');
+
+            if ($branch !== '' && $branch !== 'HEAD') {
+                $info['branch'] = $branch;
+            }
+
+            $info['changes'] = count($rows);
+        }
+
+        $commit = $this->git(['log', '-1', '--pretty=format:%h %s']);
+
+        if ($commit['successful'] && trim($commit['output']) !== '') {
+            $info['last_commit'] = Str::limit(trim($commit['output']), 90);
+        }
+
+        return $info;
+    }
+
+    /**
+     * Commit seluruh perubahan lokal lalu push ke branch repository GitHub.
+     *
+     * @return array{success: bool, message: string, messages: list<string>}
+     */
+    public function push(string $commitMessage = ''): array
+    {
+        $messages = [];
+
+        $log = function (string $message, string $level = 'info') use (&$messages): void {
+            $messages[] = $message;
+            $this->logger->log($message, $level);
+        };
+
+        try {
+            $this->ensureConfigured();
+
+            if (! function_exists('proc_open')) {
+                throw new RuntimeException('Fungsi proc_open dinonaktifkan pada server. Push ke GitHub tidak dapat dijalankan.');
+            }
+
+            if (! File::isDirectory(base_path('.git'))) {
+                throw new RuntimeException('Folder .git tidak ditemukan. Inisialisasi repository Git terlebih dahulu.');
+            }
+
+            $branch = $this->branch();
+            $message = trim($commitMessage) !== ''
+                ? Str::limit(trim($commitMessage), 200)
+                : 'Update aplikasi '.now()->format('d/m/Y H:i');
+
+            $log('Memulai push ke '.$this->remoteUrl().' ('.$branch.').');
+
+            $status = $this->git(['status', '--porcelain']);
+
+            if (! $status['successful']) {
+                throw new RuntimeException('Gagal membaca status Git: '.$status['output']);
+            }
+
+            $changed = array_values(array_filter(explode("\n", trim($status['output']))));
+            $log($changed === [] ? 'Tidak ada perubahan berkas lokal.' : count($changed).' berkas berubah.');
+
+            $add = $this->git(['add', '-A']);
+
+            if (! $add['successful']) {
+                throw new RuntimeException('Gagal menambahkan berkas ke Git: '.$add['output']);
+            }
+
+            if ($changed !== []) {
+                $commit = $this->git([
+                    '-c', 'user.name='.$this->gitAuthorName(),
+                    '-c', 'user.email='.$this->gitAuthorEmail(),
+                    'commit', '-m', $message,
+                ]);
+
+                if (! $commit['successful']) {
+                    throw new RuntimeException('Gagal membuat commit: '.$commit['output']);
+                }
+
+                $log('Commit dibuat: '.$message);
+            }
+
+            $auth = base64_encode($this->gitUsername().':'.$this->token());
+
+            $push = $this->git(
+                ['push', $this->remoteUrl(), 'HEAD:'.$branch],
+                [$this->token(), $auth],
+                [
+                    'GIT_TERMINAL_PROMPT' => '0',
+                    'GIT_CONFIG_COUNT' => '1',
+                    'GIT_CONFIG_KEY_0' => 'http.https://github.com/.extraheader',
+                    'GIT_CONFIG_VALUE_0' => 'Authorization: Basic '.$auth,
+                ]
+            );
+
+            if (! $push['successful']) {
+                throw new RuntimeException('Push ditolak GitHub: '.$push['output']);
+            }
+
+            $log('Push berhasil ke '.$this->remoteUrl().' branch '.$branch.'.');
+
+            Setting::put('github_last_push_at', now()->toDateTimeString());
+
+            $head = $this->git(['rev-parse', '--short', 'HEAD']);
+
+            if ($head['successful'] && trim($head['output']) !== '') {
+                Setting::put('github_last_commit', trim($head['output']));
+                $log('Commit terakhir: '.trim($head['output']).'.');
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Perubahan berhasil di-push ke GitHub.',
+                'messages' => $messages,
+            ];
+        } catch (Throwable $e) {
+            $log('Push gagal: '.$e->getMessage(), 'error');
+
+            return [
+                'success' => false,
+                'message' => 'Push gagal: '.$e->getMessage(),
+                'messages' => $messages,
+            ];
+        }
+    }
+
+    /**
+     * Jalankan perintah git pada folder aplikasi.
+     *
+     * @param  list<string>  $arguments
+     * @param  string|list<string>|null  $secrets
+     * @param  array<string, string>  $env
+     * @return array{successful: bool, output: string}
+     */
+    protected function git(array $arguments, string|array|null $secrets = null, array $env = []): array
+    {
+        try {
+            $process = Process::path(base_path())->timeout(300);
+
+            if ($env !== []) {
+                $process = $process->env($env);
+            }
+
+            $result = $process->run(array_merge(['git'], $arguments));
+
+            $output = trim($result->output().$result->errorOutput());
+        } catch (Throwable $e) {
+            $output = 'Git gagal dijalankan: '.$e->getMessage();
+            $result = null;
+        }
+
+        foreach ((array) $secrets as $secret) {
+            $output = $this->logger->maskSecret($output, $secret);
+        }
+
+        return [
+            'successful' => $result?->successful() ?? false,
+            'output' => $output,
+        ];
+    }
+
+    protected function gitUsername(): string
+    {
+        return (string) Str::before($this->repository(), '/');
+    }
+
+    protected function gitAuthorName(): string
+    {
+        return trim((string) Setting::get('github_author_name', '')) ?: (string) config('app.name', 'Absen Pegawai');
+    }
+
+    protected function gitAuthorEmail(): string
+    {
+        return trim((string) Setting::get('github_author_email', '')) ?: 'noreply@localhost';
     }
 
     protected function extractRoot(string $directory): string

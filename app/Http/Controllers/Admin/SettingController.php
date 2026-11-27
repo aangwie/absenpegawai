@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\GithubUpdater;
+use App\Services\UpdateLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -14,21 +16,26 @@ use ZipArchive;
 
 class SettingController extends Controller
 {
-    public function index(GithubUpdater $github): View
+    public function index(GithubUpdater $github, UpdateLogger $logger): View
     {
         return view('admin.settings.index', [
             'repository' => $github->repository(),
             'branch' => $github->branch(),
-            'hasToken' => $github->token() !== '',
+            'hasToken' => $github->hasToken(),
             'lastUpdateAt' => Setting::get('github_last_update_at'),
+            'lastPushAt' => Setting::get('github_last_push_at'),
             'lastCommit' => Setting::get('github_last_commit'),
             'configured' => $github->isConfigured(),
             'system' => $this->systemInfo(),
             'excludedPaths' => GithubUpdater::EXCLUDED_PATHS,
+            'git' => $github->gitInfo(),
+            'log' => $logger->tail(200),
+            'logPath' => $logger->path(),
+            'logUpdatedAt' => $logger->lastModified(),
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, UpdateLogger $logger): RedirectResponse
     {
         $data = $request->validate([
             'github_repository' => ['nullable', 'string', 'max:150', 'regex:#^[\w.\-]+/[\w.\-]+$#'],
@@ -58,16 +65,20 @@ class SettingController extends Controller
             Setting::put('github_token', $token, encrypted: true);
         }
 
+        $logger->log('Pengaturan GitHub disimpan (repository: '.($repository !== '' ? $repository : GithubUpdater::DEFAULT_REPOSITORY).', branch: '.($branch !== '' ? $branch : GithubUpdater::DEFAULT_BRANCH).').');
+
         return redirect()
             ->route('admin.pengaturan.index')
             ->with('success', 'Pengaturan GitHub berhasil disimpan.');
     }
 
-    public function testGithub(GithubUpdater $github): RedirectResponse
+    public function testGithub(GithubUpdater $github, UpdateLogger $logger): RedirectResponse
     {
         try {
             $commit = $github->latestCommit();
             Setting::put('github_last_commit', $commit['sha']);
+
+            $logger->log('Tes koneksi GitHub berhasil. Commit terbaru '.$commit['sha'].' oleh '.$commit['author'].'.', 'success');
 
             return back()->with('success', sprintf(
                 'Koneksi GitHub berhasil. Commit terbaru %s oleh %s: %s',
@@ -76,6 +87,8 @@ class SettingController extends Controller
                 $commit['message']
             ));
         } catch (Throwable $e) {
+            $logger->log('Tes koneksi GitHub gagal: '.$e->getMessage(), 'error');
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -95,25 +108,63 @@ class SettingController extends Controller
             ->with('command_output', implode(PHP_EOL, $result['messages']));
     }
 
-    public function migrate(): RedirectResponse
+    public function pushGithub(Request $request, GithubUpdater $github): RedirectResponse
+    {
+        @set_time_limit(300);
+
+        $data = $request->validate([
+            'commit_message' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $result = $github->push((string) ($data['commit_message'] ?? ''));
+
+        return back()
+            ->with($result['success'] ? 'success' : 'error', $result['message'])
+            ->with('command_output', implode(PHP_EOL, $result['messages']));
+    }
+
+    /**
+     * Endpoint JSON untuk terminal log pada halaman pengaturan.
+     */
+    public function log(UpdateLogger $logger): JsonResponse
+    {
+        return response()
+            ->json([
+                'log' => $logger->tail(200),
+                'updated_at' => $logger->lastModified(),
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+
+    public function clearLog(UpdateLogger $logger): RedirectResponse
+    {
+        $logger->clear();
+        $logger->log('Log terminal dibersihkan oleh '.auth()->user()?->name.'.');
+
+        return back()->with('success', 'Log terminal berhasil dibersihkan.');
+    }
+
+    public function migrate(UpdateLogger $logger): RedirectResponse
     {
         return $this->runArtisanAction(
             'migrate',
             ['--force' => true],
-            'Migrasi database berhasil dijalankan.'
+            'Migrasi database berhasil dijalankan.',
+            $logger
         );
     }
 
-    public function clearCache(): RedirectResponse
+    public function clearCache(UpdateLogger $logger): RedirectResponse
     {
         return $this->runArtisanAction(
             'optimize:clear',
             [],
-            'Cache aplikasi (config, route, view, dan cache data) berhasil dibersihkan.'
+            'Cache aplikasi (config, route, view, dan cache data) berhasil dibersihkan.',
+            $logger
         );
     }
 
-    public function storageLink(): RedirectResponse
+    public function storageLink(UpdateLogger $logger): RedirectResponse
     {
         $link = public_path('storage');
         $exists = file_exists($link) || is_link($link);
@@ -123,23 +174,31 @@ class SettingController extends Controller
             $exists ? ['--force' => true] : [],
             $exists
                 ? 'Symlink storage berhasil dibuat ulang (public/storage).'
-                : 'Symlink storage berhasil dibuat (public/storage).'
+                : 'Symlink storage berhasil dibuat (public/storage).',
+            $logger
         );
     }
 
     /**
      * @param  array<string, mixed>  $arguments
      */
-    private function runArtisanAction(string $command, array $arguments, string $successMessage): RedirectResponse
+    private function runArtisanAction(string $command, array $arguments, string $successMessage, UpdateLogger $logger): RedirectResponse
     {
+        $logger->log('Menjalankan perintah: php artisan '.$command);
+
         try {
             Artisan::call($command, $arguments);
             $output = trim((string) Artisan::output());
+            $output = $output !== '' ? $output : 'Perintah '.$command.' selesai tanpa output.';
+
+            $logger->log($output, 'success');
 
             return back()
                 ->with('success', $successMessage)
-                ->with('command_output', $output !== '' ? $output : 'Perintah '.$command.' selesai tanpa output.');
+                ->with('command_output', $output);
         } catch (Throwable $e) {
+            $logger->log('Perintah '.$command.' gagal: '.$e->getMessage(), 'error');
+
             return back()
                 ->with('error', 'Perintah gagal dijalankan: '.$e->getMessage())
                 ->with('command_output', $e->getMessage());
