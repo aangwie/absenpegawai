@@ -1,0 +1,72 @@
+@php
+    $isEdit = isset($employee);
+    $action = $isEdit ? route('admin.pegawai.update', $employee) : route('admin.pegawai.store');
+@endphp
+
+<form method="POST" action="{{ $action }}" class="space-y-6">
+    @csrf
+    @if ($isEdit)
+        @method('PUT')
+    @endif
+
+    <div class="card card-body">
+        <h3 class="text-sm font-semibold text-slate-900">Informasi pegawai</h3>
+        <p class="text-xs text-slate-500">Data ini dipakai pegawai untuk masuk ke aplikasi.</p>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+                <label for="name" class="label">Nama lengkap <span class="text-rose-500">*</span></label>
+                <input id="name" name="name" type="text" class="input" value="{{ old('name', $employee->name ?? '') }}" required>
+            </div>
+            <div>
+                <label for="email" class="label">Email <span class="text-rose-500">*</span></label>
+                <input id="email" name="email" type="email" class="input" value="{{ old('email', $employee->email ?? '') }}" required>
+            </div>
+            <div>
+                <label for="employee_code" class="label">Kode pegawai</label>
+                <input id="employee_code" name="employee_code" type="text" class="input" value="{{ old('employee_code', $employee->employee_code ?? '') }}" placeholder="PGW-004">
+            </div>
+            <div>
+                <label for="phone" class="label">Nomor telepon</label>
+                <input id="phone" name="phone" type="text" class="input" value="{{ old('phone', $employee->phone ?? '') }}" placeholder="08xxxxxxxxxx">
+            </div>
+            <div>
+                <label for="position" class="label">Jabatan</label>
+                <input id="position" name="position" type="text" class="input" value="{{ old('position', $employee->position ?? '') }}" placeholder="Staff Operasional">
+            </div>
+            <div>
+                <label for="joined_at" class="label">Tanggal masuk</label>
+                <input id="joined_at" name="joined_at" type="date" class="input" value="{{ old('joined_at', isset($employee->joined_at) ? $employee->joined_at->toDateString() : '') }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-body">
+        <h3 class="text-sm font-semibold text-slate-900">Akun &amp; status</h3>
+        <p class="text-xs text-slate-500">{{ $isEdit ? 'Kosongkan password jika tidak ingin mengubahnya.' : 'Password minimal 8 karakter.' }}</p>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+                <label for="password" class="label">Password {{ $isEdit ? '' : '*' }}</label>
+                <input id="password" name="password" type="password" class="input" autocomplete="new-password" @required(! $isEdit)>
+            </div>
+            <div>
+                <label for="password_confirmation" class="label">Konfirmasi password</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" class="input" autocomplete="new-password" @required(! $isEdit)>
+            </div>
+        </div>
+
+        <label class="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+            <input type="checkbox" name="is_active" value="1" class="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" @checked(old('is_active', $employee->is_active ?? true))>
+            Akun aktif (pegawai dapat login dan absen)
+        </label>
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <a href="{{ route('admin.pegawai.index') }}" class="btn-secondary">Batal</a>
+        <button type="submit" class="btn-primary">
+            <x-icon name="check" class="size-4" />
+            {{ $isEdit ? 'Simpan Perubahan' : 'Tambah Pegawai' }}
+        </button>
+    </div>
+</form>

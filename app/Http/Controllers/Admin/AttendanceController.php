@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Concerns\InteractsWithTables;
+use App\Http\Controllers\Concerns\ResolvesMonth;
+use App\Http\Controllers\Controller;
+use App\Models\Attendance;
+use App\Models\SalarySetting;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class AttendanceController extends Controller
+{
+    use InteractsWithTables, ResolvesMonth;
+
+    public function index(Request $request): View
+    {
+        $month = $this->resolveMonth($request->query('month'));
+        $employeeId = $request->integer('employee_id') ?: null;
+        $search = $this->resolveSearch($request);
+        $perPage = $this->resolvePerPage($request);
+        $start = $month->copy()->startOfMonth();
+        $end = $month->copy()->endOfMonth();
+
+        $filtered = Attendance::query()
+            ->with(['user', 'user.salarySetting'])
+            ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+            ->when($employeeId, fn ($query) => $query->where('user_id', $employeeId))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('note', 'like', "%{$search}%")
+                        ->orWhereHas('user', function ($query) use ($search) {
+                            $query->where('name', 'like', "%{$search}%")
+                                ->orWhere('employee_code', 'like', "%{$search}%")
+                                ->orWhere('email', 'like', "%{$search}%");
+                        });
+                });
+            });
+
+        $attendances = (clone $filtered)
+            ->orderByDesc('work_date')
+            ->orderByDesc('check_in_at')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $monthAttendances = (clone $filtered)->get();
+
+        $summary = [
+            'days' => $monthAttendances->count(),
+            'worked_minutes' => (int) $monthAttendances->sum('worked_minutes'),
+            'overtime_minutes' => (int) $monthAttendances->sum(function (Attendance $attendance) {
+                $setting = $attendance->user?->salarySetting ?? SalarySetting::fallback();
+
+                return $attendance->overtimeMinutes($setting);
+            }),
+        ];
+
+        $employees = User::employees()->orderBy('name')->get();
+        $employeeOptions = ['' => 'Semua pegawai'];
+
+        foreach ($employees as $employee) {
+            $employeeOptions[(string) $employee->id] = $employee->name
+                .($employee->employee_code ? ' · '.$employee->employee_code : '');
+        }
+
+        return view('admin.attendances.index', [
+            'attendances' => $attendances,
+            'employees' => $employees,
+            'employeeOptions' => $employeeOptions,
+            'employeeId' => $employeeId,
+            'search' => $search,
+            'perPage' => $perPage,
+            'month' => $month,
+            'monthValue' => $this->monthInputValue($month),
+            'summary' => $summary,
+        ]);
+    }
+}

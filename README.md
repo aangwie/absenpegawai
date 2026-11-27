@@ -1,0 +1,183 @@
+# Absen Pegawai
+
+Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola **Progressive Web Application (PWA)** sehingga dapat dipasang langsung di smartphone (Android/iOS).
+
+## Fitur
+
+### Pegawai
+- Login dengan email & password; akun nonaktif otomatis diblokir.
+- **Toggle lihat password** (ikon mata) pada form login.
+- **"Ingat saya di perangkat ini"** berfungsi penuh: cookie pengingat (`remember_token`) membuat sesi tetap aktif walau browser ditutup.
+- **Absen masuk & pulang wajib menyertakan foto** (kamera langsung atau galeri; foto dikompres di browser sebelum diunggah).
+- Dashboard berisi jam kerja & lembur **6 hari terakhir**, status absensi hari ini, serta estimasi gaji bulan berjalan.
+- Riwayat absensi bulan berjalan lengkap dengan foto dan durasi kerja.
+- **Pengajuan lembur hari Minggu** (hari libur) yang harus disetujui admin sebelum bisa absen.
+- Melihat tarif gaji dan tarif lembur yang berlaku untuk dirinya.
+
+### Admin
+- Dashboard ringkasan: pegawai aktif, kehadiran hari ini, pengajuan lembur, total gaji bulan berjalan.
+- CRUD data pegawai (kode pegawai, jabatan, telepon, tanggal masuk, status aktif, reset password).
+- **Pengaturan gaji pokok & upah lembur per pegawai**: gaji pokok bisa *bulanan*, *per 8 jam*, atau *per jam*; upah lembur diisi per jam; jam kerja normal dan batas lembur (default 9 jam) dapat diatur, lengkap dengan simulasi perhitungan.
+- Halaman **Pengaturan Gaji** berisi daftar seluruh pegawai beserta gaji pokok dan upah lembur per jam-nya.
+- Monitoring absensi per bulan/per pegawai dengan pratinjau foto.
+- Persetujuan/penolakan pengajuan lembur disertai catatan admin (langsung dari tabel).
+- **Rekap gaji bulanan** seluruh pegawai, rincian harian per pegawai, dan ekspor CSV.
+- **Halaman Pengaturan** (`/admin/pengaturan`):
+  - Simpan repository, branch, dan **personal access token GitHub** (`github_pat_...`) — token tersimpan terenkripsi.
+  - **Test koneksi** ke GitHub dan tombol **Update aplikasi** (unduh branch terbaru, timpa berkas aplikasi, opsi `composer install`, migrasi, dan clear cache).
+  - **3 tombol utilitas hosting**: jalankan migrasi (`php artisan migrate --force`), clear cache (`php artisan optimize:clear`), dan buat symlink storage (`php artisan storage:link`), lengkap dengan output perintah terakhir.
+  - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
+
+### Tabel (datatable)
+Semua tabel data memakai komponen `<x-data-table>` dengan:
+- **pencarian** server-side (nama, kode, catatan, dsb.),
+- **pagination** dengan tombol navigasi,
+- **slice data** / pilihan jumlah baris per halaman: 10, 25, 50, 100.
+
+Berlaku pada: Data Pegawai, Pengaturan Gaji, Monitoring Absensi, Persetujuan Lembur, Rekap Gaji, Detail Rekap Gaji, dan Riwayat Absensi Pegawai.
+
+### Dropdown (select with search)
+Semua dropdown memakai komponen `<x-searchable-select>`: tombol dropdown dengan kolom pencarian, navigasi keyboard (panah/Enter/Escape), dan nilai tetap dikirim lewat input tersembunyi sehingga kompatibel dengan filter GET maupun form POST. Berlaku pada filter status, jenis gaji pokok, filter pegawai, serta pilihan jumlah baris (slice data).
+
+### Navigasi sidebar
+- **Desktop**: tombol **ikon chevron ganda** di bagian bawah sidebar (tanpa label teks, hanya tooltip/`aria-label`) untuk *minimize* (ikon saja, lebar 18rem → 5rem) atau *maximize*. Status disimpan di `localStorage` (`absen.sidebar`) sehingga tetap sama setelah pindah halaman, dan konten utama bergeser otomatis dengan animasi.
+- **Mobile**: tombol **hamburger** di header membuka drawer sidebar (off-canvas) dengan overlay gelap; drawer menutup saat tombol close diklik, overlay disentuh, tombol `Esc` ditekan, menu dipilih, atau layar diperbesar ke ukuran desktop.
+- Saat sidebar di-minimize, setiap menu menampilkan tooltip (`title`) agar tetap mudah dikenali.
+
+### Keamanan sesi & CSRF
+- Setiap halaman memuat `<meta name="csrf-token">` dan seluruh form non-GET memakai `@csrf`.
+- `resources/js/csrf.js` otomatis:
+  - menyisipkan `_token` pada form non-GET yang belum punya token (termasuk form yang dibuat dinamis),
+  - menambahkan header `X-CSRF-TOKEN` pada semua request `fetch` dan axios,
+  - menyegarkan token lewat `GET /csrf-token` saat halaman dipulihkan dari bfcache atau tab kembali aktif setelah lama idle (penyebab umum **419 Page Expired** pada PWA).
+- Bila token tetap kedaluwarsa, pengguna tidak lagi melihat halaman error mentah: request web diarahkan kembali ke halaman sebelumnya dengan pesan *"Sesi atau token keamanan Anda telah berakhir (419). Silakan coba lagi."* dan token baru; request AJAX menerima JSON `419` dengan kode `csrf_token_mismatch`.
+
+## Aturan perhitungan
+
+| Komponen | Rumus |
+|---|---|
+| Jam kerja | `check_out_at - check_in_at` (menit) |
+| Tarif per jam | *bulanan*: `monthly_rate / (hari kerja efektif × jam normal)`; *per 8 jam*: `daily_rate / jam normal`; *per jam*: `hourly_rate` |
+| Gaji pokok | `min(menit kerja, jam normal × 60) / 60 × tarif per jam` (prorata bila kurang dari jam normal) |
+| Lembur | `max(0, menit kerja − batas lembur × 60) / 60 × upah lembur per jam` (default batas 9 jam) |
+| Total | gaji pokok + upah lembur |
+
+Hari kerja efektif = jumlah hari Senin–Sabtu pada bulan tersebut (Minggu libur). Contoh: gaji pokok bulanan Rp 5.200.000 pada November 2026 (25 hari kerja, 8 jam/hari) → tarif per jam Rp 26.000; bekerja 8 jam = Rp 208.000/hari.
+
+Contoh lain: gaji pokok per 8 jam Rp 200.000, upah lembur Rp 30.000/jam, kerja 10 jam → Rp 200.000 + (1 jam × Rp 30.000) = **Rp 230.000**.
+
+Hari Minggu hanya dapat diisi absensinya bila pengajuan lembur pegawai sudah disetujui admin. Absensi yang belum memiliki jam pulang belum dihitung pada rekap gaji.
+
+## Kebutuhan sistem
+
+- PHP 8.2+ dengan ekstensi `gd`, `fileinfo`, `pdo_mysql`
+- Composer 2
+- Node.js 18+ dan npm
+- MySQL/MariaDB (default) atau SQLite
+
+## Instalasi
+
+```bash
+composer install
+npm install
+
+copy .env.example .env      # Linux/macOS: cp .env.example .env
+php artisan key:generate
+
+# Sesuaikan kredensial database pada .env, lalu:
+php artisan migrate --seed
+php artisan storage:link
+
+npm run build
+php artisan serve
+```
+
+Untuk mode pengembangan: `composer run dev` (server, queue, log, dan Vite sekaligus).
+
+### Akun demo (hasil seeder)
+
+| Peran | Email | Password |
+|---|---|---|
+| Admin | `admin@absen.test` | `password` |
+| Pegawai | `budi@absen.test` | `password` |
+| Pegawai | `siti@absen.test` | `password` |
+| Pegawai | `andi@absen.test` | `password` |
+
+Seeder juga membuat data absensi contoh untuk hari kerja pada bulan berjalan.
+
+## Struktur penting
+
+```
+app/
+├─ Http/Controllers/
+│  ├─ Auth/LoginController.php
+│  ├─ Concerns/InteractsWithTables.php    # search + slice data (per_page)
+│  ├─ Concerns/ResolvesMonth.php          # filter bulan
+│  ├─ DashboardController.php             # dashboard pegawai
+│  ├─ AttendanceController.php            # absen masuk/pulang + foto
+│  ├─ OvertimeRequestController.php       # pengajuan lembur pegawai
+│  └─ Admin/                              # dashboard, pegawai, absensi, lembur, gaji, pengaturan
+├─ Http/Middleware/EnsureUserHasRole.php  # middleware role:admin / role:pegawai
+├─ Models/                                # User, Attendance, OvertimeRequest, SalarySetting, Setting
+├─ Services/PayrollService.php            # perhitungan & rekap gaji
+├─ Services/GithubUpdater.php             # update aplikasi dari GitHub
+└─ Support/helpers.php                    # rupiah(), duration_label(), decimal_hours()
+resources/
+├─ css/app.css                            # tema Tailwind v4 (@theme brand + komponen)
+├─ js/app.js                              # service worker, install prompt, jam, offline
+├─ js/searchable-select.js                # dropdown dengan pencarian
+├─ js/sidebar.js                          # minimize/maximize + drawer mobile
+├─ js/password-toggle.js                  # tombol lihat/sembunyikan password
+├─ js/csrf.js                             # auto token form, header CSRF, refresh bfcache
+├─ js/attendance.js                       # kamera, pratinjau, kompresi foto
+└─ views/
+   ├─ components/data-table.blade.php     # datatable: pencarian, pagination, slice data
+   ├─ components/searchable-select.blade.php  # dropdown dengan pencarian
+   ├─ components/password-input.blade.php # input password + tombol mata
+   ├─ layouts/partials/sidebar.blade.php  # sidebar (dipakai desktop & drawer mobile)
+   ├─ vendor/pagination/tailwind.blade.php
+   ├─ layouts/ · pegawai/* · admin/*
+   ├─ admin/salaries/index.blade.php      # daftar gaji pokok & upah lembur
+   └─ admin/settings/index.blade.php      # pengaturan, update GitHub, utilitas hosting
+public/
+├─ manifest.webmanifest                   # manifest PWA
+├─ sw.js                                  # service worker (cache aset + halaman offline)
+├─ offline.html
+└─ icons/                                 # ikon 192/512/maskable/apple-touch
+```
+
+## Pengaturan, update GitHub, dan deploy
+
+Buka **Admin → Pengaturan** (`/admin/pengaturan`).
+
+1. **Koneksi GitHub**
+   - Isi `owner/repository` (mis. `akun/absenpegawai`) dan branch (default `main`).
+   - Tempel personal access token `github_pat_...` (fine-grained token dengan izin **Contents: Read**).
+   - Token disimpan **terenkripsi** memakai `APP_KEY` pada tabel `settings`, dan tidak pernah ditampilkan kembali di halaman.
+   - Tombol **Test Koneksi** memanggil GitHub API dan menampilkan commit terbaru.
+2. **Update aplikasi**
+   - Mengunduh zipball branch terbaru, mengekstrak, lalu menimpa berkas aplikasi.
+   - Berkas/folder yang **tidak** ditimpa: `.git`, `.env`, `node_modules`, `vendor`, `storage`, `public/storage`, `database/database.sqlite`.
+   - Opsional setelah update: `composer install --no-dev`, `php artisan migrate --force`, dan `php artisan optimize:clear`.
+   - Butuh ekstensi PHP **zip** dan folder aplikasi yang writable (terlihat pada kartu Status Sistem).
+3. **Alat hosting** (tanpa perlu akses terminal)
+   - **Migrasi database** → `php artisan migrate --force`
+   - **Clear cache** → `php artisan optimize:clear`
+   - **Symlink storage** → `php artisan storage:link` (dibuat ulang dengan `--force` bila sudah ada)
+
+> Repository akan ditentukan kemudian — selama belum diisi, tombol Test Koneksi dan Update otomatis nonaktif dan halaman menampilkan status "Belum diatur".
+
+## Catatan PWA
+
+- Service worker hanya aktif pada **HTTPS** atau `localhost`. Untuk menguji di HP dalam jaringan lokal, gunakan tunnel HTTPS (mis. `ngrok http 8000`) atau sajikan aplikasi melalui HTTPS.
+- Tombol **Install** muncul otomatis di header ketika browser mendukung `beforeinstallprompt` (Chrome/Edge Android). Di iOS gunakan *Share → Add to Home Screen*.
+- Halaman aplikasi selalu diambil dari jaringan karena membutuhkan sesi login; hanya aset statis yang di-cache. Saat offline pengguna melihat `offline.html`.
+- Ikon dapat dibuat ulang dengan `php scripts/generate-pwa-icons.php` (memerlukan ekstensi GD).
+
+## Pengujian
+
+```bash
+php artisan test
+```
+
+Test berjalan di SQLite in-memory (lihat `phpunit.xml`) dan mencakup autentikasi & otorisasi role, absen dengan foto, aturan hari Minggu, perhitungan lembur, persetujuan lembur, pengaturan gaji (bulanan/per 8 jam/per jam), rekap gaji, pencarian + slice data pada setiap tabel, dropdown pencarian, serta pengaturan aplikasi (token terenkripsi, update GitHub, dan 3 tombol utilitas hosting).

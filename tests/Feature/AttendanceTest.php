@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use App\Models\OvertimeRequest;
+use App\Models\SalarySetting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AttendanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function employee(array $setting = []): User
+    {
+        $employee = User::factory()->create();
+
+        $employee->salarySetting()->create(array_merge([
+            'pay_mode' => SalarySetting::MODE_DAILY,
+            'daily_rate' => 200000,
+            'hourly_rate' => null,
+            'overtime_rate' => 30000,
+            'work_hours_per_day' => 8,
+            'overtime_threshold_hours' => 9,
+        ], $setting));
+
+        return $employee;
+    }
+
+    public function test_employee_can_check_in_with_photo_on_a_weekday(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg', 400, 400),
+        ]);
+
+        $response->assertRedirect(route('pegawai.absensi'));
+        $response->assertSessionHas('success');
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame($employee->id, $attendance->user_id);
+        $this->assertSame('2026-11-23', $attendance->work_date->toDateString());
+        $this->assertSame('08:00', $attendance->check_in_at->format('H:i'));
+        Storage::disk('public')->assertExists($attendance->check_in_photo);
+    }
+
+    public function test_photo_is_required_for_check_in(): void
+    {
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), []);
+
+        $response->assertSessionHasErrors('photo');
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_employee_cannot_check_in_twice_on_the_same_day(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk-2.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseCount('attendances', 1);
+    }
+
+    public function test_sunday_check_in_requires_approved_overtime_request(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-22 08:00:00'));
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('minggu.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_sunday_check_in_is_allowed_with_approved_request(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-22 08:00:00'));
+
+        OvertimeRequest::create([
+            'user_id' => $employee->id,
+            'requested_date' => '2026-11-22',
+            'reason' => 'Menyelesaikan pekerjaan mendesak',
+            'status' => OvertimeRequest::STATUS_APPROVED,
+        ]);
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('minggu.jpg'),
+        ]);
+
+        $response->assertRedirect(route('pegawai.absensi'));
+        $response->assertSessionHas('success');
+        $this->assertDatabaseCount('attendances', 1);
+    }
+
+    public function test_check_out_calculates_worked_minutes(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 16:30:00'));
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $response->assertRedirect(route('pegawai.absensi'));
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame(510, $attendance->worked_minutes);
+        $this->assertSame(0, $attendance->overtimeMinutes($employee->salarySetting));
+        Storage::disk('public')->assertExists($attendance->check_out_photo);
+    }
+
+    public function test_overtime_is_counted_after_nine_hours(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 19:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame(660, $attendance->worked_minutes);
+        $this->assertSame(120, $attendance->overtimeMinutes($employee->salarySetting));
+    }
+
+    public function test_employee_cannot_check_out_before_check_in(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 16:00:00'));
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_employee_cannot_check_out_twice(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 16:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang-2.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseCount('attendances', 1);
+    }
+}

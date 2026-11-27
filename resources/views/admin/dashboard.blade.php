@@ -1,0 +1,184 @@
+@extends('layouts.app')
+
+@section('title', 'Dashboard Admin')
+
+@section('content')
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">Ringkasan hari ini</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ tanggal_indonesia($today, 'l, j F Y') }} · pantau kehadiran dan penggajian pegawai.</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{{ route('admin.pegawai.create') }}" class="btn-secondary">
+                <x-icon name="plus" class="size-4" />
+                Tambah Pegawai
+            </a>
+            <a href="{{ route('admin.payroll.index') }}" class="btn-primary">
+                <x-icon name="cash" class="size-4" />
+                Rekap Gaji
+            </a>
+        </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="card card-body">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Pegawai aktif</p>
+                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ $employeeCount }}</p>
+                    <p class="mt-1 text-xs text-slate-500">Akun pegawai aktif</p>
+                </div>
+                <span class="stat-icon bg-brand-50 text-brand-600"><x-icon name="users" /></span>
+            </div>
+        </div>
+        <div class="card card-body">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hadir hari ini</p>
+                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ $presentToday }}</p>
+                    <p class="mt-1 text-xs text-slate-500">Pegawai sudah absen masuk</p>
+                </div>
+                <span class="stat-icon bg-emerald-50 text-emerald-600"><x-icon name="check-circle" /></span>
+            </div>
+        </div>
+        <div class="card card-body">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Pengajuan lembur</p>
+                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ $pendingRequestCount }}</p>
+                    <p class="mt-1 text-xs text-slate-500">Menunggu persetujuan</p>
+                </div>
+                <span class="stat-icon bg-amber-50 text-amber-600"><x-icon name="calendar" /></span>
+            </div>
+        </div>
+        <div class="card card-body">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total gaji bulan ini</p>
+                    <p class="mt-2 text-xl font-bold tracking-tight text-slate-900">{{ rupiah($grandTotals['total_pay']) }}</p>
+                    <p class="mt-1 text-xs text-slate-500">{{ $grandTotals['employees'] }} pegawai · {{ decimal_hours($grandTotals['worked_minutes']) }} jam</p>
+                </div>
+                <span class="stat-icon bg-sky-50 text-sky-600"><x-icon name="cash" /></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        <div class="card overflow-hidden lg:col-span-2">
+            <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900">Pengajuan lembur menunggu</h3>
+                    <p class="text-xs text-slate-500">Setujui agar pegawai bisa absen di hari Minggu</p>
+                </div>
+                <a href="{{ route('admin.lembur.index') }}" class="text-xs font-semibold text-brand-700 hover:text-brand-800">Lihat semua</a>
+            </div>
+
+            @if ($pendingRequests->isEmpty())
+                <div class="p-8 text-center">
+                    <x-icon name="check-circle" class="mx-auto size-8 text-emerald-300" />
+                    <p class="mt-2 text-sm font-medium text-slate-600">Tidak ada pengajuan menunggu</p>
+                    <p class="text-xs text-slate-400">Semua pengajuan sudah diproses.</p>
+                </div>
+            @else
+                <div class="divide-y divide-slate-100">
+                    @foreach ($pendingRequests as $request)
+                        <div class="px-5 py-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                                        {{ mb_strtoupper(mb_substr($request->user->name, 0, 1)) }}
+                                    </span>
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-900">{{ $request->user->name }}</p>
+                                        <p class="text-xs text-slate-500">{{ tanggal_indonesia($request->requested_date, 'l, j F Y') }}</p>
+                                    </div>
+                                </div>
+                                <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">Menunggu</span>
+                            </div>
+                            <p class="mt-2 line-clamp-2 text-sm text-slate-600">{{ $request->reason }}</p>
+                            <form method="POST" action="{{ route('admin.lembur.approve', $request) }}" class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                                @csrf
+                                <input name="admin_note" type="text" class="input !py-2 text-xs" placeholder="Catatan admin (opsional)">
+                                <div class="flex shrink-0 gap-2">
+                                    <button type="submit" class="btn-primary !px-3 !py-2 text-xs">
+                                        <x-icon name="check" class="size-4" /> Setujui
+                                    </button>
+                                    <button type="submit" formaction="{{ route('admin.lembur.reject', $request) }}" class="btn-danger !px-3 !py-2 text-xs">
+                                        <x-icon name="x-mark" class="size-4" /> Tolak
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+        </div>
+
+        <div class="space-y-6">
+            <div class="card overflow-hidden">
+                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                    <h3 class="text-sm font-semibold text-slate-900">Absensi terbaru</h3>
+                    <a href="{{ route('admin.absensi.index') }}" class="text-xs font-semibold text-brand-700 hover:text-brand-800">Detail</a>
+                </div>
+                @if ($recentAttendances->isEmpty())
+                    <p class="p-6 text-center text-sm text-slate-500">Belum ada data absensi.</p>
+                @else
+                    <div class="divide-y divide-slate-100">
+                        @foreach ($recentAttendances as $attendance)
+                            <div class="flex items-center justify-between gap-3 px-5 py-3">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-semibold text-slate-900">{{ $attendance->user->name }}</p>
+                                    <p class="text-xs text-slate-500">{{ $attendance->work_date->format('d M') }} · {{ $attendance->check_in_at->format('H:i') }}–{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</p>
+                                </div>
+                                <span class="badge shrink-0 bg-slate-100 text-slate-600 ring-slate-200">{{ duration_label($attendance->worked_minutes) }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="card card-body">
+                <h3 class="text-sm font-semibold text-slate-900">Akses cepat</h3>
+                <div class="mt-3 space-y-2">
+                    <a href="{{ route('admin.pegawai.index') }}" class="nav-link border border-slate-200">
+                        <x-icon name="users" class="size-5 text-brand-600" />
+                        Kelola data pegawai
+                        <x-icon name="chevron-right" class="ml-auto size-4 text-slate-400" />
+                    </a>
+                    <a href="{{ route('admin.absensi.index') }}" class="nav-link border border-slate-200">
+                        <x-icon name="clipboard" class="size-5 text-brand-600" />
+                        Monitoring absensi
+                        <x-icon name="chevron-right" class="ml-auto size-4 text-slate-400" />
+                    </a>
+                    <a href="{{ route('admin.lembur.index') }}" class="nav-link border border-slate-200">
+                        <x-icon name="calendar" class="size-5 text-brand-600" />
+                        Persetujuan lembur
+                        <x-icon name="chevron-right" class="ml-auto size-4 text-slate-400" />
+                    </a>
+                    <a href="{{ route('admin.gaji.index') }}" class="nav-link border border-slate-200">
+                        <x-icon name="cash" class="size-5 text-brand-600" />
+                        Pengaturan gaji pokok
+                        <x-icon name="chevron-right" class="ml-auto size-4 text-slate-400" />
+                    </a>
+                    <a href="{{ route('admin.payroll.index') }}" class="nav-link border border-slate-200">
+                        <x-icon name="chart" class="size-5 text-brand-600" />
+                        Rekap gaji bulanan
+                        <x-icon name="chevron-right" class="ml-auto size-4 text-slate-400" />
+                    </a>
+                    <a href="{{ route('admin.pengaturan.index') }}" class="nav-link border border-slate-200">
+                        <x-icon name="cog-6-tooth" class="size-5 text-brand-600" />
+                        Pengaturan &amp; update aplikasi
+                        <x-icon name="chevron-right" class="ml-auto size-4 text-slate-400" />
+                    </a>
+                </div>
+            </div>
+
+            <div class="rounded-2xl bg-brand-700 p-4 text-xs text-brand-100">
+                <p class="font-semibold text-white">Aturan penggajian</p>
+                <p class="mt-1">Gaji pokok bisa diatur per bulan, per 8 jam, atau per jam. Upah lembur dibayar per jam setelah batas 9 jam kerja.</p>
+            </div>
+        </div>
+
+    </div>
+@endsection

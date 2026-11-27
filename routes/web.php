@@ -1,0 +1,81 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OvertimeRequestController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route(auth()->user()->homeRouteName());
+    }
+
+    return redirect()->route('login');
+})->name('home');
+
+// Token CSRF segar untuk halaman yang dipulihkan dari bfcache / PWA.
+Route::get('/csrf-token', function () {
+    return response()
+        ->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+})->name('csrf.token');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('login.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
+Route::middleware(['auth', 'role:pegawai'])
+    ->prefix('pegawai')
+    ->name('pegawai.')
+    ->group(function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('/absensi', [AttendanceController::class, 'index'])->name('absensi');
+        Route::post('/absensi/masuk', [AttendanceController::class, 'checkIn'])->name('absensi.masuk');
+        Route::post('/absensi/pulang', [AttendanceController::class, 'checkOut'])->name('absensi.pulang');
+        Route::get('/lembur', [OvertimeRequestController::class, 'index'])->name('lembur');
+        Route::post('/lembur', [OvertimeRequestController::class, 'store'])->name('lembur.store');
+        Route::delete('/lembur/{overtimeRequest}', [OvertimeRequestController::class, 'destroy'])->name('lembur.destroy');
+    });
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+        Route::get('/pegawai', [Admin\EmployeeController::class, 'index'])->name('pegawai.index');
+        Route::get('/pegawai/create', [Admin\EmployeeController::class, 'create'])->name('pegawai.create');
+        Route::post('/pegawai', [Admin\EmployeeController::class, 'store'])->name('pegawai.store');
+        Route::get('/pegawai/{employee}/edit', [Admin\EmployeeController::class, 'edit'])->name('pegawai.edit');
+        Route::put('/pegawai/{employee}', [Admin\EmployeeController::class, 'update'])->name('pegawai.update');
+
+        Route::get('/gaji', [Admin\SalarySettingController::class, 'index'])->name('gaji.index');
+        Route::get('/pegawai/{employee}/gaji', [Admin\SalarySettingController::class, 'edit'])->name('pegawai.gaji.edit');
+        Route::put('/pegawai/{employee}/gaji', [Admin\SalarySettingController::class, 'update'])->name('pegawai.gaji.update');
+
+        Route::get('/absensi', [Admin\AttendanceController::class, 'index'])->name('absensi.index');
+        Route::get('/lembur', [Admin\OvertimeRequestController::class, 'index'])->name('lembur.index');
+        Route::post('/lembur/{overtimeRequest}/approve', [Admin\OvertimeRequestController::class, 'approve'])->name('lembur.approve');
+        Route::post('/lembur/{overtimeRequest}/reject', [Admin\OvertimeRequestController::class, 'reject'])->name('lembur.reject');
+
+        Route::get('/rekap-gaji', [Admin\PayrollController::class, 'index'])->name('payroll.index');
+        Route::get('/rekap-gaji/export', [Admin\PayrollController::class, 'export'])->name('payroll.export');
+        Route::get('/rekap-gaji/{employee}', [Admin\PayrollController::class, 'show'])->name('payroll.show');
+
+        Route::get('/pengaturan', [Admin\SettingController::class, 'index'])->name('pengaturan.index');
+        Route::put('/pengaturan', [Admin\SettingController::class, 'update'])->name('pengaturan.update');
+        Route::post('/pengaturan/github/test', [Admin\SettingController::class, 'testGithub'])->name('pengaturan.github.test');
+        Route::post('/pengaturan/github/update', [Admin\SettingController::class, 'updateGithub'])->name('pengaturan.github.update');
+        Route::post('/pengaturan/migrate', [Admin\SettingController::class, 'migrate'])->name('pengaturan.migrate');
+        Route::post('/pengaturan/cache', [Admin\SettingController::class, 'clearCache'])->name('pengaturan.cache');
+        Route::post('/pengaturan/symlink', [Admin\SettingController::class, 'storageLink'])->name('pengaturan.symlink');
+    });

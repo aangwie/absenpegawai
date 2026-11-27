@@ -1,0 +1,179 @@
+@extends('layouts.app')
+
+@section('title', 'Detail Rekap Gaji')
+
+@section('content')
+    @php
+        $employee = $recap['employee'];
+        $setting = $recap['setting'];
+        $totals = $recap['totals'];
+    @endphp
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <a href="{{ route('admin.payroll.index', ['month' => $monthValue]) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-700">
+                <x-icon name="arrow-left" class="size-4" />
+                Kembali ke rekap gaji
+            </a>
+            <h1 class="mt-2 text-xl font-bold tracking-tight text-slate-900">{{ $employee->name }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ $employee->position ?: 'Pegawai' }} · {{ $employee->employee_code ?: $employee->email }} · {{ tanggal_indonesia($month, 'F Y') }}</p>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" onclick="window.print()" class="btn-secondary">
+                <x-icon name="printer" class="size-4" />
+                Cetak
+            </button>
+            <a href="{{ route('admin.pegawai.gaji.edit', $employee) }}" class="btn-primary">
+                <x-icon name="cash" class="size-4" />
+                Atur Gaji
+            </a>
+        </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="card card-body">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hari hadir</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $totals['days'] }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ decimal_hours($totals['worked_minutes']) }} jam kerja</p>
+        </div>
+        <div class="card card-body">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Jam lembur</p>
+            <p class="mt-2 text-2xl font-bold text-amber-700">{{ decimal_hours($totals['overtime_minutes']) }} jam</p>
+            <p class="mt-1 text-xs text-slate-500">{{ rupiah($setting->overtime_rate) }}/jam</p>
+        </div>
+        <div class="card card-body">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Gaji pokok</p>
+            <p class="mt-2 text-xl font-bold text-slate-900">{{ rupiah($totals['base_pay']) }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $setting->baseRateLabel() }}</p>
+        </div>
+        <div class="card card-body">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total diterima</p>
+            <p class="mt-2 text-xl font-bold text-brand-700">{{ rupiah($totals['total_pay']) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Termasuk upah lembur</p>
+        </div>
+    </div>
+
+    <div class="card card-body">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-900">Pengaturan gaji aktif</h3>
+                <p class="text-xs text-slate-500">Dipakai untuk menghitung rekap bulan ini.</p>
+            </div>
+            <span class="badge bg-brand-50 text-brand-700 ring-brand-600/20">{{ $setting->modeLabel() }}</span>
+        </div>
+        <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-4">
+            <div class="rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs text-slate-500">Gaji pokok</dt>
+                <dd class="mt-1 font-semibold text-slate-900">{{ $setting->baseRateLabel() }}</dd>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs text-slate-500">Setara per jam</dt>
+                <dd class="mt-1 font-semibold text-slate-900">{{ rupiah($setting->effectiveHourlyRate($month)) }}</dd>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs text-slate-500">Jam normal / batas lembur</dt>
+                <dd class="mt-1 font-semibold text-slate-900">{{ $setting->work_hours_per_day }} jam / {{ (float) $setting->overtime_threshold_hours }} jam</dd>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs text-slate-500">Upah lembur</dt>
+                <dd class="mt-1 font-semibold text-slate-900">{{ rupiah($setting->overtime_rate) }}/jam</dd>
+            </div>
+        </dl>
+    </div>
+
+    <x-data-table
+        :paginator="$rows"
+        :action="route('admin.payroll.show', ['employee' => $employee])"
+        :search="$search"
+        :per-page="$perPage"
+        :preserve="['month' => $monthValue]"
+        search-placeholder="Cari tanggal atau catatan"
+        title="Rincian harian"
+        :subtitle="$rows->total().' baris · total di bawah adalah total bulan ini'"
+        empty-message="Belum ada absensi pada bulan ini."
+    >
+        @if ($rows->isEmpty())
+            <div class="p-10 text-center">
+                <x-icon name="calendar" class="mx-auto size-9 text-slate-300" />
+                <p class="mt-2 text-sm font-medium text-slate-600">Belum ada absensi pada bulan ini</p>
+            </div>
+        @else
+            <table class="min-w-full divide-y divide-slate-100">
+                <thead class="bg-slate-50/70">
+                    <tr>
+                        <th class="table-th">Tanggal</th>
+                        <th class="table-th">Masuk</th>
+                        <th class="table-th">Pulang</th>
+                        <th class="table-th">Durasi</th>
+                        <th class="table-th">Normal</th>
+                        <th class="table-th">Lembur</th>
+                        <th class="table-th">Gaji Pokok</th>
+                        <th class="table-th">Upah Lembur</th>
+                        <th class="table-th">Subtotal</th>
+                        <th class="table-th">Foto</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                    @foreach ($rows as $row)
+                        @php $attendance = $row['attendance']; @endphp
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="table-td">
+                                <p class="font-semibold text-slate-900">{{ $attendance->work_date->format('d M Y') }}</p>
+                                <p class="text-xs text-slate-500">{{ $attendance->work_date->translatedFormat('l') }}</p>
+                            </td>
+                            <td class="table-td">{{ $attendance->check_in_at->format('H:i') }}</td>
+                            <td class="table-td">{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td>
+                            <td class="table-td">{{ duration_label($attendance->worked_minutes) }}</td>
+                            <td class="table-td">{{ duration_label($row['normal_minutes']) }}</td>
+                            <td class="table-td">
+                                @if ($row['overtime_minutes'] > 0)
+                                    <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">{{ duration_label($row['overtime_minutes']) }}</span>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
+                            </td>
+                            <td class="table-td">{{ rupiah($row['base_pay']) }}</td>
+                            <td class="table-td">{{ rupiah($row['overtime_pay']) }}</td>
+                            <td class="table-td font-semibold text-slate-900">{{ rupiah($row['total_pay']) }}</td>
+                            <td class="table-td">
+                                <div class="flex gap-1.5">
+                                    @if ($attendance->check_in_photo_url)
+                                        <a href="{{ $attendance->check_in_photo_url }}" target="_blank" title="Foto masuk">
+                                            <img src="{{ $attendance->check_in_photo_url }}" alt="Foto masuk {{ $attendance->work_date->format('d/m/Y') }}" class="size-9 rounded-lg object-cover ring-1 ring-slate-200">
+                                        </a>
+                                    @endif
+                                    @if ($attendance->check_out_photo_url)
+                                        <a href="{{ $attendance->check_out_photo_url }}" target="_blank" title="Foto pulang">
+                                            <img src="{{ $attendance->check_out_photo_url }}" alt="Foto pulang {{ $attendance->work_date->format('d/m/Y') }}" class="size-9 rounded-lg object-cover ring-1 ring-slate-200">
+                                        </a>
+                                    @endif
+                                    @if (! $attendance->check_in_photo_url && ! $attendance->check_out_photo_url)
+                                        <span class="text-xs text-slate-400">—</span>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot class="bg-slate-50">
+                    <tr>
+                        <td class="table-td font-semibold text-slate-900" colspan="3">Total bulan ini</td>
+                        <td class="table-td font-semibold">{{ duration_label($totals['worked_minutes']) }}</td>
+                        <td class="table-td font-semibold">{{ duration_label($totals['normal_minutes']) }}</td>
+                        <td class="table-td font-semibold text-amber-700">{{ duration_label($totals['overtime_minutes']) }}</td>
+                        <td class="table-td font-semibold">{{ rupiah($totals['base_pay']) }}</td>
+                        <td class="table-td font-semibold">{{ rupiah($totals['overtime_pay']) }}</td>
+                        <td class="table-td font-bold text-brand-700">{{ rupiah($totals['total_pay']) }}</td>
+                        <td class="table-td"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+        @endif
+    </x-data-table>
+
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
+        <p class="font-semibold text-slate-700">Cara membaca rekap</p>
+        <p class="mt-1">Gaji pokok = menit kerja normal ÷ 60 × tarif per jam. Upah lembur = menit lembur ÷ 60 × upah lembur per jam. Lembur hanya dihitung dari kelebihan setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja.</p>
+    </div>
+@endsection

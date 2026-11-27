@@ -1,0 +1,188 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+        'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+
+    --color-brand-50: #eef2ff;
+    --color-brand-100: #e0e7ff;
+    --color-brand-200: #c7d2fe;
+    --color-brand-300: #a5b4fc;
+    --color-brand-400: #818cf8;
+    --color-brand-500: #6366f1;
+    --color-brand-600: #4f46e5;
+    --color-brand-700: #4338ca;
+    --color-brand-800: #3730a3;
+    --color-brand-900: #312e81;
+    --color-brand-950: #1e1b4b;
+
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -18px rgb(15 23 42 / 0.18);
+}
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-800 antialiased;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
+    }
+
+    .card-body {
+        @apply p-5 sm:p-6;
+    }
+
+    .label {
+        @apply mb-1.5 block text-sm font-medium text-slate-700;
+    }
+
+    .input {
+        @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-slate-100;
+    }
+
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-500/25 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-ghost {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900;
+    }
+
+    .nav-link-active {
+        @apply bg-brand-50 text-brand-700 hover:bg-brand-50 hover:text-brand-700;
+    }
+
+    .table-th {
+        @apply whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500;
+    }
+
+    .table-td {
+        @apply whitespace-nowrap px-4 py-3.5 text-sm text-slate-700;
+    }
+
+    .stat-icon {
+        @apply flex size-11 shrink-0 items-center justify-center rounded-xl;
+    }
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility no-scrollbar {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar: minimize/maximize (desktop) & drawer (mobile)
+   -------------------------------------------------------------------------- */
+:root {
+    --sidebar-width: 18rem;
+    --sidebar-width-collapsed: 5rem;
+}
+
+@media (min-width: 64rem) {
+    html[data-sidebar='collapsed'] {
+        --sidebar-width: var(--sidebar-width-collapsed);
+    }
+}
+
+.sidebar-shell {
+    width: var(--sidebar-width);
+    transition: width 200ms ease, transform 200ms ease;
+}
+
+.sidebar-overlay {
+    display: none;
+}
+
+@media (min-width: 64rem) {
+    .sidebar-main {
+        padding-left: var(--sidebar-width);
+        transition: padding-left 200ms ease;
+    }
+
+    /* Label menu disembunyikan saat sidebar di-minimize. */
+    html[data-sidebar='collapsed'] .sidebar-label {
+        display: none;
+    }
+
+    html[data-sidebar='collapsed'] .sidebar-link {
+        justify-content: center;
+        gap: 0;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    html[data-sidebar='collapsed'] .sidebar-header {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    html[data-sidebar='collapsed'] [data-icon='collapse'] {
+        display: none;
+    }
+
+    html[data-sidebar='collapsed'] [data-icon='expand'] {
+        display: block;
+    }
+}
+
+@media (max-width: 63.9375rem) {
+    .sidebar-shell {
+        transform: translateX(-100%);
+    }
+
+    html[data-drawer='open'] .sidebar-shell {
+        transform: translateX(0);
+    }
+
+    html[data-drawer='open'] .sidebar-overlay {
+        display: block;
+    }
+
+    html[data-drawer='open'] {
+        overflow: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar-shell,
+    .sidebar-main {
+        transition: none;
+    }
+}
+
+
