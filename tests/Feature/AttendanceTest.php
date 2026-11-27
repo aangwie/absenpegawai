@@ -195,4 +195,110 @@ class AttendanceTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertDatabaseCount('attendances', 1);
     }
+
+    public function test_check_out_is_blocked_until_normal_working_hours_are_reached(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 12:00:00'));
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertStringContainsString('16:00', (string) session('error'));
+        $this->assertNull(Attendance::firstOrFail()->check_out_at);
+    }
+
+    public function test_check_out_is_allowed_exactly_after_eight_hours(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 16:00:00'));
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertSame(480, Attendance::firstOrFail()->worked_minutes);
+    }
+
+    public function test_attendance_page_disables_check_out_button_and_hides_gallery(): void
+    {
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        Attendance::create([
+            'user_id' => $employee->id,
+            'work_date' => '2026-11-23',
+            'check_in_at' => '2026-11-23 08:00:00',
+            'worked_minutes' => 0,
+        ]);
+
+        $response = $this->actingAs($employee)->get(route('pegawai.absensi'));
+
+        $response->assertOk()
+            ->assertSee('Kirim Absen Pulang')
+            ->assertSee('data-checkout-gate', false)
+            ->assertSee('data-checkout-submit disabled', false)
+            ->assertSee('Tombol aktif pukul')
+            ->assertDontSee('Pilih Galeri')
+            ->assertDontSee('Ringkasan bulan ini');
+
+        // Setelah 8 jam, tombol kembali aktif saat halaman dimuat ulang.
+        $this->travelTo(Carbon::parse('2026-11-23 16:30:00'));
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.absensi'))
+            ->assertOk()
+            ->assertDontSee('data-checkout-submit disabled', false)
+            ->assertSee('Absen pulang sudah bisa dilakukan.');
+    }
+
+    public function test_attendance_page_renders_completed_state_without_salary_summary(): void
+    {
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 17:00:00'));
+
+        Attendance::create([
+            'user_id' => $employee->id,
+            'work_date' => '2026-11-23',
+            'check_in_at' => '2026-11-23 08:00:00',
+            'check_out_at' => '2026-11-23 16:30:00',
+            'worked_minutes' => 510,
+        ]);
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.absensi'))
+            ->assertOk()
+            ->assertSee('Absensi hari ini sudah lengkap')
+            ->assertDontSee('Ringkasan bulan ini')
+            ->assertDontSee('Pilih Galeri')
+            ->assertDontSee('Gaji pokok');
+    }
+
+    public function test_attendance_page_renders_check_in_form_without_gallery_button(): void
+    {
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.absensi'))
+            ->assertOk()
+            ->assertSee('Kirim Absen Masuk')
+            ->assertSee('Buka Kamera')
+            ->assertDontSee('Pilih Galeri');
+    }
 }

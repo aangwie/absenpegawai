@@ -66,6 +66,33 @@ class Attendance extends Model
         return $this->check_out_at !== null;
     }
 
+    /**
+     * Waktu paling awal absen pulang boleh dilakukan (absen masuk + jam kerja normal).
+     */
+    public function checkOutAvailableAt(int $workHours = 8): CarbonInterface
+    {
+        return $this->check_in_at->copy()->addMinutes(max(1, $workHours) * 60);
+    }
+
+    /**
+     * Apakah tombol absen pulang sudah boleh ditekan pada waktu tertentu.
+     */
+    public function canCheckOut(int $workHours = 8, ?CarbonInterface $now = null): bool
+    {
+        return $this->check_out_at === null
+            && ($now ?? now())->greaterThanOrEqualTo($this->checkOutAvailableAt($workHours));
+    }
+
+    /**
+     * Sisa menit menuju waktu absen pulang (0 jika sudah bisa).
+     */
+    public function minutesUntilCheckOut(int $workHours = 8, ?CarbonInterface $now = null): int
+    {
+        $remaining = ($now ?? now())->diffInMinutes($this->checkOutAvailableAt($workHours), false);
+
+        return max(0, (int) ceil($remaining));
+    }
+
     public function isSunday(): bool
     {
         return $this->work_date->isSunday();

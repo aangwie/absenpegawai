@@ -38,7 +38,7 @@
             </div>
 
             <div class="flex flex-col items-stretch gap-2 sm:items-end">
-                <a href="{{ route('pegawai.absensi') }}" class="btn-secondary !border-white/30 !bg-white/10 !text-white hover:!bg-white/20">
+                <a href="{{ route('pegawai.absensi') }}" class="btn-secondary border-white/30 bg-white/10 text-white hover:bg-white/20">
                     <x-icon name="camera" class="size-4" />
                     {{ $todayAttendance?->check_out_at ? 'Lihat Absensi' : 'Absen Sekarang' }}
                 </a>
@@ -64,11 +64,11 @@
                     </p>
                 </div>
             </div>
-            <a href="{{ route('pegawai.lembur') }}" class="btn-primary shrink-0 !bg-amber-600 hover:!bg-amber-700">Ajukan Lembur</a>
+            <a href="{{ route('pegawai.lembur') }}" class="btn-primary shrink-0 bg-amber-600 hover:bg-amber-700">Ajukan Lembur</a>
         </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div class="card card-body">
             <div class="flex items-start justify-between gap-3">
                 <div>
@@ -99,17 +99,6 @@
                     <p class="mt-1 text-xs text-slate-500">{{ decimal_hours($recap['totals']['worked_minutes']) }} jam tercatat</p>
                 </div>
                 <span class="stat-icon bg-emerald-50 text-emerald-600"><x-icon name="calendar" /></span>
-            </div>
-        </div>
-
-        <div class="card card-body">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Estimasi gaji</p>
-                    <p class="mt-2 text-xl font-bold tracking-tight text-slate-900">{{ rupiah($recap['totals']['total_pay']) }}</p>
-                    <p class="mt-1 text-xs text-slate-500">{{ tanggal_indonesia($today, 'F Y') }} · berjalan</p>
-                </div>
-                <span class="stat-icon bg-sky-50 text-sky-600"><x-icon name="cash" /></span>
             </div>
         </div>
     </div>
@@ -211,7 +200,7 @@
                         <x-icon name="camera" class="mx-auto size-7 text-slate-400" />
                         <p class="mt-2 text-sm font-medium text-slate-700">Belum ada absensi hari ini</p>
                         <p class="mt-1 text-xs text-slate-500">Jangan lupa absen masuk dengan foto.</p>
-                        <a href="{{ route('pegawai.absensi') }}" class="btn-primary mt-3 w-full !py-2 text-xs">Absen Masuk</a>
+                        <a href="{{ route('pegawai.absensi') }}" class="btn-primary mt-3 w-full py-2 text-xs">Absen Masuk</a>
                     </div>
                 @endif
             </div>
@@ -237,17 +226,6 @@
                         Kelola <x-icon name="chevron-right" class="size-4" />
                     </a>
                 </div>
-
-                @if ($setting->hasRate($today))
-                    <div class="mt-4 rounded-xl bg-brand-50 p-3 text-xs text-brand-800">
-                        <p class="font-semibold">Gaji Anda</p>
-                        <p class="mt-1">Gaji pokok {{ $setting->baseRateLabel() }}</p>
-                        <p>Upah lembur {{ rupiah($setting->overtime_rate) }}/jam</p>
-                        <p class="mt-1 text-brand-600">Setara {{ rupiah($setting->effectiveHourlyRate($today)) }}/jam</p>
-                    </div>
-                @else
-                    <p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-700">Gaji pokok dan upah lembur belum diatur admin. Hubungi admin untuk melengkapinya.</p>
-                @endif
             </div>
 
         </div>

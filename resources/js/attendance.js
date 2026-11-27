@@ -134,7 +134,7 @@ const openCamera = async (form) => {
     dialog.showModal();
 
     if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Kamera tidak didukung browser ini. Gunakan tombol "Pilih Galeri".');
+        setError('Kamera tidak didukung browser ini. Gunakan Chrome atau Safari versi terbaru.');
         return;
     }
 
@@ -147,7 +147,7 @@ const openCamera = async (form) => {
         video.srcObject = stream;
         await video.play().catch(() => {});
     } catch (error) {
-        setError('Tidak dapat membuka kamera. Izinkan akses kamera atau gunakan tombol "Pilih Galeri".');
+        setError('Tidak dapat membuka kamera. Pastikan halaman dibuka lewat HTTPS dan izin kamera sudah diizinkan.');
     }
 };
 
@@ -175,12 +175,94 @@ document.querySelectorAll('[data-attendance-form]').forEach((form) => {
             const error = form.querySelector('[data-photo-error]');
 
             if (error) {
-                error.textContent = 'Silakan ambil atau pilih foto terlebih dahulu.';
+                error.textContent = 'Silakan ambil foto terlebih dahulu.';
                 error.classList.remove('hidden');
             }
         }
     });
 });
+
+/*
+ * Gerbang absen pulang
+ * --------------------
+ * Tombol "Kirim Absen Pulang" nonaktif sampai jam kerja normal (default 8 jam)
+ * terlewati sejak absen masuk, lalu aktif otomatis tanpa perlu memuat ulang.
+ */
+const formatRemaining = (milliseconds) => {
+    const totalMinutes = Math.max(0, Math.ceil(milliseconds / 60000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    if (hours === 0) {
+        return `${minutes} menit`;
+    }
+
+    return minutes === 0 ? `${hours} jam` : `${hours} jam ${minutes} menit`;
+};
+
+const formatTime = (date) =>
+    date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+const bootCheckoutGate = (form) => {
+    const button = form.querySelector('[data-checkout-submit]');
+    const status = form.querySelector('[data-checkout-status]');
+    const availableAt = new Date(form.dataset.availableAt || '');
+
+    if (!button || Number.isNaN(availableAt.getTime())) {
+        return;
+    }
+
+    const readyMessage = form.dataset.readyMessage || 'Absen pulang sudah bisa dilakukan.';
+    let timer = null;
+
+    const stop = () => {
+        if (timer) {
+            window.clearInterval(timer);
+            timer = null;
+        }
+    };
+
+    const sync = () => {
+        const remaining = availableAt.getTime() - Date.now();
+
+        if (remaining > 0) {
+            button.disabled = true;
+
+            if (status) {
+                status.textContent = `Tombol aktif pukul ${formatTime(availableAt)} (${formatRemaining(remaining)} lagi).`;
+            }
+
+            return;
+        }
+
+        button.disabled = false;
+
+        if (status) {
+            status.textContent = readyMessage;
+        }
+
+        stop();
+    };
+
+    form.addEventListener('submit', (event) => {
+        if (button.disabled) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            if (status) {
+                status.textContent = `Absen pulang baru bisa dilakukan pukul ${formatTime(availableAt)}.`;
+            }
+        }
+    }, true);
+
+    sync();
+
+    if (button.disabled) {
+        timer = window.setInterval(sync, 1000);
+    }
+};
+
+document.querySelectorAll('[data-checkout-gate]').forEach(bootCheckoutGate);
 
 captureButton?.addEventListener('click', async () => {
     if (!video || !activeForm || !activeInput) {

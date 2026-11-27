@@ -50,4 +50,37 @@ class EmployeeDashboardTest extends TestCase
             ->assertOk()
             ->assertDontSee('Pegawai Lain');
     }
+
+    public function test_employee_dashboard_and_attendance_page_hide_salary_information(): void
+    {
+        $employee = User::factory()->create();
+        $employee->salarySetting()->create([
+            'pay_mode' => SalarySetting::MODE_DAILY,
+            'daily_rate' => 200000,
+            'overtime_rate' => 30000,
+        ]);
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Estimasi gaji')
+            ->assertDontSee('Gaji Anda')
+            ->assertDontSee('Gaji pokok')
+            ->assertDontSee('Upah lembur')
+            ->assertDontSee('Setara');
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.absensi'))
+            ->assertOk()
+            ->assertDontSee('Ringkasan bulan ini')
+            ->assertDontSee('Gaji pokok')
+            ->assertDontSee('Setara per jam');
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.lembur'))
+            ->assertOk()
+            ->assertDontSee('Gaji pokok')
+            ->assertDontSee('Upah lembur')
+            ->assertDontSee('Setara');
+    }
 }

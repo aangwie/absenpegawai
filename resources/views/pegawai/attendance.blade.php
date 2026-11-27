@@ -8,8 +8,8 @@
         $canCheckIn = $todayAttendance === null && (! $today->isSunday() || $todayOvertimeRequest?->isApproved());
     @endphp
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        <div class="space-y-6 lg:col-span-2">
+    <div class="grid gap-4 sm:gap-6 lg:grid-cols-3">
+        <div class="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
             @if ($today->isSunday() && $todayAttendance === null && ! $todayOvertimeRequest?->isApproved())
                 <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex items-start gap-3">
@@ -25,14 +25,14 @@
                             </p>
                         </div>
                     </div>
-                    <a href="{{ route('pegawai.lembur') }}" class="btn-primary shrink-0 !bg-amber-600 hover:!bg-amber-700">Ajukan Lembur</a>
+                    <a href="{{ route('pegawai.lembur') }}" class="btn-primary shrink-0 bg-amber-600 hover:bg-amber-700">Ajukan Lembur</a>
                 </div>
             @endif
 
             <div class="card card-body">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 class="text-base font-bold text-slate-900 sm:text-lg">
                             @if ($todayAttendance === null)
                                 Absen Masuk
                             @elseif (! $isComplete)
@@ -41,9 +41,9 @@
                                 Absensi Selesai
                             @endif
                         </h2>
-                        <p class="mt-1 text-sm text-slate-500">{{ tanggal_indonesia($today, 'l, j F Y') }}</p>
+                        <p class="mt-1 text-xs text-slate-500 sm:text-sm">{{ tanggal_indonesia($today, 'l, j F Y') }}</p>
                     </div>
-                    <span class="badge bg-brand-50 text-brand-700 ring-brand-600/20">
+                    <span class="badge shrink-0 bg-brand-50 text-brand-700 ring-brand-600/20">
                         <x-icon name="clock" class="size-3.5" />
                         <span data-live-clock>{{ now()->format('H:i:s') }}</span> WIB
                     </span>
@@ -63,12 +63,19 @@
                         @endif
                     </form>
                 @elseif (! $isComplete)
-                    <div class="mt-5 flex items-center gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
-                        <x-icon name="check-circle" class="size-5 shrink-0 text-emerald-600" />
-                        <p>Anda sudah absen masuk pukul <strong>{{ $todayAttendance->check_in_at->format('H:i') }}</strong>. Jangan lupa absen pulang sebelum meninggalkan tempat kerja.</p>
+                    <div class="mt-4 flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-800 sm:mt-5">
+                        <x-icon name="check-circle" class="mt-0.5 size-5 shrink-0 text-emerald-600" />
+                        <p>
+                            Anda sudah absen masuk pukul <strong>{{ $todayAttendance->check_in_at->format('H:i') }}</strong>.
+                            Absen pulang dapat dilakukan mulai pukul <strong>{{ $checkOutAvailableAt?->format('H:i') }}</strong>
+                            ({{ $workHours }} jam setelah absen masuk).
+                        </p>
                     </div>
 
-                    <form method="POST" action="{{ route('pegawai.absensi.pulang') }}" enctype="multipart/form-data" class="mt-4 space-y-4" data-attendance-form>
+                    <form method="POST" action="{{ route('pegawai.absensi.pulang') }}" enctype="multipart/form-data"
+                          class="mt-4 space-y-4" data-attendance-form data-checkout-gate
+                          data-available-at="{{ $checkOutAvailableAt?->toIso8601String() }}"
+                          data-ready-message="Absen pulang sudah bisa dilakukan.">
                         @csrf
                         @include('pegawai.partials.photo-field')
 
@@ -77,10 +84,19 @@
                             <textarea id="note" name="note" rows="2" class="input" placeholder="Contoh: lembur menyelesaikan laporan">{{ old('note') }}</textarea>
                         </div>
 
-                        <button type="submit" class="btn-primary w-full">
+                        <button type="submit" class="btn-primary w-full" data-checkout-submit @disabled(! $canCheckOut)>
                             <x-icon name="logout" class="size-4 rotate-180" />
                             Kirim Absen Pulang
                         </button>
+
+                        <p class="rounded-xl bg-slate-50 p-3 text-center text-xs leading-relaxed text-slate-500" data-checkout-status>
+                            @if ($canCheckOut)
+                                Absen pulang sudah bisa dilakukan.
+                            @else
+                                Tombol aktif pukul <strong class="text-slate-700">{{ $checkOutAvailableAt?->format('H:i') }}</strong>
+                                ({{ duration_label($checkOutRemainingMinutes) }} lagi).
+                            @endif
+                        </p>
                     </form>
 
                 @else
@@ -140,32 +156,32 @@
                     <table class="min-w-full divide-y divide-slate-100">
                         <thead class="bg-slate-50/70">
                             <tr>
-                                <th class="table-th">Tanggal</th>
-                                <th class="table-th">Masuk</th>
-                                <th class="table-th">Pulang</th>
-                                <th class="table-th">Durasi</th>
-                                <th class="table-th">Lembur</th>
-                                <th class="table-th">Foto</th>
+                                <th class="table-th px-3 sm:px-4">Tanggal</th>
+                                <th class="table-th px-3 sm:px-4">Masuk</th>
+                                <th class="table-th px-3 sm:px-4">Pulang</th>
+                                <th class="table-th hidden px-3 sm:table-cell sm:px-4">Durasi</th>
+                                <th class="table-th hidden px-3 md:table-cell md:px-4">Lembur</th>
+                                <th class="table-th px-3 sm:px-4">Foto</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @foreach ($attendances as $attendance)
                                 <tr class="hover:bg-slate-50/70">
-                                    <td class="table-td">
+                                    <td class="table-td px-3 sm:px-4">
                                         <p class="font-semibold text-slate-900">{{ $attendance->work_date->format('d M Y') }}</p>
                                         <p class="text-xs text-slate-500">{{ $attendance->work_date->translatedFormat('l') }}</p>
                                     </td>
-                                    <td class="table-td">{{ $attendance->check_in_at->format('H:i') }}</td>
-                                    <td class="table-td">{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td>
-                                    <td class="table-td font-semibold">{{ duration_label($attendance->worked_minutes) }}</td>
-                                    <td class="table-td">
+                                    <td class="table-td px-3 sm:px-4">{{ $attendance->check_in_at->format('H:i') }}</td>
+                                    <td class="table-td px-3 sm:px-4">{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td>
+                                    <td class="table-td hidden px-3 font-semibold sm:table-cell sm:px-4">{{ duration_label($attendance->worked_minutes) }}</td>
+                                    <td class="table-td hidden px-3 md:table-cell md:px-4">
                                         @if ($attendance->overtimeMinutes($setting) > 0)
                                             <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">+{{ duration_label($attendance->overtimeMinutes($setting)) }}</span>
                                         @else
                                             <span class="text-slate-400">—</span>
                                         @endif
                                     </td>
-                                    <td class="table-td">
+                                    <td class="table-td px-3 sm:px-4">
                                         <div class="flex gap-1.5">
                                             @if ($attendance->check_in_photo_url)
                                                 <a href="{{ $attendance->check_in_photo_url }}" target="_blank" title="Foto masuk">
@@ -188,76 +204,54 @@
 
         </div>
 
-        <div class="space-y-6">
+        <div class="min-w-0 space-y-4 sm:space-y-6">
             <div class="card card-body">
                 <h3 class="text-sm font-semibold text-slate-900">Aturan absensi</h3>
                 <ul class="mt-3 space-y-3 text-sm text-slate-600">
                     <li class="flex gap-3">
-                        <span class="stat-icon size-9 !rounded-lg bg-brand-50 text-brand-600"><x-icon name="clock" class="size-4" /></span>
+                        <span class="stat-icon size-9 rounded-lg bg-brand-50 text-brand-600"><x-icon name="clock" class="size-4" /></span>
                         <span>Jam kerja normal <strong class="text-slate-900">{{ $setting->work_hours_per_day }} jam</strong> per hari, dihitung dari absen masuk sampai pulang.</span>
                     </li>
                     <li class="flex gap-3">
-                        <span class="stat-icon size-9 !rounded-lg bg-amber-50 text-amber-600"><x-icon name="sparkles" class="size-4" /></span>
-                        <span>Lembur dihitung jika durasi kerja melebihi <strong class="text-slate-900">{{ (float) $setting->overtime_threshold_hours }} jam</strong>. Kelebihan dari batas tersebut dibayar tarif lembur.</span>
+                        <span class="stat-icon size-9 rounded-lg bg-emerald-50 text-emerald-600"><x-icon name="logout" class="size-4 rotate-180" /></span>
+                        <span>Tombol absen pulang aktif <strong class="text-slate-900">{{ $workHours }} jam</strong> setelah absen masuk, agar durasi kerja tercatat dengan benar.</span>
                     </li>
                     <li class="flex gap-3">
-                        <span class="stat-icon size-9 !rounded-lg bg-rose-50 text-rose-600"><x-icon name="sun" class="size-4" /></span>
+                        <span class="stat-icon size-9 rounded-lg bg-amber-50 text-amber-600"><x-icon name="sparkles" class="size-4" /></span>
+                        <span>Lembur dihitung jika durasi kerja melebihi <strong class="text-slate-900">{{ (float) $setting->overtime_threshold_hours }} jam</strong>. Kelebihan dari batas tersebut dicatat sebagai lembur.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="stat-icon size-9 rounded-lg bg-rose-50 text-rose-600"><x-icon name="sun" class="size-4" /></span>
                         <span>Hari Minggu libur. Ingin masuk? Ajukan lembur dan tunggu persetujuan admin.</span>
                     </li>
                     <li class="flex gap-3">
-                        <span class="stat-icon size-9 !rounded-lg bg-emerald-50 text-emerald-600"><x-icon name="camera" class="size-4" /></span>
+                        <span class="stat-icon size-9 rounded-lg bg-emerald-50 text-emerald-600"><x-icon name="camera" class="size-4" /></span>
                         <span>Foto wajib dilampirkan saat absen masuk dan pulang sebagai bukti kehadiran.</span>
                     </li>
                 </ul>
             </div>
 
-            <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">Ringkasan bulan ini</h3>
-                <dl class="mt-3 space-y-2 text-sm">
-                    <div class="flex items-center justify-between">
-                        <dt class="text-slate-500">Hari hadir</dt>
-                        <dd class="font-semibold text-slate-900">{{ $monthDays }} hari</dd>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <dt class="text-slate-500">Total jam kerja</dt>
-                        <dd class="font-semibold text-slate-900">{{ decimal_hours($monthWorkedMinutes) }} jam</dd>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <dt class="text-slate-500">Total lembur</dt>
-                        <dd class="font-semibold text-amber-700">{{ decimal_hours($monthOvertimeMinutes) }} jam</dd>
-                    </div>
-                    <div class="flex items-center justify-between border-t border-slate-100 pt-2">
-                        <dt class="text-slate-500">Gaji pokok</dt>
-                        <dd class="font-semibold text-slate-900">{{ $setting->baseRateLabel() }}</dd>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <dt class="text-slate-500">Setara per jam</dt>
-                        <dd class="font-semibold text-slate-900">{{ rupiah($setting->effectiveHourlyRate($today)) }}</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs leading-relaxed text-slate-500">
                 <p class="font-semibold text-slate-700">Tips di HP</p>
-                <p class="mt-1">Izinkan akses kamera saat diminta. Jika tombol kamera tidak berfungsi (koneksi belum HTTPS), gunakan tombol <strong>Pilih Galeri</strong> untuk mengambil foto lewat aplikasi kamera HP.</p>
+                <p class="mt-1">Izinkan akses kamera saat diminta, lalu posisikan wajah di tengah bingkai. Jika kamera tidak berfungsi, pastikan halaman dibuka lewat HTTPS dan izin kamera browser sudah aktif.</p>
             </div>
         </div>
 
     </div>
 
-    <dialog id="camera-dialog" class="w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-900/60">
-        <div class="p-5">
+    <dialog id="camera-dialog" class="w-[calc(100%-1.5rem)] max-w-md rounded-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-900/60 sm:w-[calc(100%-2rem)]">
+        <div class="max-h-[92dvh] overflow-y-auto p-4 sm:p-5">
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Ambil Foto Absen</h2>
                     <p class="text-xs text-slate-500">Posisikan wajah di tengah kamera.</p>
                 </div>
-                <button type="button" class="btn-ghost !p-2" data-camera-close aria-label="Tutup kamera">
+                <button type="button" class="btn-ghost p-2" data-camera-close aria-label="Tutup kamera">
                     <x-icon name="x-mark" class="size-5" />
                 </button>
             </div>
 
-            <div class="relative mt-4 aspect-[3/4] overflow-hidden rounded-2xl bg-slate-900">
+            <div class="relative mt-4 aspect-[3/4] max-h-[55dvh] overflow-hidden rounded-2xl bg-slate-900">
                 <video class="h-full w-full object-cover" autoplay playsinline muted data-camera-video></video>
                 <p class="absolute inset-x-4 top-1/2 hidden -translate-y-1/2 rounded-xl bg-rose-600/95 p-3 text-center text-sm text-white" data-camera-error></p>
             </div>
