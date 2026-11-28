@@ -47,8 +47,8 @@ class Attendance extends Model
     public function scopeForMonth(Builder $query, CarbonInterface $month): Builder
     {
         return $query->whereBetween('work_date', [
-            $month->copy()->startOfMonth()->toDateString(),
-            $month->copy()->endOfMonth()->toDateString(),
+            $month->copy()->startOfMonth()->startOfDay()->toDateTimeString(),
+            $month->copy()->endOfMonth()->endOfDay()->toDateTimeString(),
         ]);
     }
 
@@ -58,12 +58,15 @@ class Attendance extends Model
      */
     public function scopeBetweenDates(Builder $query, CarbonInterface $start, CarbonInterface $end): Builder
     {
-        return $query->whereBetween('work_date', [$start->toDateString(), $end->toDateString()]);
+        return $query->whereBetween('work_date', [
+            $start->copy()->startOfDay()->toDateTimeString(),
+            $end->copy()->endOfDay()->toDateTimeString(),
+        ]);
     }
 
     public function isComplete(): bool
     {
-        return $this->check_out_at !== null;
+        return $this->check_in_at !== null && $this->check_out_at !== null;
     }
 
     /**
@@ -103,9 +106,29 @@ class Attendance extends Model
         return min(max(0, $this->worked_minutes), $setting->normalMinutesCap());
     }
 
-    public function overtimeMinutes(SalarySetting $setting): int
+    public function rawOvertimeMinutes(SalarySetting $setting): int
     {
         return $setting->overtimeMinutes($this->worked_minutes);
+    }
+
+    /**
+     * Lembur yang dihitung hanya jika ada pengajuan yang disetujui admin.
+     * Durasinya mengikuti sesi lembur sebenarnya (berhenti otomatis saat batas
+     * waktu atau saat pegawai menekan "Akhiri Lembur").
+     */
+    public function overtimeMinutes(SalarySetting $setting, ?OvertimeRequest $approvedRequest = null): int
+    {
+        if (! $this->isComplete()) {
+            return 0;
+        }
+
+        $approvedRequest ??= $this->user?->approvedOvertimeRequestFor($this->work_date);
+
+        if (! $approvedRequest?->isApproved() || ! $approvedRequest->hasApprovedHours()) {
+            return 0;
+        }
+
+        return $approvedRequest->paidOvertimeMinutes($this, $setting);
     }
 
     public function getCheckInPhotoUrlAttribute(): ?string

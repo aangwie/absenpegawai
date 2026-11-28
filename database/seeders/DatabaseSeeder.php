@@ -36,8 +36,8 @@ class DatabaseSeeder extends Seeder
                 'salary' => [
                     'pay_mode' => SalarySetting::MODE_DAILY,
                     'monthly_rate' => 0,
+                    'weekly_rate' => 0,
                     'daily_rate' => 200000,
-                    'hourly_rate' => 0,
                     'overtime_rate' => 30000,
                 ],
             ],
@@ -49,10 +49,10 @@ class DatabaseSeeder extends Seeder
                 'position' => 'Administrasi',
                 'joined_at' => now()->subYear()->toDateString(),
                 'salary' => [
-                    'pay_mode' => SalarySetting::MODE_HOURLY,
+                    'pay_mode' => SalarySetting::MODE_WEEKLY,
                     'monthly_rate' => 0,
+                    'weekly_rate' => 1000000,
                     'daily_rate' => 0,
-                    'hourly_rate' => 30000,
                     'overtime_rate' => 45000,
                 ],
             ],
@@ -66,8 +66,8 @@ class DatabaseSeeder extends Seeder
                 'salary' => [
                     'pay_mode' => SalarySetting::MODE_MONTHLY,
                     'monthly_rate' => 5200000,
+                    'weekly_rate' => 0,
                     'daily_rate' => 0,
-                    'hourly_rate' => 0,
                     'overtime_rate' => 35000,
                 ],
             ],

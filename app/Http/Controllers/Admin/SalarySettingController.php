@@ -67,8 +67,8 @@ class SalarySettingController extends Controller
         $data = $request->validate([
             'pay_mode' => ['required', Rule::in(array_keys(SalarySetting::modeOptions()))],
             'monthly_rate' => ['nullable', 'numeric', 'min:0', 'required_if:pay_mode,monthly'],
+            'weekly_rate' => ['nullable', 'numeric', 'min:0', 'required_if:pay_mode,weekly'],
             'daily_rate' => ['nullable', 'numeric', 'min:0', 'required_if:pay_mode,daily'],
-            'hourly_rate' => ['nullable', 'numeric', 'min:0', 'required_if:pay_mode,hourly'],
             'overtime_rate' => ['required', 'numeric', 'min:0'],
             'work_hours_per_day' => ['required', 'integer', 'between:1,24'],
             'overtime_threshold_hours' => ['required', 'numeric', 'gte:work_hours_per_day', 'max:24'],
@@ -76,8 +76,8 @@ class SalarySettingController extends Controller
             'pay_mode.required' => 'Pilih jenis gaji pokok.',
             'pay_mode.in' => 'Jenis gaji pokok tidak valid.',
             'monthly_rate.required_if' => 'Gaji pokok bulanan wajib diisi.',
-            'daily_rate.required_if' => 'Gaji pokok per 8 jam wajib diisi.',
-            'hourly_rate.required_if' => 'Gaji pokok per jam wajib diisi.',
+            'weekly_rate.required_if' => 'Gaji pokok mingguan wajib diisi.',
+            'daily_rate.required_if' => 'Gaji pokok harian wajib diisi.',
             'overtime_rate.required' => 'Upah lembur per jam wajib diisi.',
             'overtime_rate.min' => 'Upah lembur tidak boleh negatif.',
             'work_hours_per_day.between' => 'Jam kerja normal harus antara 1 sampai 24 jam.',
@@ -85,7 +85,7 @@ class SalarySettingController extends Controller
         ]);
 
         // Kolom tarif tidak boleh null agar konsisten dengan skema database.
-        foreach (['monthly_rate', 'daily_rate', 'hourly_rate'] as $field) {
+        foreach (['monthly_rate', 'weekly_rate', 'daily_rate'] as $field) {
             $data[$field] = (float) ($data[$field] ?? 0);
         }
 

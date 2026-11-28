@@ -42,7 +42,7 @@
                     <x-icon name="camera" class="size-4" />
                     {{ $todayAttendance?->check_out_at ? 'Lihat Absensi' : 'Absen Sekarang' }}
                 </a>
-                <p class="text-xs text-brand-100">Normal {{ $setting->work_hours_per_day }} jam/hari · Lembur setelah {{ (float) $setting->overtime_threshold_hours }} jam</p>
+                <p class="text-xs text-brand-100">Normal {{ $setting->work_hours_per_day }} jam/hari · Lembur setelah {{ (float) $setting->overtime_threshold_hours }} jam (wajib disetujui admin)</p>
             </div>
         </div>
     </section>
@@ -230,6 +230,9 @@
                             <span class="badge {{ $todayOvertimeRequest->statusClasses() }}">{{ $todayOvertimeRequest->statusLabel() }}</span>
                         </div>
                         <p class="mt-2 line-clamp-2 text-sm text-slate-700">{{ $todayOvertimeRequest->reason }}</p>
+                        @if ($todayOvertimeRequest->approved_hours)
+                            <p class="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-700">Batas lembur disetujui: {{ $todayOvertimeRequest->approvedHoursLabel() }}.</p>
+                        @endif
                         @if ($todayOvertimeRequest->admin_note)
                             <p class="mt-2 rounded-lg bg-white p-2 text-xs text-slate-500">Catatan admin: {{ $todayOvertimeRequest->admin_note }}</p>
                         @endif

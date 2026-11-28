@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\OvertimeRequest;
+use App\Rules\AttendancePhoto;
+use App\Support\PhotoStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,19 +18,29 @@ class OvertimeRequestController extends Controller
             ->orderByDesc('requested_date')
             ->get();
 
-        $nextSunday = Carbon::today();
-        while (! $nextSunday->isSunday()) {
-            $nextSunday->addDay();
-        }
-
         return view('pegawai.overtime', [
             'requests' => $requests,
-            'nextSunday' => $nextSunday,
+            'defaultDate' => Carbon::today(),
+            'activeRequest' => $requests->first(fn (OvertimeRequest $overtime) => $overtime->isSessionActive()),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        // Pengajuan baru ditahan selama sesi lembur sebelumnya belum selesai.
+        $active = $request->user()->overtimeRequests()
+            ->approved()
+            ->orderByDesc('requested_date')
+            ->get()
+            ->first(fn (OvertimeRequest $overtime) => $overtime->isSessionActive());
+
+        if ($active) {
+            return back()->withInput()->with('error', sprintf(
+                'Masih ada lembur yang belum diselesaikan pada %s. Akhiri lembur tersebut terlebih dahulu sebelum mengajukan lembur baru.',
+                tanggal_indonesia($active->requested_date, 'j F Y')
+            ));
+        }
+
         $data = $request->validate([
             'requested_date' => ['required', 'date', 'after_or_equal:today'],
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
@@ -41,12 +53,6 @@ class OvertimeRequestController extends Controller
         ]);
 
         $date = Carbon::parse($data['requested_date']);
-
-        if (! $date->isSunday()) {
-            return back()->withInput()->withErrors([
-                'requested_date' => 'Pengajuan hanya untuk masuk di hari Minggu (hari libur).',
-            ]);
-        }
 
         $existing = $request->user()->overtimeRequests()
             ->whereDate('requested_date', $date->toDateString())
@@ -62,6 +68,8 @@ class OvertimeRequestController extends Controller
             $existing->update([
                 'reason' => $data['reason'],
                 'status' => OvertimeRequest::STATUS_PENDING,
+                'approved_hours' => null,
+                'overtime_ended_at' => null,
                 'admin_note' => null,
                 'reviewed_by' => null,
                 'reviewed_at' => null,
@@ -88,5 +96,52 @@ class OvertimeRequestController extends Controller
         $overtimeRequest->delete();
 
         return redirect()->route('pegawai.lembur')->with('success', 'Pengajuan lembur dibatalkan.');
+    }
+
+    /**
+     * Akhiri sesi lembur lebih awal. Upah lembur dihitung sampai waktu ini
+     * dan foto bukti diambil langsung dari kamera.
+     */
+    public function finish(Request $request, OvertimeRequest $overtimeRequest): RedirectResponse
+    {
+        abort_unless($overtimeRequest->user_id === $request->user()->id, 403);
+
+        if (! $overtimeRequest->isApproved() || ! $overtimeRequest->hasApprovedHours()) {
+            return back()->with('error', 'Pengajuan lembur ini belum disetujui admin.');
+        }
+
+        if ($overtimeRequest->hasSessionEnded()) {
+            return back()->with('error', 'Sesi lembur sudah diakhiri sebelumnya.');
+        }
+
+        if (! $overtimeRequest->sessionStartAt()) {
+            return back()->with('error', 'Lembur belum dimulai. Lakukan absen masuk terlebih dahulu.');
+        }
+
+        $request->validate([
+            'photo' => ['required', 'file', new AttendancePhoto('Foto bukti lembur')],
+        ], [
+            'photo.required' => 'Foto bukti lembur wajib diambil dari kamera.',
+            'photo.file' => 'Foto bukti lembur gagal diunggah. Silakan ambil foto ulang.',
+        ]);
+
+        $endedAt = now();
+
+        if (! $overtimeRequest->endSession($endedAt)) {
+            return back()->with('error', 'Lembur belum memasuki waktu pengerjaan.');
+        }
+
+        $photoPath = PhotoStorage::store(
+            $request->file('photo'),
+            'overtime/'.$endedAt->format('Y/m')
+        );
+
+        $overtimeRequest->forceFill(['overtime_photo' => $photoPath])->save();
+
+        return redirect()->route('pegawai.lembur')->with('success', sprintf(
+            'Lembur diakhiri pukul %s. Durasi lembur tercatat %s.',
+            $overtimeRequest->overtime_ended_at?->format('H:i') ?? $endedAt->format('H:i'),
+            duration_label($overtimeRequest->paidOvertimeMinutes())
+        ));
     }
 }

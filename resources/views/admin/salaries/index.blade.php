@@ -6,7 +6,7 @@
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-slate-900">Pengaturan gaji pegawai</h1>
-            <p class="mt-1 text-sm text-slate-500">Tetapkan gaji pokok dan upah lembur per jam untuk masing-masing pegawai.</p>
+            <p class="mt-1 text-sm text-slate-500">Tetapkan skema gaji pokok (bulanan, mingguan, atau harian) dan upah lembur per jam untuk masing-masing pegawai.</p>
         </div>
         <a href="{{ route('admin.payroll.index') }}" class="btn-secondary">
             <x-icon name="chart" class="size-4" />
@@ -20,7 +20,7 @@
         :search="$search"
         :per-page="$perPage"
         search-placeholder="Cari nama, email, atau kode pegawai"
-        title="Gaji pokok & upah lembur"
+        title="Skema gaji & upah lembur"
         :subtitle="$employees->total().' pegawai terdaftar'"
         empty-message="Belum ada pegawai yang cocok dengan pencarian."
     >

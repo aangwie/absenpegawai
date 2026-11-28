@@ -8,30 +8,52 @@
             <div class="card card-body">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Ajukan masuk hari Minggu</h2>
-                        <p class="mt-1 text-sm text-slate-500">Hari Minggu adalah hari libur. Pengajuan yang disetujui admin memungkinkan Anda absen masuk pada tanggal tersebut.</p>
+                        <h2 class="text-base font-bold text-slate-900">Ajukan lembur</h2>
+                        <p class="mt-1 text-sm text-slate-500">Semua lembur harus diajukan lebih dulu. Admin akan menentukan batas jam lembur yang disetujui.</p>
                     </div>
                     <span class="stat-icon bg-amber-50 text-amber-600"><x-icon name="sun" /></span>
                 </div>
 
                 <form method="POST" action="{{ route('pegawai.lembur.store') }}" class="mt-5 space-y-4">
                     @csrf
+
+                    @if ($activeRequest)
+                        <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                            <x-icon name="clock" class="mt-0.5 size-4 shrink-0 text-amber-600" />
+                            <div>
+                                <p class="font-semibold">Masih ada lembur yang belum diselesaikan</p>
+                                <p class="mt-0.5">
+                                    Lembur tanggal {{ tanggal_indonesia($activeRequest->requested_date, 'j F Y') }}
+                                    ({{ $activeRequest->approvedHoursLabel() }}) belum diakhiri.
+                                    Tekan <strong>Akhiri Lembur</strong> pada riwayat di bawah sebelum mengajukan lembur baru.
+                                </p>
+                            </div>
+                        </div>
+                    @endif
+
                     <div>
-                        <label for="requested_date" class="label">Tanggal lembur (hari Minggu)</label>
-                        <input id="requested_date" name="requested_date" type="date" class="input" value="{{ old('requested_date', $nextSunday->toDateString()) }}" min="{{ now()->toDateString() }}" required>
-                        <p class="mt-1 text-xs text-slate-500">Minggu terdekat: {{ tanggal_indonesia($nextSunday, 'l, j F Y') }}</p>
+                        <label for="requested_date" class="label">Tanggal lembur</label>
+                        <input id="requested_date" name="requested_date" type="date" class="input" value="{{ old('requested_date', $defaultDate->toDateString()) }}" min="{{ now()->toDateString() }}" required @disabled($activeRequest !== null)>
+                        <p class="mt-1 text-xs text-slate-500">Pilih hari kerja untuk lembur setelah jam kerja, atau hari Minggu untuk masuk di hari libur.</p>
                     </div>
 
                     <div>
                         <label for="reason" class="label">Alasan lembur</label>
-                        <textarea id="reason" name="reason" rows="4" class="input" placeholder="Contoh: menyelesaikan pekerjaan produksi yang tertunda" required>{{ old('reason') }}</textarea>
+                        <textarea id="reason" name="reason" rows="4" class="input" placeholder="Contoh: menyelesaikan pekerjaan produksi yang tertunda" required @disabled($activeRequest !== null)>{{ old('reason') }}</textarea>
                         <p class="mt-1 text-xs text-slate-500">Minimal 10 karakter agar admin memahami kebutuhan lembur.</p>
                     </div>
 
-                    <button type="submit" class="btn-primary w-full">
+                    <button type="submit" class="btn-primary w-full" data-overtime-request-submit @disabled($activeRequest !== null)>
                         <x-icon name="check" class="size-4" />
-                        Kirim Pengajuan
+                        {{ $activeRequest ? 'Selesaikan Lembur Terlebih Dahulu' : 'Kirim Pengajuan' }}
                     </button>
+
+                    @if ($activeRequest)
+                        <p class="text-center text-xs text-slate-500">
+                            Tombol aktif kembali setelah lembur tanggal
+                            {{ tanggal_indonesia($activeRequest->requested_date, 'j F Y') }} diakhiri atau waktunya habis.
+                        </p>
+                    @endif
                 </form>
             </div>
 
@@ -58,6 +80,151 @@
                                     <span class="badge {{ $request->statusClasses() }}">{{ $request->statusLabel() }}</span>
                                 </div>
                                 <p class="mt-2 text-sm text-slate-600">{{ $request->reason }}</p>
+
+                                @if ($request->isApproved() && $request->hasApprovedHours())
+                                    @php
+                                        $sessionState = $request->sessionState();
+                                        $sessionStart = $request->sessionStartAt();
+                                        $sessionDeadline = $request->sessionDeadlineAt();
+                                        $sessionEnd = $request->sessionEndAt();
+                                        $paidMinutes = $request->paidOvertimeMinutes();
+                                        $remainingSeconds = $request->sessionRemainingSeconds();
+                                        $remainingLabel = sprintf(
+                                            '%02d:%02d:%02d',
+                                            intdiv($remainingSeconds, 3600),
+                                            intdiv($remainingSeconds % 3600, 60),
+                                            $remainingSeconds % 60
+                                        );
+                                        $elapsedMinutes = $sessionState === 'running' && $sessionStart
+                                            ? min($request->approvedMinutes(), max(0, (int) round($sessionStart->diffInMinutes(now()))))
+                                            : 0;
+                                        $usedMinutes = in_array($sessionState, ['ended', 'expired'], true) ? $paidMinutes : $elapsedMinutes;
+                                        $progress = $request->approvedMinutes() > 0
+                                            ? min(100, (int) round($usedMinutes / $request->approvedMinutes() * 100))
+                                            : 0;
+                                        $canFinish = $sessionStart !== null
+                                            && in_array($sessionState, ['waiting', 'running'], true);
+                                    @endphp
+
+                                    <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
+                                         data-state="{{ $sessionState }}"
+                                         @if ($sessionDeadline && $canFinish)
+                                             data-overtime-timer
+                                             data-approved-minutes="{{ $request->approvedMinutes() }}"
+                                             data-approved-label="{{ $request->approvedHoursLabel() }}"
+                                             data-start="{{ $sessionStart?->toIso8601String() }}"
+                                             data-deadline="{{ $sessionDeadline->toIso8601String() }}"
+                                         @endif>
+                                        <div class="flex flex-wrap items-start justify-between gap-3">
+                                            <div>
+                                                <p class="text-[11px] font-semibold uppercase tracking-wide text-amber-700">Sisa waktu lembur</p>
+                                                <p class="mt-0.5 font-mono text-2xl font-bold leading-tight text-amber-900" data-overtime-remaining>
+                                                    @if (in_array($sessionState, ['running', 'waiting'], true))
+                                                        {{ $remainingLabel }}
+                                                    @else
+                                                        00:00:00
+                                                    @endif
+                                                </p>
+                                                <p class="mt-1 text-xs text-amber-800" data-overtime-status>
+                                                    @switch($sessionState)
+                                                        @case('waiting')
+                                                            @if ($sessionStart)
+                                                                Lembur dimulai pukul {{ $sessionStart->format('H:i') }} dan berakhir pukul {{ $sessionDeadline?->format('H:i') }}.
+                                                            @else
+                                                                Menunggu absen masuk pada {{ tanggal_indonesia($request->requested_date, 'j F Y') }}. Hitungan lembur dimulai otomatis.
+                                                            @endif
+                                                            @break
+                                                        @case('running')
+                                                            Lembur berjalan sampai pukul {{ $sessionDeadline?->format('H:i') }}. Tekan "Akhiri Lembur" bila sudah selesai.
+                                                            @break
+                                                        @case('ended')
+                                                            Lembur diakhiri pukul {{ $sessionEnd?->format('H:i') }}. Durasi dibayar {{ duration_label($paidMinutes) }}.
+                                                            @break
+                                                        @case('expired')
+                                                            Waktu lembur berakhir otomatis pukul {{ $sessionDeadline?->format('H:i') }}. Durasi dibayar {{ duration_label($paidMinutes) }}.
+                                                            @break
+                                                    @endswitch
+                                                </p>
+                                            </div>
+                                            @if ($canFinish)
+                                                <span class="badge shrink-0 bg-white/70 text-amber-800 ring-amber-300" data-overtime-badge>
+                                                    {{ $sessionState === 'running' ? 'Lembur berjalan' : 'Menunggu dimulai' }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div class="mt-3">
+                                            <div class="flex items-center justify-between text-[11px] font-medium text-amber-800">
+                                                <span data-overtime-used>Terpakai {{ duration_label($usedMinutes) }} dari {{ $request->approvedHoursLabel() }}</span>
+                                                <span data-overtime-progress-label>{{ $progress }}%</span>
+                                            </div>
+                                            <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-amber-200">
+                                                <div class="h-full rounded-full bg-amber-500" style="width: {{ $progress }}%" data-overtime-progress></div>
+                                            </div>
+                                        </div>
+
+                                        @if ($canFinish)
+                                            <details class="mt-3 rounded-xl border border-rose-200 bg-white" data-overtime-finish-panel>
+                                                <summary class="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-700">
+                                                    <x-icon name="stop" class="size-4" />
+                                                    Akhiri Lembur
+                                                </summary>
+
+                                                <form method="POST"
+                                                      action="{{ route('pegawai.lembur.selesai', $request) }}"
+                                                      enctype="multipart/form-data"
+                                                      class="space-y-3 p-3"
+                                                      data-photo-form>
+                                                    @csrf
+
+                                                    <p class="text-xs leading-relaxed text-slate-500">
+                                                        Ambil foto bukti lembur lewat kamera, lalu kirim. Durasi lembur dihitung sampai waktu pengiriman.
+                                                    </p>
+
+                                                    @include('pegawai.partials.photo-field', [
+                                                        'photoLabel' => 'Foto bukti lembur wajib diambil',
+                                                        'photoHint' => 'Foto langsung dari kamera (tidak bisa memilih berkas). Pastikan wajah dan pekerjaan terlihat.',
+                                                    ])
+
+                                                    <button type="submit"
+                                                            class="btn-danger w-full"
+                                                            data-overtime-finish
+                                                            @disabled($sessionState !== 'running')>
+                                                        <x-icon name="stop" class="size-4" />
+                                                        Kirim Bukti &amp; Akhiri Lembur
+                                                    </button>
+
+                                                    @if ($sessionState !== 'running')
+                                                        <p class="text-center text-xs text-slate-500" data-overtime-finish-hint>
+                                                            Tombol aktif otomatis saat waktu lembur dimulai pukul
+                                                            {{ $sessionStart?->format('H:i') }}.
+                                                        </p>
+                                                    @endif
+                                                </form>
+                                            </details>
+                                        @endif
+                                    </div>
+
+                                    @if ($request->overtime_photo_url)
+                                        <div class="mt-2 flex items-center gap-2 rounded-lg bg-slate-50 p-2">
+                                            <button type="button"
+                                                    class="group relative overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                    data-lightbox="{{ $request->overtime_photo_url }}"
+                                                    data-lightbox-group="bukti-lembur"
+                                                    data-lightbox-caption="Bukti lembur · {{ tanggal_indonesia($request->requested_date, 'j F Y') }} · {{ $request->overtime_ended_at?->format('H:i') ?? $sessionEnd?->format('H:i') }}"
+                                                    title="Perbesar bukti lembur"
+                                                    aria-label="Perbesar bukti lembur {{ tanggal_indonesia($request->requested_date, 'j F Y') }}">
+                                                <img src="{{ $request->overtime_photo_url }}" alt="Bukti lembur {{ tanggal_indonesia($request->requested_date, 'j F Y') }}" class="size-12 object-cover transition group-hover:scale-105">
+                                            </button>
+                                            <div>
+                                                <p class="text-xs font-semibold text-slate-700">Bukti lembur</p>
+                                                <p class="text-xs text-slate-500">
+                                                    Diambil {{ $request->overtime_ended_at?->format('H:i') ?? $sessionEnd?->format('H:i') ?? '—' }}
+                                                    · {{ duration_label($paidMinutes) }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    @endif
+                                @endif
 
                                 @if ($request->admin_note)
                                     <p class="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Catatan admin: {{ $request->admin_note }}</p>
@@ -86,18 +253,29 @@
             <div class="card card-body">
                 <h3 class="text-sm font-semibold text-slate-900">Cara kerja lembur</h3>
                 <ol class="mt-3 space-y-3 text-sm text-slate-600">
-                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">1</span> Pilih tanggal hari Minggu dan tulis alasan lembur.</li>
-                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">2</span> Admin meninjau dan menyetujui pengajuan Anda.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">1</span> Pilih tanggal lembur dan tulis alasannya.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">2</span> Admin menyetujui sekaligus menentukan batas jam lembur.</li>
                     <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">3</span> Setelah disetujui, lakukan absen masuk dan pulang seperti biasa.</li>
-                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">4</span> Jam lembur dihitung otomatis setelah 9 jam kerja pada hari tersebut.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">4</span> Saat pekerjaan selesai, tekan <strong>Akhiri Lembur</strong> dan ambil foto bukti lewat kamera.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">5</span> Durasi lembur dihitung sampai waktu lembur diakhiri, maksimal sebesar jam yang disetujui.</li>
                 </ol>
             </div>
 
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
                 <p class="flex items-center gap-1.5 font-semibold"><x-icon name="warning" class="size-4" /> Perhatian</p>
-                <p class="mt-1">Pengajuan hanya untuk hari Minggu. Absen di hari Minggu tanpa persetujuan admin akan ditolak oleh sistem.</p>
+                <p class="mt-1">Lembur tanpa persetujuan admin tidak dihitung. Kelebihan jam dari batas yang disetujui juga tidak dihitung.</p>
             </div>
         </div>
 
     </div>
+
+    @include('pegawai.partials.camera-dialog', [
+        'cameraTitle' => 'Ambil Foto Bukti Lembur',
+        'cameraHint' => 'Foto diambil langsung dari kamera sebagai bukti lembur.',
+    ])
+
 @endsection
+
+@push('scripts')
+    @vite(['resources/js/attendance.js', 'resources/js/overtime.js'])
+@endpush

@@ -17,6 +17,62 @@
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <div class="card card-body">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-brand-50 text-brand-600"><x-icon name="clock" /></span>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900">Jam absensi pegawai</h3>
+                        <p class="text-xs text-slate-500">Atur rentang waktu absen masuk dan pulang yang berlaku untuk semua pegawai.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('admin.pengaturan.absensi') }}" class="mt-5 space-y-4">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="attendance_check_in_start" class="label">Absen masuk mulai</label>
+                            <input id="attendance_check_in_start" name="attendance_check_in_start" type="time" class="input" value="{{ old('attendance_check_in_start', $attendanceSchedule['attendance_check_in_start']) }}" required>
+                            @error('attendance_check_in_start')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="attendance_check_in_end" class="label">Absen masuk sampai</label>
+                            <input id="attendance_check_in_end" name="attendance_check_in_end" type="time" class="input" value="{{ old('attendance_check_in_end', $attendanceSchedule['attendance_check_in_end']) }}" required>
+                            @error('attendance_check_in_end')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="attendance_check_out_start" class="label">Absen pulang mulai</label>
+                            <input id="attendance_check_out_start" name="attendance_check_out_start" type="time" class="input" value="{{ old('attendance_check_out_start', $attendanceSchedule['attendance_check_out_start']) }}" required>
+                            @error('attendance_check_out_start')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="attendance_check_out_end" class="label">Absen pulang sampai</label>
+                            <input id="attendance_check_out_end" name="attendance_check_out_end" type="time" class="input" value="{{ old('attendance_check_out_end', $attendanceSchedule['attendance_check_out_end']) }}" required>
+                            @error('attendance_check_out_end')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-500">Absen di luar rentang jam ini akan ditolak. Pastikan jam pulang mencakup waktu lembur yang disetujui.</p>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="btn-primary">
+                            <x-icon name="check" class="size-4" />
+                            Simpan Jam Absensi
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+
+            <div class="card card-body">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span class="stat-icon bg-slate-900 text-white"><x-icon name="cloud-arrow-down" /></span>

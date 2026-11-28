@@ -105,8 +105,8 @@ class SearchableSelectTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Gaji Pokok Bulanan');
-        $response->assertSee('Gaji Pokok per 8 Jam');
-        $response->assertSee('Gaji Pokok per Jam');
+        $response->assertSee('Gaji Pokok Mingguan');
+        $response->assertSee('Gaji Pokok Harian');
         $response->assertSee('Cari jenis gaji');
     }
 }

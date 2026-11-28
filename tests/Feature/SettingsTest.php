@@ -31,6 +31,12 @@ class SettingsTest extends TestCase
         $employee = User::factory()->create();
 
         $this->actingAs($employee)->get(route('admin.pengaturan.index'))->assertForbidden();
+        $this->actingAs($employee)->put(route('admin.pengaturan.absensi'), [
+            'attendance_check_in_start' => '06:00',
+            'attendance_check_in_end' => '09:00',
+            'attendance_check_out_start' => '16:00',
+            'attendance_check_out_end' => '23:59',
+        ])->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.migrate'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.cache'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.symlink'))->assertForbidden();
@@ -46,6 +52,7 @@ class SettingsTest extends TestCase
             ->assertOk()
             ->assertSee('Pengaturan aplikasi')
             ->assertSee('Koneksi GitHub')
+            ->assertSee('Jam absensi pegawai')
             ->assertSee('github_pat_')
             ->assertSee('aangwie/absenpegawai')
             ->assertSee('Terminal log update')
@@ -55,6 +62,36 @@ class SettingsTest extends TestCase
             ->assertSee('Symlink storage')
             ->assertSee('Ekstensi fileinfo')
             ->assertSee('Status sistem');
+    }
+
+    public function test_admin_can_save_attendance_windows(): void
+    {
+        $response = $this->actingAs($this->admin())->put(route('admin.pengaturan.absensi'), [
+            'attendance_check_in_start' => '06:30',
+            'attendance_check_in_end' => '08:30',
+            'attendance_check_out_start' => '16:00',
+            'attendance_check_out_end' => '22:00',
+        ]);
+
+        $response->assertRedirect(route('admin.pengaturan.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertSame('06:30', Setting::get('attendance_check_in_start'));
+        $this->assertSame('08:30', Setting::get('attendance_check_in_end'));
+        $this->assertSame('16:00', Setting::get('attendance_check_out_start'));
+        $this->assertSame('22:00', Setting::get('attendance_check_out_end'));
+    }
+
+    public function test_attendance_check_in_end_must_be_after_start(): void
+    {
+        $response = $this->actingAs($this->admin())->put(route('admin.pengaturan.absensi'), [
+            'attendance_check_in_start' => '09:00',
+            'attendance_check_in_end' => '08:00',
+            'attendance_check_out_start' => '16:00',
+            'attendance_check_out_end' => '22:00',
+        ]);
+
+        $response->assertSessionHasErrors('attendance_check_in_end');
     }
 
     public function test_admin_can_save_github_settings_with_encrypted_token(): void

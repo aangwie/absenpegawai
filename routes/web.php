@@ -43,6 +43,7 @@ Route::middleware(['auth', 'role:pegawai'])
         Route::post('/absensi/pulang', [AttendanceController::class, 'checkOut'])->name('absensi.pulang');
         Route::get('/lembur', [OvertimeRequestController::class, 'index'])->name('lembur');
         Route::post('/lembur', [OvertimeRequestController::class, 'store'])->name('lembur.store');
+        Route::post('/lembur/{overtimeRequest}/selesai', [OvertimeRequestController::class, 'finish'])->name('lembur.selesai');
         Route::delete('/lembur/{overtimeRequest}', [OvertimeRequestController::class, 'destroy'])->name('lembur.destroy');
     });
 
@@ -66,13 +67,17 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/lembur', [Admin\OvertimeRequestController::class, 'index'])->name('lembur.index');
         Route::post('/lembur/{overtimeRequest}/approve', [Admin\OvertimeRequestController::class, 'approve'])->name('lembur.approve');
         Route::post('/lembur/{overtimeRequest}/reject', [Admin\OvertimeRequestController::class, 'reject'])->name('lembur.reject');
+        Route::put('/lembur/{overtimeRequest}', [Admin\OvertimeRequestController::class, 'update'])->name('lembur.update');
+        Route::delete('/lembur/{overtimeRequest}', [Admin\OvertimeRequestController::class, 'destroy'])->name('lembur.destroy');
 
         Route::get('/rekap-gaji', [Admin\PayrollController::class, 'index'])->name('payroll.index');
         Route::get('/rekap-gaji/export', [Admin\PayrollController::class, 'export'])->name('payroll.export');
+        Route::get('/rekap-gaji/export-excel', [Admin\PayrollController::class, 'exportExcel'])->name('payroll.export-excel');
         Route::get('/rekap-gaji/{employee}', [Admin\PayrollController::class, 'show'])->name('payroll.show');
 
         Route::get('/pengaturan', [Admin\SettingController::class, 'index'])->name('pengaturan.index');
         Route::put('/pengaturan', [Admin\SettingController::class, 'update'])->name('pengaturan.update');
+        Route::put('/pengaturan/absensi', [Admin\SettingController::class, 'updateAttendance'])->name('pengaturan.absensi');
         Route::post('/pengaturan/github/test', [Admin\SettingController::class, 'testGithub'])->name('pengaturan.github.test');
         Route::post('/pengaturan/github/update', [Admin\SettingController::class, 'updateGithub'])->name('pengaturan.github.update');
         Route::post('/pengaturan/github/push', [Admin\SettingController::class, 'pushGithub'])->name('pengaturan.github.push');

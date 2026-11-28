@@ -7,6 +7,7 @@ use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class TableFilterTest extends TestCase
@@ -20,7 +21,11 @@ class TableFilterTest extends TestCase
 
     private function employee(string $name): User
     {
-        $employee = User::factory()->create(['name' => $name]);
+        $employee = User::factory()->create([
+            'name' => $name,
+            'email' => Str::slug($name).'@absen.test',
+            'employee_code' => 'PGW-'.strtoupper(substr(md5($name), 0, 6)),
+        ]);
         $employee->salarySetting()->create([
             'pay_mode' => SalarySetting::MODE_DAILY,
             'daily_rate' => 200000,
@@ -48,8 +53,13 @@ class TableFilterTest extends TestCase
         $this->employee('Budi Santoso');
         $this->employee('Siti Aminah');
 
-        // Nama eksplisit agar pencarian "Budi" tidak ikut mencocokkan data acak Faker.
-        User::factory()->count(10)->create(['name' => 'Karyawan Tambahan']);
+        // Nama dan email eksplisit agar pencarian "Budi" tidak ikut
+        // mencocokkan data acak Faker.
+        User::factory()->count(10)->sequence(fn ($sequence) => [
+            'name' => 'Karyawan Tambahan',
+            'email' => 'tambahan'.$sequence->index.'@absen.test',
+            'employee_code' => 'PGW-T'.$sequence->index,
+        ])->create();
 
         $this->actingAs($admin)
             ->get(route('admin.pegawai.index', ['search' => 'Budi']))

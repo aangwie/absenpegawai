@@ -6,11 +6,13 @@ use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Http\Controllers\Concerns\ResolvesMonth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PayrollExcelExport;
 use App\Services\PayrollService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PayrollController extends Controller
@@ -124,21 +126,22 @@ class PayrollController extends Controller
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'Nama', 'Kode Pegawai', 'Jabatan', 'Hari Hadir', 'Total Jam Kerja',
-                'Jam Normal', 'Jam Lembur', 'Gaji Pokok', 'Upah Lembur', 'Total Gaji',
+                'Nama', 'Kode Pegawai', 'Jabatan', 'Skema Gaji', 'Hari Masuk', 'Total Jam Kerja',
+                'Jam Lembur', 'Gaji Pokok', 'Upah Lembur', 'Total Gaji',
             ]);
 
             foreach ($recaps as $recap) {
                 $employee = $recap['employee'];
                 $totals = $recap['totals'];
+                $setting = $recap['setting'];
 
                 fputcsv($handle, [
                     $employee->name,
                     $employee->employee_code,
                     $employee->position,
+                    $setting->modeLabel(),
                     $totals['days'],
                     decimal_hours($totals['worked_minutes']),
-                    decimal_hours($totals['normal_minutes']),
                     decimal_hours($totals['overtime_minutes']),
                     $totals['base_pay'],
                     $totals['overtime_pay'],
@@ -150,5 +153,17 @@ class PayrollController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Unduh rekap gaji bulanan sebagai berkas Excel (.xlsx).
+     */
+    public function exportExcel(Request $request, PayrollService $payrollService, PayrollExcelExport $excelExport): BinaryFileResponse
+    {
+        $month = $this->resolveMonth($request->query('month'));
+        $employeeId = $request->integer('employee_id') ?: null;
+        $recaps = $payrollService->recapAll($month, $employeeId, $request->query('search'));
+
+        return $excelExport->download($recaps, $month);
     }
 }

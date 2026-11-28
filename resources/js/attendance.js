@@ -151,7 +151,7 @@ const openCamera = async (form) => {
     }
 };
 
-document.querySelectorAll('[data-attendance-form]').forEach((form) => {
+document.querySelectorAll('[data-attendance-form], [data-photo-form]').forEach((form) => {
     const input = form.querySelector('[data-photo-input]');
     const openButton = form.querySelector('[data-camera-open]');
 
@@ -207,6 +207,7 @@ const bootCheckoutGate = (form) => {
     const button = form.querySelector('[data-checkout-submit]');
     const status = form.querySelector('[data-checkout-status]');
     const availableAt = new Date(form.dataset.availableAt || '');
+    const windowEnd = form.dataset.windowEnd ? new Date(form.dataset.windowEnd) : null;
 
     if (!button || Number.isNaN(availableAt.getTime())) {
         return;
@@ -223,7 +224,20 @@ const bootCheckoutGate = (form) => {
     };
 
     const sync = () => {
-        const remaining = availableAt.getTime() - Date.now();
+        const now = Date.now();
+
+        if (windowEnd && !Number.isNaN(windowEnd.getTime()) && now > windowEnd.getTime()) {
+            button.disabled = true;
+
+            if (status) {
+                status.textContent = `Jam absen pulang sudah berakhir (${formatTime(windowEnd)}).`;
+            }
+
+            stop();
+            return;
+        }
+
+        const remaining = availableAt.getTime() - now;
 
         if (remaining > 0) {
             button.disabled = true;

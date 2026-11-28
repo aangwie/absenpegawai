@@ -14,7 +14,7 @@
 
     <div>
         <h1 class="text-xl font-bold tracking-tight text-slate-900">Persetujuan lembur</h1>
-        <p class="mt-1 text-sm text-slate-500">Pegawai yang ingin masuk di hari Minggu harus mendapatkan persetujuan Anda.</p>
+        <p class="mt-1 text-sm text-slate-500">Semua lembur, termasuk masuk di hari Minggu, harus disetujui admin. Tentukan batas jam lembur saat menyetujui.</p>
     </div>
 
     <div class="no-scrollbar flex gap-2 overflow-x-auto">
@@ -74,6 +74,37 @@
                             </td>
                             <td class="table-td align-top">
                                 <span class="badge {{ $overtimeRequest->statusClasses() }}">{{ $overtimeRequest->statusLabel() }}</span>
+                                @if ($overtimeRequest->approved_hours)
+                                    <p class="mt-1 text-xs font-semibold text-slate-600">Batas {{ $overtimeRequest->approvedHoursLabel() }}</p>
+                                    @php
+                                        $adminSessionStart = $overtimeRequest->sessionStartAt();
+                                        $adminSessionDeadline = $overtimeRequest->sessionDeadlineAt();
+                                        $adminSessionEnd = $overtimeRequest->sessionEndAt();
+                                        $adminSessionState = $overtimeRequest->sessionState();
+                                    @endphp
+                                    @if ($adminSessionStart && $adminSessionDeadline)
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            Sesi {{ $adminSessionStart->format('H:i') }}–{{ $adminSessionDeadline->format('H:i') }}
+                                        </p>
+                                        @if (in_array($adminSessionState, ['ended', 'expired'], true))
+                                            <p class="mt-1 text-xs font-semibold text-emerald-700">
+                                                Terpakai {{ duration_label($overtimeRequest->paidOvertimeMinutes()) }}
+                                                (selesai {{ $adminSessionEnd?->format('H:i') }})
+                                            </p>
+                                        @endif
+                                    @endif
+                                    @if ($overtimeRequest->overtime_photo_url)
+                                        <button type="button"
+                                                class="group relative mt-2 block overflow-hidden rounded-lg ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                                data-lightbox="{{ $overtimeRequest->overtime_photo_url }}"
+                                                data-lightbox-group="bukti-lembur-admin"
+                                                data-lightbox-caption="Bukti lembur · {{ $overtimeRequest->user->name }} · {{ tanggal_indonesia($overtimeRequest->requested_date, 'j F Y') }}"
+                                                title="Perbesar bukti lembur"
+                                                aria-label="Perbesar bukti lembur {{ $overtimeRequest->user->name }}">
+                                            <img src="{{ $overtimeRequest->overtime_photo_url }}" alt="Bukti lembur {{ $overtimeRequest->user->name }}" class="size-12 object-cover transition group-hover:scale-105">
+                                        </button>
+                                    @endif
+                                @endif
                                 @if ($overtimeRequest->reviewed_at)
                                     <p class="mt-1 text-xs text-slate-400">
                                         {{ $overtimeRequest->reviewed_at->diffForHumans() }}@if ($overtimeRequest->reviewer) · {{ $overtimeRequest->reviewer->name }}@endif
@@ -81,22 +112,93 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3 align-top">
-                                @if ($overtimeRequest->isPending())
-                                    <form method="POST" action="{{ route('admin.lembur.approve', $overtimeRequest) }}" class="flex min-w-64 flex-col gap-2">
-                                        @csrf
-                                        <input name="admin_note" type="text" class="input !py-2 text-xs" placeholder="Catatan admin (opsional)">
-                                        <div class="flex gap-2">
-                                            <button type="submit" class="btn-primary flex-1 !py-2 text-xs">
-                                                <x-icon name="check" class="size-4" /> Setujui
+                                @php
+                                    $editingThis = (string) old('edit_id') === (string) $overtimeRequest->id;
+                                    $editDate = $editingThis ? old('requested_date', $overtimeRequest->requested_date->toDateString()) : $overtimeRequest->requested_date->toDateString();
+                                    $editReason = $editingThis ? old('reason', $overtimeRequest->reason) : $overtimeRequest->reason;
+                                    $editHours = $editingThis ? old('approved_hours', $overtimeRequest->approved_hours) : $overtimeRequest->approved_hours;
+                                    $editNote = $editingThis ? old('admin_note', $overtimeRequest->admin_note) : $overtimeRequest->admin_note;
+                                @endphp
+
+                                <div class="flex min-w-64 flex-col gap-2">
+                                    @if ($overtimeRequest->isPending())
+                                        <form method="POST" action="{{ route('admin.lembur.approve', $overtimeRequest) }}" class="flex flex-col gap-2">
+                                            @csrf
+                                            <div>
+                                                <label for="approved_hours_{{ $overtimeRequest->id }}" class="label !mb-1 !text-xs">Batas jam lembur</label>
+                                                <input id="approved_hours_{{ $overtimeRequest->id }}" name="approved_hours" type="number" min="0.5" max="24" step="0.5" class="input !py-2 text-xs" placeholder="Contoh: 3" required>
+                                            </div>
+                                            <input name="admin_note" type="text" class="input !py-2 text-xs" placeholder="Catatan admin (opsional)">
+                                            <div class="flex gap-2">
+                                                <button type="submit" class="btn-primary flex-1 !py-2 text-xs">
+                                                    <x-icon name="check" class="size-4" /> Setujui
+                                                </button>
+                                                <button type="submit" formaction="{{ route('admin.lembur.reject', $overtimeRequest) }}" formnovalidate class="btn-danger flex-1 !py-2 text-xs">
+                                                    <x-icon name="x-mark" class="size-4" /> Tolak
+                                                </button>
+                                            </div>
+                                        </form>
+                                    @else
+                                        <p class="text-xs text-slate-400">Sudah diproses</p>
+                                    @endif
+
+                                    <div class="flex gap-2">
+                                        <details class="min-w-0 flex-1" @if ($editingThis) open @endif>
+                                            <summary class="btn-ghost w-full cursor-pointer list-none !px-2 !py-1.5 text-xs">
+                                                <x-icon name="pencil" class="size-4" /> Edit
+                                            </summary>
+
+                                            <form method="POST" action="{{ route('admin.lembur.update', $overtimeRequest) }}" class="mt-2 space-y-2 rounded-xl bg-slate-50 p-2.5">
+                                                @csrf
+                                                @method('PUT')
+                                                <input type="hidden" name="edit_id" value="{{ $overtimeRequest->id }}">
+
+                                                <div>
+                                                    <label for="edit_date_{{ $overtimeRequest->id }}" class="label !mb-1 !text-xs">Tanggal lembur</label>
+                                                    <input id="edit_date_{{ $overtimeRequest->id }}" name="requested_date" type="date" class="input !py-2 text-xs" value="{{ $editDate }}" required>
+                                                </div>
+
+                                                <div>
+                                                    <label for="edit_reason_{{ $overtimeRequest->id }}" class="label !mb-1 !text-xs">Alasan lembur</label>
+                                                    <textarea id="edit_reason_{{ $overtimeRequest->id }}" name="reason" rows="2" class="input !py-2 text-xs" required>{{ $editReason }}</textarea>
+                                                </div>
+
+                                                <div>
+                                                    <label for="edit_hours_{{ $overtimeRequest->id }}" class="label !mb-1 !text-xs">Batas jam lembur</label>
+                                                    <input id="edit_hours_{{ $overtimeRequest->id }}" name="approved_hours" type="number" min="0.5" max="24" step="0.5" class="input !py-2 text-xs" value="{{ $editHours }}" placeholder="Contoh: 3" @if ($overtimeRequest->isApproved()) required @endif>
+                                                </div>
+
+                                                <div>
+                                                    <label for="edit_note_{{ $overtimeRequest->id }}" class="label !mb-1 !text-xs">Catatan admin</label>
+                                                    <input id="edit_note_{{ $overtimeRequest->id }}" name="admin_note" type="text" class="input !py-2 text-xs" value="{{ $editNote }}" placeholder="Opsional">
+                                                </div>
+
+                                                <button type="submit" class="btn-primary w-full !py-2 text-xs">
+                                                    <x-icon name="check" class="size-4" /> Simpan Perubahan
+                                                </button>
+                                            </form>
+                                        </details>
+
+                                        <form method="POST"
+                                              action="{{ route('admin.lembur.destroy', $overtimeRequest) }}"
+                                              class="min-w-0 flex-1"
+                                              onsubmit="return confirm('Hapus pengajuan lembur ini? Riwayat lembur di halaman pegawai juga ikut terhapus.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-danger w-full !px-2 !py-1.5 text-xs">
+                                                <x-icon name="trash" class="size-4" /> Hapus
                                             </button>
-                                            <button type="submit" formaction="{{ route('admin.lembur.reject', $overtimeRequest) }}" class="btn-danger flex-1 !py-2 text-xs">
-                                                <x-icon name="x-mark" class="size-4" /> Tolak
-                                            </button>
-                                        </div>
-                                    </form>
-                                @else
-                                    <span class="text-xs text-slate-400">Sudah diproses</span>
-                                @endif
+                                        </form>
+                                    </div>
+
+                                    @if ($editingThis)
+                                        @foreach (['requested_date', 'reason', 'approved_hours', 'admin_note'] as $editField)
+                                            @error($editField)
+                                                <p class="text-xs text-rose-600">{{ $message }}</p>
+                                            @enderror
+                                        @endforeach
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach

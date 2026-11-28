@@ -20,52 +20,52 @@
             @method('PUT')
 
             <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">1. Gaji pokok</h3>
-                <p class="text-xs text-slate-500">Tentukan dasar perhitungan gaji pokok pegawai ini.</p>
+                <h3 class="text-sm font-semibold text-slate-900">1. Skema gaji pokok</h3>
+                <p class="text-xs text-slate-500">Pilih dasar perhitungan gaji pokok pegawai ini.</p>
 
                 <div class="mt-4 grid gap-3 sm:grid-cols-3">
                     <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
                         <input type="radio" name="pay_mode" value="monthly" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'monthly')>
                         <span>
                             <span class="block text-sm font-semibold text-slate-900">Bulanan</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">Gaji pokok tetap per bulan.</span>
+                            <span class="mt-0.5 block text-xs text-slate-500">Gaji pokok tetap per bulan, jumlah hari diabaikan.</span>
+                        </span>
+                    </label>
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
+                        <input type="radio" name="pay_mode" value="weekly" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'weekly')>
+                        <span>
+                            <span class="block text-sm font-semibold text-slate-900">Mingguan</span>
+                            <span class="mt-0.5 block text-xs text-slate-500">Gaji per minggu, dihitung (hari masuk ÷ 4).</span>
                         </span>
                     </label>
                     <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
                         <input type="radio" name="pay_mode" value="daily" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'daily')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900">Per 8 jam</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">Tarif harian dibagi jam normal.</span>
-                        </span>
-                    </label>
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
-                        <input type="radio" name="pay_mode" value="hourly" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'hourly')>
-                        <span>
-                            <span class="block text-sm font-semibold text-slate-900">Per jam</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">Setiap jam kerja dibayar.</span>
+                            <span class="block text-sm font-semibold text-slate-900">Harian</span>
+                            <span class="mt-0.5 block text-xs text-slate-500">Gaji per hari × jumlah hari masuk.</span>
                         </span>
                     </label>
                 </div>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <div data-rate="monthly">
                         <label for="monthly_rate" class="label">Gaji pokok per bulan (Rp)</label>
                         <input id="monthly_rate" name="monthly_rate" type="number" min="0" step="10000" class="input" value="{{ old('monthly_rate', (float) $setting->monthly_rate) }}" data-input="monthly">
                     </div>
-                    <div data-rate="daily">
-                        <label for="daily_rate" class="label">Gaji pokok per 8 jam (Rp)</label>
-                        <input id="daily_rate" name="daily_rate" type="number" min="0" step="5000" class="input" value="{{ old('daily_rate', (float) $setting->daily_rate) }}" data-input="daily">
+                    <div data-rate="weekly">
+                        <label for="weekly_rate" class="label">Gaji pokok per minggu (Rp)</label>
+                        <input id="weekly_rate" name="weekly_rate" type="number" min="0" step="5000" class="input" value="{{ old('weekly_rate', (float) ($setting->weekly_rate ?? 0)) }}" data-input="weekly">
                     </div>
-                    <div data-rate="hourly">
-                        <label for="hourly_rate" class="label">Gaji pokok per jam (Rp)</label>
-                        <input id="hourly_rate" name="hourly_rate" type="number" min="0" step="1000" class="input" value="{{ old('hourly_rate', (float) ($setting->hourly_rate ?? 0)) }}" data-input="hourly">
+                    <div data-rate="daily">
+                        <label for="daily_rate" class="label">Gaji pokok per hari (Rp)</label>
+                        <input id="daily_rate" name="daily_rate" type="number" min="0" step="5000" class="input" value="{{ old('daily_rate', (float) $setting->daily_rate) }}" data-input="daily">
                     </div>
                 </div>
             </div>
 
             <div class="card card-body">
                 <h3 class="text-sm font-semibold text-slate-900">2. Upah lembur</h3>
-                <p class="text-xs text-slate-500">Dibayar per jam untuk setiap jam kerja yang melebihi batas lembur.</p>
+                <p class="text-xs text-slate-500">Dibayar per jam, hanya untuk lembur yang disetujui admin dan maksimal sesuai batas jam yang disetujui.</p>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <div>
@@ -87,20 +87,20 @@
                 <h3 class="text-sm font-semibold text-slate-900">Simulasi perhitungan</h3>
                 <div class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
                     <div class="rounded-xl bg-slate-50 p-3">
-                        <p class="text-xs text-slate-500">Gaji pokok per bulan</p>
+                        <p class="text-xs text-slate-500">Setara gaji per bulan</p>
                         <p class="mt-1 font-bold text-slate-900" data-preview="monthly">Rp 0</p>
                     </div>
                     <div class="rounded-xl bg-slate-50 p-3">
-                        <p class="text-xs text-slate-500">Setara per jam</p>
-                        <p class="mt-1 font-bold text-slate-900" data-preview="hourly">Rp 0</p>
+                        <p class="text-xs text-slate-500">Setara gaji per minggu</p>
+                        <p class="mt-1 font-bold text-slate-900" data-preview="weekly">Rp 0</p>
                     </div>
                     <div class="rounded-xl bg-amber-50 p-3">
-                        <p class="text-xs text-amber-700">Contoh kerja 10 jam</p>
-                        <p class="mt-1 font-bold text-amber-800" data-preview="ten">Rp 0</p>
+                        <p class="text-xs text-amber-700">Contoh 4 hari masuk + 1 jam lembur</p>
+                        <p class="mt-1 font-bold text-amber-800" data-preview="four-days">Rp 0</p>
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-slate-500">
-                    Gaji pokok bulanan dibagi hari kerja efektif (Senin–Sabtu) lalu dibayar prorata sesuai jam kehadiran. Gaji per 8 jam dibagi jam kerja normal, sedangkan gaji per jam dibayar langsung.
+                    Bulanan: gaji bulanan tetap. Mingguan: (hari masuk ÷ 4) × gaji mingguan. Harian: hari masuk × gaji harian. Upah lembur = jam lembur × upah per jam, hanya untuk pengajuan yang disetujui admin.
                 </p>
             </div>
 
@@ -118,16 +118,17 @@
             <div class="card card-body">
                 <h3 class="text-sm font-semibold text-slate-900">Ringkasan aturan</h3>
                 <ul class="mt-3 space-y-3 text-sm text-slate-600">
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Gaji pokok dihitung maksimal {{ $setting->work_hours_per_day }} jam per hari.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Upah lembur hanya untuk jam setelah batas {{ (float) $setting->overtime_threshold_hours }} jam.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Hari dengan jam kerja kurang dari {{ $setting->work_hours_per_day }} jam dibayar prorata.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Absensi hari Minggu hanya dihitung jika pengajuan lembur disetujui.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Hari dihitung masuk jika absen masuk dan absen pulang sama-sama ada.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Skema bulanan mengabaikan jumlah hari; skema mingguan memakai (hari masuk ÷ 4); skema harian memakai hari masuk.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Lembur wajib diajukan dan disetujui admin. Hitungannya dibatasi jam yang disetujui.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Lembur baru dihitung setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja pada hari biasa.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Hari Minggu tidak dihitung sebagai hari gaji pokok; jam kerjanya dibayar sebagai lembur bila disetujui.</li>
                 </ul>
             </div>
 
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
                 <p class="font-semibold text-slate-700">Contoh</p>
-                <p class="mt-1">Gaji pokok Rp 200.000 per 8 jam dan upah lembur Rp 30.000/jam. Pegawai bekerja 10 jam: Rp 200.000 + (1 jam × Rp 30.000) = <strong>Rp 230.000</strong>.</p>
+                <p class="mt-1">Gaji harian Rp 200.000, masuk 5 hari, lembur disetujui 2 jam dengan upah Rp 30.000/jam: (5 × Rp 200.000) + (2 × Rp 30.000) = <strong>Rp 1.060.000</strong>.</p>
             </div>
         </div>
 
@@ -142,21 +143,21 @@
 
             const blocks = {
                 monthly: form.querySelector('[data-rate="monthly"]'),
+                weekly: form.querySelector('[data-rate="weekly"]'),
                 daily: form.querySelector('[data-rate="daily"]'),
-                hourly: form.querySelector('[data-rate="hourly"]'),
             };
             const inputs = {
                 monthly: form.querySelector('[data-input="monthly"]'),
+                weekly: form.querySelector('[data-input="weekly"]'),
                 daily: form.querySelector('[data-input="daily"]'),
-                hourly: form.querySelector('[data-input="hourly"]'),
                 overtime: form.querySelector('[data-input="overtime"]'),
                 workHours: form.querySelector('[data-input="work-hours"]'),
                 threshold: form.querySelector('[data-input="threshold"]'),
             };
             const previews = {
                 monthly: form.querySelector('[data-preview="monthly"]'),
-                hourly: form.querySelector('[data-preview="hourly"]'),
-                ten: form.querySelector('[data-preview="ten"]'),
+                weekly: form.querySelector('[data-preview="weekly"]'),
+                fourDays: form.querySelector('[data-preview="four-days"]'),
             };
 
             const money = (value) => new Intl.NumberFormat('id-ID', {
@@ -188,32 +189,34 @@
                     block?.classList.toggle('hidden', key !== current);
                 });
 
-                const normalHours = Math.max(1, parseFloat(inputs.workHours.value) || 8);
-                const threshold = parseFloat(inputs.threshold.value) || 9;
                 const overtimeRate = parseFloat(inputs.overtime.value) || 0;
                 const workingDays = workingDaysThisMonth();
 
                 const monthly = parseFloat(inputs.monthly.value) || 0;
+                const weekly = parseFloat(inputs.weekly.value) || 0;
                 const daily = parseFloat(inputs.daily.value) || 0;
-                const hourly = parseFloat(inputs.hourly.value) || 0;
 
-                let hourlyEquivalent;
                 let monthlyEquivalent;
+                let weeklyEquivalent;
+                let fourDaysBase;
 
                 if (current === 'monthly') {
-                    hourlyEquivalent = monthly / (workingDays * normalHours);
                     monthlyEquivalent = monthly;
-                } else if (current === 'hourly') {
-                    hourlyEquivalent = hourly;
-                    monthlyEquivalent = hourly * normalHours * workingDays;
+                    weeklyEquivalent = monthly / (workingDays / 4);
+                    fourDaysBase = monthly;
+                } else if (current === 'weekly') {
+                    monthlyEquivalent = weekly * (workingDays / 4);
+                    weeklyEquivalent = weekly;
+                    fourDaysBase = weekly;
                 } else {
-                    hourlyEquivalent = daily / normalHours;
                     monthlyEquivalent = daily * workingDays;
+                    weeklyEquivalent = daily * 5;
+                    fourDaysBase = daily * 4;
                 }
 
                 previews.monthly.textContent = money(monthlyEquivalent);
-                previews.hourly.textContent = money(hourlyEquivalent);
-                previews.ten.textContent = money(hourlyEquivalent * normalHours + Math.max(0, 10 - threshold) * overtimeRate);
+                previews.weekly.textContent = money(weeklyEquivalent);
+                previews.fourDays.textContent = money(fourDaysBase + overtimeRate);
             };
 
             form.querySelectorAll('input[name="pay_mode"]').forEach((input) => input.addEventListener('change', update));

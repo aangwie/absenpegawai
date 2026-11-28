@@ -30,7 +30,7 @@ class EmployeeDashboardTest extends TestCase
 
         $this->actingAs($employee)->get(route('pegawai.dashboard'))->assertOk()->assertSee('6 hari terakhir');
         $this->actingAs($employee)->get(route('pegawai.absensi'))->assertOk()->assertSee('Riwayat bulan ini');
-        $this->actingAs($employee)->get(route('pegawai.lembur'))->assertOk()->assertSee('Ajukan masuk hari Minggu');
+        $this->actingAs($employee)->get(route('pegawai.lembur'))->assertOk()->assertSee('Ajukan lembur');
     }
 
     public function test_employee_only_sees_their_own_attendance_history(): void

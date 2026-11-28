@@ -32,7 +32,7 @@
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="card card-body">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hari hadir</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hari masuk</p>
             <p class="mt-2 text-2xl font-bold text-slate-900">{{ $totals['days'] }}</p>
             <p class="mt-1 text-xs text-slate-500">{{ decimal_hours($totals['worked_minutes']) }} jam kerja</p>
         </div>
@@ -67,8 +67,8 @@
                 <dd class="mt-1 font-semibold text-slate-900">{{ $setting->baseRateLabel() }}</dd>
             </div>
             <div class="rounded-xl bg-slate-50 p-3">
-                <dt class="text-xs text-slate-500">Setara per jam</dt>
-                <dd class="mt-1 font-semibold text-slate-900">{{ rupiah($setting->effectiveHourlyRate($month)) }}</dd>
+                <dt class="text-xs text-slate-500">Dasar hitung gaji pokok</dt>
+                <dd class="mt-1 font-semibold text-slate-900">{{ $setting->calculationLabel() }}</dd>
             </div>
             <div class="rounded-xl bg-slate-50 p-3">
                 <dt class="text-xs text-slate-500">Jam normal / batas lembur</dt>
@@ -124,15 +124,32 @@
                             <td class="table-td">{{ $attendance->check_in_at->format('H:i') }}</td>
                             <td class="table-td">{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td>
                             <td class="table-td">{{ duration_label($attendance->worked_minutes) }}</td>
-                            <td class="table-td">{{ duration_label($row['normal_minutes']) }}</td>
+                            <td class="table-td">
+                                @if ($row['is_paid_day'])
+                                    {{ duration_label($row['normal_minutes']) }}
+                                @else
+                                    <span class="text-xs text-amber-700">Libur</span>
+                                @endif
+                            </td>
                             <td class="table-td">
                                 @if ($row['overtime_minutes'] > 0)
                                     <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">{{ duration_label($row['overtime_minutes']) }}</span>
+                                    @if ($row['approved_request'])
+                                        <p class="mt-1 text-xs text-slate-400">Disetujui {{ $row['approved_request']->approvedHoursLabel() }}</p>
+                                    @endif
                                 @else
                                     <span class="text-slate-400">—</span>
                                 @endif
                             </td>
-                            <td class="table-td">{{ rupiah($row['base_pay']) }}</td>
+                            <td class="table-td">
+                                @if ($setting->pay_mode === \App\Models\SalarySetting::MODE_MONTHLY)
+                                    <span class="text-slate-400">—</span>
+                                @elseif ($row['is_paid_day'])
+                                    {{ rupiah($row['base_pay']) }}
+                                @else
+                                    <span class="text-xs text-amber-700">Lembur</span>
+                                @endif
+                            </td>
                             <td class="table-td">{{ rupiah($row['overtime_pay']) }}</td>
                             <td class="table-td font-semibold text-slate-900">{{ rupiah($row['total_pay']) }}</td>
                             <td class="table-td">
@@ -174,6 +191,6 @@
 
     <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
         <p class="font-semibold text-slate-700">Cara membaca rekap</p>
-        <p class="mt-1">Gaji pokok = menit kerja normal ÷ 60 × tarif per jam. Upah lembur = menit lembur ÷ 60 × upah lembur per jam. Lembur hanya dihitung dari kelebihan setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja.</p>
+        <p class="mt-1">Hari masuk dihitung jika absen masuk dan absen pulang lengkap. Gaji pokok: bulanan memakai gaji tetap (hari diabaikan), mingguan memakai (hari masuk ÷ 4) × gaji mingguan, harian memakai hari masuk × gaji harian. Upah lembur = menit lembur ÷ 60 × upah lembur per jam. Lembur hanya dihitung jika pengajuan disetujui admin, dimulai setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja, dan maksimal sesuai jam yang disetujui.</p>
     </div>
 @endsection

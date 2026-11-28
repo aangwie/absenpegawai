@@ -1,0 +1,25 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-DYic-II1.css",
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-Be3BCuAW.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/attendance.js": {
+    "file": "assets/attendance-cNjwPdyb.js",
+    "name": "attendance",
+    "src": "resources/js/attendance.js",
+    "isEntry": true
+  },
+  "resources/js/overtime.js": {
+    "file": "assets/overtime-CKgy60rG.js",
+    "name": "overtime",
+    "src": "resources/js/overtime.js",
+    "isEntry": true
+  }
+}

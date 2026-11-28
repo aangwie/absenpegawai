@@ -41,7 +41,7 @@
             <div class="relative grid max-w-lg gap-3 sm:grid-cols-2">
                 @foreach ([
                     ['icon' => 'camera', 'title' => 'Foto saat absen', 'desc' => 'Bukti kehadiran masuk & pulang'],
-                    ['icon' => 'clock', 'title' => 'Lembur otomatis', 'desc' => 'Dihitung setelah 9 jam kerja'],
+                    ['icon' => 'clock', 'title' => 'Lembur terkontrol', 'desc' => 'Diajukan & disetujui admin'],
                     ['icon' => 'calendar', 'title' => 'Minggu terkontrol', 'desc' => 'Masuk Minggu butuh persetujuan'],
                     ['icon' => 'cash', 'title' => 'Rekap gaji', 'desc' => 'Otomatis dari jam kerja'],
                 ] as $feature)

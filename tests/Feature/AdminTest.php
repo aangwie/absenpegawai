@@ -65,14 +65,15 @@ class AdminTest extends TestCase
         $this->assertTrue(Hash::check('password', $employee->password));
     }
 
-    public function test_admin_can_set_salary_per_hour_and_overtime_rate(): void
+    public function test_admin_can_set_weekly_salary_and_overtime_rate(): void
     {
         $employee = User::factory()->create();
 
         $response = $this->actingAs($this->admin())->put(route('admin.pegawai.gaji.update', $employee), [
-            'pay_mode' => SalarySetting::MODE_HOURLY,
+            'pay_mode' => SalarySetting::MODE_WEEKLY,
+            'monthly_rate' => 0,
+            'weekly_rate' => 1000000,
             'daily_rate' => 0,
-            'hourly_rate' => 30000,
             'overtime_rate' => 45000,
             'work_hours_per_day' => 8,
             'overtime_threshold_hours' => 9,
@@ -81,8 +82,8 @@ class AdminTest extends TestCase
         $response->assertRedirect(route('admin.gaji.index'));
         $this->assertDatabaseHas('salary_settings', [
             'user_id' => $employee->id,
-            'pay_mode' => SalarySetting::MODE_HOURLY,
-            'hourly_rate' => 30000,
+            'pay_mode' => SalarySetting::MODE_WEEKLY,
+            'weekly_rate' => 1000000,
             'overtime_rate' => 45000,
         ]);
     }
@@ -94,8 +95,8 @@ class AdminTest extends TestCase
         $response = $this->actingAs($this->admin())->put(route('admin.pegawai.gaji.update', $employee), [
             'pay_mode' => SalarySetting::MODE_MONTHLY,
             'monthly_rate' => 5200000,
+            'weekly_rate' => 0,
             'daily_rate' => 0,
-            'hourly_rate' => 0,
             'overtime_rate' => 35000,
             'work_hours_per_day' => 8,
             'overtime_threshold_hours' => 9,
@@ -149,15 +150,16 @@ class AdminTest extends TestCase
         $employee = User::factory()->create();
 
         $response = $this->actingAs($this->admin())->put(route('admin.pegawai.gaji.update', $employee), [
-            'pay_mode' => SalarySetting::MODE_HOURLY,
+            'pay_mode' => SalarySetting::MODE_WEEKLY,
+            'monthly_rate' => 0,
+            'weekly_rate' => '',
             'daily_rate' => 200000,
-            'hourly_rate' => '',
             'overtime_rate' => 30000,
             'work_hours_per_day' => 8,
             'overtime_threshold_hours' => 9,
         ]);
 
-        $response->assertSessionHasErrors('hourly_rate');
+        $response->assertSessionHasErrors('weekly_rate');
     }
 
     public function test_admin_can_view_payroll_recap_and_export_csv(): void
@@ -166,8 +168,9 @@ class AdminTest extends TestCase
         $employee = User::factory()->create(['name' => 'Budi Santoso']);
         $employee->salarySetting()->create([
             'pay_mode' => SalarySetting::MODE_DAILY,
+            'monthly_rate' => 0,
+            'weekly_rate' => 0,
             'daily_rate' => 200000,
-            'hourly_rate' => null,
             'overtime_rate' => 30000,
             'work_hours_per_day' => 8,
             'overtime_threshold_hours' => 9,

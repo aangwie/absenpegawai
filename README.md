@@ -8,20 +8,24 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - Login dengan email & password; akun nonaktif otomatis diblokir.
 - **Toggle lihat password** (ikon mata) pada form login.
 - **"Ingat saya di perangkat ini"** berfungsi penuh: cookie pengingat (`remember_token`) membuat sesi tetap aktif walau browser ditutup.
-- **Absen masuk & pulang wajib menyertakan foto** (kamera langsung atau galeri; foto dikompres di browser sebelum diunggah).
+- **Absen masuk & pulang wajib menyertakan foto yang diambil langsung dari kamera** (tanpa unggah dari galeri; foto dikompres di browser sebelum diunggah).
 - Dashboard berisi jam kerja & lembur **6 hari terakhir**, status absensi hari ini, serta estimasi gaji bulan berjalan.
 - Riwayat absensi bulan berjalan lengkap dengan foto dan durasi kerja.
 - **Pengajuan lembur hari Minggu** (hari libur) yang harus disetujui admin sebelum bisa absen.
+- Setelah pengajuan lembur disetujui, halaman **Lembur** menampilkan **hitung mundur** sesi lembur (langsung berjalan tanpa perlu memuat ulang halaman) beserta tombol **Akhiri Lembur**.
+- Mengakhiri lembur wajib menyertakan **foto bukti dari kamera**. Sesi berhenti otomatis saat batas waktu habis, dan durasi yang dibayar mengikuti waktu lembur benar-benar diakhiri.
+- Tombol **Kirim Pengajuan** dinonaktifkan selama masih ada lembur yang belum diselesaikan, sehingga pengajuan baru tidak bisa dikirim.
 - Melihat tarif gaji dan tarif lembur yang berlaku untuk dirinya.
 
 ### Admin
 - Dashboard ringkasan: pegawai aktif, kehadiran hari ini, pengajuan lembur, total gaji bulan berjalan.
 - CRUD data pegawai (kode pegawai, jabatan, telepon, tanggal masuk, status aktif, reset password).
-- **Pengaturan gaji pokok & upah lembur per pegawai**: gaji pokok bisa *bulanan*, *per 8 jam*, atau *per jam*; upah lembur diisi per jam; jam kerja normal dan batas lembur (default 9 jam) dapat diatur, lengkap dengan simulasi perhitungan.
-- Halaman **Pengaturan Gaji** berisi daftar seluruh pegawai beserta gaji pokok dan upah lembur per jam-nya.
+- **Pengaturan gaji pokok & upah lembur per pegawai**: gaji pokok bisa *bulanan*, *mingguan*, atau *harian*; upah lembur diisi per jam; jam kerja normal dan batas lembur (default 9 jam) dapat diatur, lengkap dengan simulasi perhitungan.
+- Halaman **Pengaturan Gaji** berisi daftar seluruh pegawai beserta skema gaji pokok dan upah lembur per jam-nya.
 - Monitoring absensi per bulan/per pegawai dengan pratinjau foto.
-- Persetujuan/penolakan pengajuan lembur disertai catatan admin (langsung dari tabel).
-- **Rekap gaji bulanan** seluruh pegawai, rincian harian per pegawai, dan ekspor CSV.
+- Persetujuan/penolakan pengajuan lembur disertai catatan admin (langsung dari tabel). Setiap pengajuan juga dapat **diedit** (tanggal, alasan, batas jam lembur, catatan admin) atau **dihapus**; penghapusan sekaligus menghilangkan riwayat lembur pada halaman pegawai.
+- Foto **bukti lembur** yang diambil pegawai dari kamera ditampilkan pada tabel persetujuan lembur (bisa diperbesar).
+- **Rekap gaji bulanan** seluruh pegawai, rincian harian per pegawai, serta ekspor **Excel (.xlsx)** dan CSV. Berkas Excel memakai judul **“Rekap Gaji Pegawai Periode Bulan <Bulan> <Tahun>”** sesuai bulan yang dipilih.
 - **Halaman Pengaturan** (`/admin/pengaturan`):
   - Simpan repository, branch, dan **personal access token GitHub** (`github_pat_...`) — token tersimpan terenkripsi.
   - **Test koneksi** ke GitHub dan tombol **Update aplikasi** (unduh branch terbaru, timpa berkas aplikasi, opsi `composer install`, migrasi, dan clear cache).
@@ -57,16 +61,20 @@ Semua dropdown memakai komponen `<x-searchable-select>`: tombol dropdown dengan 
 | Komponen | Rumus |
 |---|---|
 | Jam kerja | `check_out_at - check_in_at` (menit) |
-| Tarif per jam | *bulanan*: `monthly_rate / (hari kerja efektif × jam normal)`; *per 8 jam*: `daily_rate / jam normal`; *per jam*: `hourly_rate` |
-| Gaji pokok | `min(menit kerja, jam normal × 60) / 60 × tarif per jam` (prorata bila kurang dari jam normal) |
-| Lembur | `max(0, menit kerja − batas lembur × 60) / 60 × upah lembur per jam` (default batas 9 jam) |
+| Hari masuk | Absensi dihitung bila `check_in_at` dan `check_out_at` sama-sama terisi (Minggu dikecualikan dari gaji pokok) |
+| Gaji pokok bulanan | `monthly_rate` (jumlah hari diabaikan) |
+| Gaji pokok mingguan | `(jumlah hari masuk / 4) × weekly_rate` |
+| Gaji pokok harian | `jumlah hari masuk × daily_rate` |
+| Lembur | `min(durasi sesi lembur, approved_hours × 60) / 60 × upah lembur per jam` |
 | Total | gaji pokok + upah lembur |
 
-Hari kerja efektif = jumlah hari Senin–Sabtu pada bulan tersebut (Minggu libur). Contoh: gaji pokok bulanan Rp 5.200.000 pada November 2026 (25 hari kerja, 8 jam/hari) → tarif per jam Rp 26.000; bekerja 8 jam = Rp 208.000/hari.
+Lembur hanya dihitung jika pengajuan pegawai sudah disetujui admin. Admin menentukan batas jam lembur (`approved_hours`); kelebihan jam setelah batas tersebut tidak dihitung. Pada hari kerja, sesi lembur dimulai setelah batas jam lembur (default 9 jam) atau saat persetujuan admin pada hari yang sama, mana yang lebih akhir. Pada hari Minggu, sesi dimulai saat absen masuk.
 
-Contoh lain: gaji pokok per 8 jam Rp 200.000, upah lembur Rp 30.000/jam, kerja 10 jam → Rp 200.000 + (1 jam × Rp 30.000) = **Rp 230.000**.
+Selama sesi berjalan, halaman **Lembur** pegawai menampilkan hitung mundur sisa waktu dan tombol **Akhiri Lembur**. Sesi berakhir pada waktu paling awal dari: tombol “Akhiri Lembur” ditekan, batas waktu (`approved_hours`) tercapai (otomatis), atau pegawai absen pulang. Upah lembur dihitung dari durasi sebenarnya tersebut, misalnya disetujui 5 jam tetapi diakhiri setelah 4 jam → dibayar 4 jam.
 
-Hari Minggu hanya dapat diisi absensinya bila pengajuan lembur pegawai sudah disetujui admin. Absensi yang belum memiliki jam pulang belum dihitung pada rekap gaji.
+Admin juga dapat mengatur jam absen masuk dan jam absen pulang pada halaman **Pengaturan**. Absensi di luar rentang jam tersebut akan ditolak. Absensi yang belum memiliki jam pulang belum dihitung pada rekap gaji.
+
+Contoh: gaji harian Rp 200.000, masuk 5 hari, lembur disetujui 2 jam dengan upah Rp 30.000/jam → (5 × Rp 200.000) + (2 × Rp 30.000) = **Rp 1.060.000**.
 
 ## Kebutuhan sistem
 
@@ -91,6 +99,8 @@ php artisan storage:link
 npm run build
 php artisan serve
 ```
+
+Aset hasil build (`public/build`) **ikut disimpan di repository**, sehingga server hosting tidak wajib menjalankan Node.js/npm. Setelah mengubah CSS/JS, jalankan `npm run build` lalu commit folder tersebut.
 
 Untuk mode pengembangan: `composer run dev` (server, queue, log, dan Vite sekaligus).
 

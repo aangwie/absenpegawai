@@ -6,12 +6,18 @@
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-slate-900">Rekap gaji bulanan</h1>
-            <p class="mt-1 text-sm text-slate-500">Gaji pokok dan upah lembur dihitung otomatis dari absensi pegawai.</p>
+            <p class="mt-1 text-sm text-slate-500">Gaji pokok mengikuti skema bulanan/mingguan/harian dan lembur hanya dihitung dari pengajuan yang disetujui admin.</p>
         </div>
-        <a href="{{ route('admin.payroll.export', ['month' => $monthValue, 'employee_id' => $employeeId, 'search' => $search]) }}" class="btn-secondary">
-            <x-icon name="download" class="size-4" />
-            Export CSV
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.payroll.export-excel', ['month' => $monthValue, 'employee_id' => $employeeId, 'search' => $search]) }}" class="btn-primary">
+                <x-icon name="download" class="size-4" />
+                Export Excel
+            </a>
+            <a href="{{ route('admin.payroll.export', ['month' => $monthValue, 'employee_id' => $employeeId, 'search' => $search]) }}" class="btn-secondary">
+                <x-icon name="download" class="size-4" />
+                Export CSV
+            </a>
+        </div>
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -21,7 +27,7 @@
             <p class="mt-1 text-xs text-slate-500">{{ tanggal_indonesia($month, 'F Y') }}</p>
         </div>
         <div class="card card-body">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hari hadir</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hari masuk</p>
             <p class="mt-2 text-2xl font-bold text-slate-900">{{ $grandTotals['days'] }}</p>
             <p class="mt-1 text-xs text-slate-500">{{ decimal_hours($grandTotals['worked_minutes']) }} jam kerja</p>
         </div>
@@ -75,7 +81,7 @@
                     <tr>
                         <th class="table-th">Pegawai</th>
                         <th class="table-th">Gaji Pokok</th>
-                        <th class="table-th">Hari</th>
+                        <th class="table-th">Hari Masuk</th>
                         <th class="table-th">Jam Kerja</th>
                         <th class="table-th">Lembur</th>
                         <th class="table-th">Upah Lembur</th>
@@ -141,6 +147,6 @@
 
     <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
         <p class="font-semibold text-slate-700">Dasar perhitungan</p>
-        <p class="mt-1">Gaji pokok bulanan dibagi hari kerja efektif (Senin–Sabtu) lalu dibayar prorata sesuai jam kehadiran. Gaji per 8 jam dibagi jam kerja normal, dan gaji per jam dibayar langsung. Upah lembur = jam lembur × upah lembur per jam.</p>
+        <p class="mt-1">Hari masuk dihitung jika absen masuk dan absen pulang lengkap. Gaji bulanan memakai gaji pokok tetap (hari diabaikan), gaji mingguan memakai (hari masuk ÷ 4) × gaji mingguan, dan gaji harian memakai hari masuk × gaji harian. Upah lembur = jam lembur × upah lembur per jam, dibatasi jam yang disetujui admin.</p>
     </div>
 @endsection

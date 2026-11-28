@@ -26,7 +26,10 @@ class AttendanceController extends Controller
 
         $filtered = Attendance::query()
             ->with(['user', 'user.salarySetting'])
-            ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+            ->whereBetween('work_date', [
+                $start->copy()->startOfDay()->toDateTimeString(),
+                $end->copy()->endOfDay()->toDateTimeString(),
+            ])
             ->when($employeeId, fn ($query) => $query->where('user_id', $employeeId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {

@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Attendance;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
+use App\Models\Setting;
 use App\Models\User;
+use App\Support\AttendanceSchedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -22,8 +24,9 @@ class AttendanceTest extends TestCase
 
         $employee->salarySetting()->create(array_merge([
             'pay_mode' => SalarySetting::MODE_DAILY,
+            'monthly_rate' => 0,
+            'weekly_rate' => 0,
             'daily_rate' => 200000,
-            'hourly_rate' => null,
             'overtime_rate' => 30000,
             'work_hours_per_day' => 8,
             'overtime_threshold_hours' => 9,
@@ -106,6 +109,8 @@ class AttendanceTest extends TestCase
             'requested_date' => '2026-11-22',
             'reason' => 'Menyelesaikan pekerjaan mendesak',
             'status' => OvertimeRequest::STATUS_APPROVED,
+            'approved_hours' => 8,
+            'reviewed_at' => '2026-11-21 10:00:00',
         ]);
 
         $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
@@ -139,7 +144,36 @@ class AttendanceTest extends TestCase
         Storage::disk('public')->assertExists($attendance->check_out_photo);
     }
 
-    public function test_overtime_is_counted_after_nine_hours(): void
+    public function test_overtime_is_counted_after_nine_hours_when_approved(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        OvertimeRequest::create([
+            'user_id' => $employee->id,
+            'requested_date' => '2026-11-23',
+            'reason' => 'Menyelesaikan pekerjaan mendesak',
+            'status' => OvertimeRequest::STATUS_APPROVED,
+            'approved_hours' => 3,
+            'reviewed_at' => '2026-11-23 07:00:00',
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 19:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame(660, $attendance->worked_minutes);
+        $this->assertSame(120, $attendance->overtimeMinutes($employee->salarySetting));
+    }
+
+    public function test_overtime_is_not_counted_without_admin_approval(): void
     {
         Storage::fake('public');
         $employee = $this->employee();
@@ -156,7 +190,45 @@ class AttendanceTest extends TestCase
 
         $attendance = Attendance::firstOrFail();
         $this->assertSame(660, $attendance->worked_minutes);
-        $this->assertSame(120, $attendance->overtimeMinutes($employee->salarySetting));
+        $this->assertSame(0, $attendance->overtimeMinutes($employee->salarySetting));
+    }
+
+    public function test_check_in_is_rejected_outside_configured_window(): void
+    {
+        Storage::fake('public');
+        Setting::put(AttendanceSchedule::KEY_CHECK_IN_START, '07:00');
+        Setting::put(AttendanceSchedule::KEY_CHECK_IN_END, '08:00');
+        $employee = $this->employee();
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
+
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('terlambat.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertStringContainsString('07:00', (string) session('error'));
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_check_out_is_rejected_after_configured_window(): void
+    {
+        Storage::fake('public');
+        Setting::put(AttendanceSchedule::KEY_CHECK_OUT_END, '17:00');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+        $response = $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertStringContainsString('17:00', (string) session('error'));
+        $this->assertNull(Attendance::firstOrFail()->check_out_at);
     }
 
     public function test_employee_cannot_check_out_before_check_in(): void

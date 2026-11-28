@@ -205,7 +205,7 @@
 
             <div class="rounded-2xl bg-brand-700 p-4 text-xs text-brand-100">
                 <p class="font-semibold text-white">Aturan penggajian</p>
-                <p class="mt-1">Gaji pokok bisa diatur per bulan, per 8 jam, atau per jam. Upah lembur dibayar per jam setelah batas 9 jam kerja.</p>
+                <p class="mt-1">Gaji pokok bisa diatur per bulan, per minggu, atau per hari. Upah lembur dibayar per jam hanya untuk pengajuan yang disetujui admin, maksimal sesuai batas jam yang disetujui.</p>
             </div>
         </div>
 

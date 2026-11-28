@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\GithubUpdater;
 use App\Services\UpdateLogger;
+use App\Support\AttendanceSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Throwable;
 use ZipArchive;
@@ -18,6 +20,12 @@ class SettingController extends Controller
 {
     public function index(GithubUpdater $github, UpdateLogger $logger): View
     {
+        $attendanceSchedule = [];
+
+        foreach (array_keys(AttendanceSchedule::defaults()) as $key) {
+            $attendanceSchedule[$key] = AttendanceSchedule::get($key);
+        }
+
         return view('admin.settings.index', [
             'repository' => $github->repository(),
             'branch' => $github->branch(),
@@ -32,6 +40,7 @@ class SettingController extends Controller
             'log' => $logger->tail(200),
             'logPath' => $logger->path(),
             'logUpdatedAt' => $logger->lastModified(),
+            'attendanceSchedule' => $attendanceSchedule,
         ]);
     }
 
@@ -70,6 +79,48 @@ class SettingController extends Controller
         return redirect()
             ->route('admin.pengaturan.index')
             ->with('success', 'Pengaturan GitHub berhasil disimpan.');
+    }
+
+    /**
+     * Simpan jam absen masuk dan pulang yang berlaku untuk semua pegawai.
+     */
+    public function updateAttendance(Request $request): RedirectResponse
+    {
+        $rules = [
+            AttendanceSchedule::KEY_CHECK_IN_START => ['required', 'date_format:H:i'],
+            AttendanceSchedule::KEY_CHECK_IN_END => ['required', 'date_format:H:i'],
+            AttendanceSchedule::KEY_CHECK_OUT_START => ['required', 'date_format:H:i'],
+            AttendanceSchedule::KEY_CHECK_OUT_END => ['required', 'date_format:H:i'],
+        ];
+
+        $messages = [
+            '*.required' => 'Jam absensi wajib diisi.',
+            '*.date_format' => 'Format jam harus HH:MM.',
+        ];
+
+        $validator = Validator::make($request->all(), $rules, $messages);
+
+        $validator->after(function ($validator) use ($request): void {
+            $start = (string) $request->input(AttendanceSchedule::KEY_CHECK_IN_START);
+            $end = (string) $request->input(AttendanceSchedule::KEY_CHECK_IN_END);
+
+            if ($start !== '' && $end !== '' && $start >= $end) {
+                $validator->errors()->add(
+                    AttendanceSchedule::KEY_CHECK_IN_END,
+                    'Jam selesai absen masuk harus setelah jam mulai.'
+                );
+            }
+        });
+
+        $data = $validator->validate();
+
+        foreach ($data as $key => $value) {
+            Setting::put($key, $value);
+        }
+
+        return redirect()
+            ->route('admin.pengaturan.index')
+            ->with('success', 'Jam absen masuk dan pulang berhasil disimpan.');
     }
 
     public function testGithub(GithubUpdater $github, UpdateLogger $logger): RedirectResponse
