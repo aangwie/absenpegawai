@@ -101,6 +101,14 @@
     .stat-icon {
         @apply flex size-11 shrink-0 items-center justify-center rounded-xl;
     }
+
+    /*
+     * Permukaan sidebar: gradasi putih → ungu muda pada mode terang,
+     * dan tetap solid gelap pada mode gelap.
+     */
+    .sidebar-surface {
+        @apply bg-gradient-to-b from-white via-brand-50 to-brand-200 dark:bg-none dark:bg-slate-900;
+    }
 }
 
 @utility pb-safe {

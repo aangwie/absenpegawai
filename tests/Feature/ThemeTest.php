@@ -71,6 +71,24 @@ class ThemeTest extends TestCase
         $this->assertStringContainsString('dark:bg-slate-950', $css);
     }
 
+    public function test_sidebar_uses_white_to_purple_gradient_in_light_mode(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('sidebar-surface', false);
+
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertStringContainsString('.sidebar-surface', $css);
+        $this->assertStringContainsString(
+            'bg-gradient-to-b from-white via-brand-50 to-brand-200 dark:bg-none dark:bg-slate-900',
+            $css
+        );
+    }
+
     public function test_layouts_mark_dark_mode_surfaces(): void
     {
         $this->actingAs($this->admin())
