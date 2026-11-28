@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Rekap Gaji')
 
@@ -21,22 +21,22 @@
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="card card-body">
+        <div class="card card-body card-violet">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Pegawai</p>
             <p class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ $grandTotals['employees'] }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ tanggal_indonesia($month, 'F Y') }}</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-emerald">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hari masuk</p>
             <p class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ $grandTotals['days'] }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ decimal_hours($grandTotals['worked_minutes']) }} jam kerja</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-amber">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Jam lembur</p>
             <p class="mt-2 text-2xl font-bold text-amber-700 dark:text-amber-300">{{ decimal_hours($grandTotals['overtime_minutes']) }} jam</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ rupiah($grandTotals['overtime_pay']) }} upah lembur</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-sky">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Total gaji</p>
             <p class="mt-2 text-xl font-bold text-slate-900 dark:text-slate-100">{{ rupiah($grandTotals['total_pay']) }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ rupiah($grandTotals['base_pay']) }} gaji pokok</p>
@@ -51,6 +51,7 @@
         search-placeholder="Cari nama, email, atau kode pegawai"
         title="Rincian per pegawai"
         :subtitle="$recaps->total().' pegawai · klik detail untuk rincian harian'"
+        card-class="card-soft-emerald"
         empty-message="Belum ada pegawai aktif yang cocok."
     >
         <x-slot:filters>

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Detail Rekap Gaji')
 
@@ -31,29 +31,29 @@
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="card card-body">
+        <div class="card card-body card-violet">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hari masuk</p>
             <p class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ $totals['days'] }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ decimal_hours($totals['worked_minutes']) }} jam kerja</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-amber">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Jam lembur</p>
             <p class="mt-2 text-2xl font-bold text-amber-700 dark:text-amber-300">{{ decimal_hours($totals['overtime_minutes']) }} jam</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ rupiah($setting->overtime_rate) }}/jam</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-emerald">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Gaji pokok</p>
             <p class="mt-2 text-xl font-bold text-slate-900 dark:text-slate-100">{{ rupiah($totals['base_pay']) }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $setting->baseRateLabel() }}</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-sky">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Total diterima</p>
             <p class="mt-2 text-xl font-bold text-brand-700 dark:text-brand-300">{{ rupiah($totals['total_pay']) }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Termasuk upah lembur</p>
         </div>
     </div>
 
-    <div class="card card-body">
+    <div class="card card-body card-soft-violet">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengaturan gaji aktif</h3>
@@ -90,6 +90,7 @@
         search-placeholder="Cari tanggal atau catatan"
         title="Rincian harian"
         :subtitle="$rows->total().' baris · total di bawah adalah total bulan ini'"
+        card-class="card-soft-rose"
         empty-message="Belum ada absensi pada bulan ini."
     >
         @if ($rows->isEmpty())

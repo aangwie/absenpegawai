@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Pengaturan Gaji')
 
@@ -22,6 +22,7 @@
         search-placeholder="Cari nama, email, atau kode pegawai"
         title="Skema gaji & upah lembur"
         :subtitle="$employees->total().' pegawai terdaftar'"
+        card-class="card-soft-indigo"
         empty-message="Belum ada pegawai yang cocok dengan pencarian."
     >
         <x-slot:filters>

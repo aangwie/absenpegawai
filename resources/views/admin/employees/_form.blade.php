@@ -1,4 +1,4 @@
-@php
+﻿@php
     $isEdit = isset($employee);
     $action = $isEdit ? route('admin.pegawai.update', $employee) : route('admin.pegawai.store');
 @endphp
@@ -9,7 +9,7 @@
         @method('PUT')
     @endif
 
-    <div class="card card-body">
+    <div class="card card-soft-violet card-body">
         <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Informasi pegawai</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400">Data ini dipakai pegawai untuk masuk ke aplikasi.</p>
 
@@ -41,7 +41,7 @@
         </div>
     </div>
 
-    <div class="card card-body">
+    <div class="card card-soft-rose card-body">
         <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Akun &amp; status</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400">{{ $isEdit ? 'Kosongkan password jika tidak ingin mengubahnya.' : 'Password minimal 8 karakter.' }}</p>
 

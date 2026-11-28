@@ -69,42 +69,42 @@
     @endif
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div class="card card-body">
+        <div class="card card-body card-violet">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Jam kerja 6 hari</p>
                     <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ decimal_hours($sixDayWorkedMinutes) }}<span class="text-sm font-medium text-slate-400 dark:text-slate-500"> jam</span></p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ duration_label($sixDayWorkedMinutes) }}</p>
                 </div>
-                <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="clock" /></span>
+                <span class="stat-icon bg-white text-brand-600 shadow-sm dark:bg-white/10 dark:text-brand-300"><x-icon name="clock" /></span>
             </div>
         </div>
 
-        <div class="card card-body">
+        <div class="card card-body card-amber">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Lembur 6 hari</p>
                     <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ decimal_hours($sixDayOvertimeMinutes) }}<span class="text-sm font-medium text-slate-400 dark:text-slate-500"> jam</span></p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ duration_label($sixDayOvertimeMinutes) }}</p>
                 </div>
-                <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="sparkles" /></span>
+                <span class="stat-icon bg-white text-amber-600 shadow-sm dark:bg-white/10 dark:text-amber-300"><x-icon name="sparkles" /></span>
             </div>
         </div>
 
-        <div class="card card-body">
+        <div class="card card-body card-emerald">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hadir bulan ini</p>
                     <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $recap['totals']['days'] }}<span class="text-sm font-medium text-slate-400 dark:text-slate-500"> hari</span></p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ decimal_hours($recap['totals']['worked_minutes']) }} jam tercatat</p>
                 </div>
-                <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="calendar" /></span>
+                <span class="stat-icon bg-white text-emerald-600 shadow-sm dark:bg-white/10 dark:text-emerald-300"><x-icon name="calendar" /></span>
             </div>
         </div>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <div class="card overflow-hidden lg:col-span-2">
+        <div class="card card-soft-violet overflow-hidden lg:col-span-2">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                 <div>
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">6 hari terakhir</h3>
@@ -152,7 +152,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="card card-body">
+            <div class="card card-body card-soft-emerald">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Absensi hari ini</h3>
                     <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">
@@ -221,7 +221,7 @@
                 @endif
             </div>
 
-            <div class="card card-body">
+            <div class="card card-body card-soft-sky">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengajuan lembur</h3>
                 @if ($todayOvertimeRequest)
                     <div class="mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">

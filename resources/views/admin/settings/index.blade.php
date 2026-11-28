@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Pengaturan')
 
@@ -16,7 +16,7 @@
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
-            <div class="card card-body">
+            <div class="card card-soft-sky card-body">
                 <div class="flex items-start gap-3">
                     <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="clock" /></span>
                     <div>
@@ -72,7 +72,7 @@
             </div>
 
 
-            <div class="card card-body">
+            <div class="card card-soft-violet card-body">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span class="stat-icon bg-slate-900 text-white dark:bg-slate-700"><x-icon name="cloud-arrow-down" /></span>
@@ -137,7 +137,7 @@
                 </form>
             </div>
 
-            <div class="card card-body">
+            <div class="card card-soft-indigo card-body">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="refresh" /></span>
@@ -221,7 +221,7 @@
 
             </div>
 
-            <div class="card card-body">
+            <div class="card card-soft-emerald card-body">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="cloud-arrow-down" class="rotate-180" /></span>
@@ -279,7 +279,7 @@
                 </form>
             </div>
 
-            <div class="card card-body">
+            <div class="card card-soft-amber card-body">
                 <div class="flex items-start gap-3">
                     <span class="stat-icon bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"><x-icon name="terminal" /></span>
                     <div>
@@ -337,7 +337,7 @@
                 </div>
             </div>
 
-            <div class="card overflow-hidden" data-update-terminal data-log-url="{{ route('admin.pengaturan.log') }}" data-empty-text="Belum ada log. Jalankan update, migrasi, atau push untuk melihat hasilnya di sini.">
+            <div class="card card-soft-violet overflow-hidden" data-update-terminal data-log-url="{{ route('admin.pengaturan.log') }}" data-empty-text="Belum ada log. Jalankan update, migrasi, atau push untuk melihat hasilnya di sini.">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 py-3">
                     <div class="flex items-center gap-2.5">
                         <span class="flex items-center gap-1">
@@ -379,7 +379,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="card card-body">
+            <div class="card card-soft-emerald card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Status sistem</h3>
                 <dl class="mt-3 space-y-2 text-sm">
                     <div class="flex items-center justify-between gap-2">

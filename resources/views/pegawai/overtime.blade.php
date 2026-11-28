@@ -1,11 +1,11 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Pengajuan Lembur')
 
 @section('content')
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
-            <div class="card card-body">
+            <div class="card card-soft-amber card-body">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Ajukan lembur</h2>
@@ -57,7 +57,7 @@
                 </form>
             </div>
 
-            <div class="card overflow-hidden">
+            <div class="card card-soft-violet overflow-hidden">
                 <div class="border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Riwayat pengajuan</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400">{{ $requests->count() }} pengajuan</p>
@@ -309,7 +309,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="card card-body">
+            <div class="card card-soft-indigo card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Cara kerja lembur</h3>
                 <ol class="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-400">
                     <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">1</span> Pilih tanggal lembur dan tulis alasannya.</li>

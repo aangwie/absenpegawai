@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Pengaturan Gaji')
 
@@ -19,7 +19,7 @@
             @csrf
             @method('PUT')
 
-            <div class="card card-body">
+            <div class="card card-soft-violet card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">1. Skema gaji pokok</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Pilih dasar perhitungan gaji pokok pegawai ini.</p>
 
@@ -63,7 +63,7 @@
                 </div>
             </div>
 
-            <div class="card card-body">
+            <div class="card card-soft-amber card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">2. Upah lembur</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Dibayar per jam, hanya untuk lembur yang disetujui admin dan maksimal sesuai batas jam yang disetujui.</p>
 
@@ -83,7 +83,7 @@
                 </div>
             </div>
 
-            <div class="card card-body">
+            <div class="card card-soft-emerald card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Simulasi perhitungan</h3>
                 <div class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
                     <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
@@ -115,7 +115,7 @@
         </form>
 
         <div class="space-y-6">
-            <div class="card card-body">
+            <div class="card card-soft-sky card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Ringkasan aturan</h3>
                 <ul class="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-400">
                     <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Hari dihitung masuk jika absen masuk dan absen pulang sama-sama ada.</li>

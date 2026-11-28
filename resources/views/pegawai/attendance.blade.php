@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Absensi')
 
@@ -31,7 +31,7 @@
                 </div>
             @endif
 
-            <div class="card card-body">
+            <div class="card card-soft-violet card-body">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg">
@@ -166,6 +166,7 @@
                 search-placeholder="Cari tanggal (mis. 2026-11) atau catatan"
                 title="Riwayat bulan ini"
                 :subtitle="tanggal_indonesia($today, 'F Y').' · '.$monthDays.' hari tercatat'"
+        card-class="card-soft-indigo"
                 empty-message="Belum ada riwayat absensi bulan ini."
             >
                 <x-slot:filters>
@@ -245,7 +246,7 @@
         </div>
 
         <div class="min-w-0 space-y-4 sm:space-y-6">
-            <div class="card card-body">
+            <div class="card card-soft-emerald card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Aturan absensi</h3>
                 <ul class="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-400">
                     <li class="flex gap-3">

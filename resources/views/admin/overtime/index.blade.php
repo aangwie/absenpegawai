@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Persetujuan Lembur')
 
@@ -36,6 +36,7 @@
         search-placeholder="Cari nama pegawai, alasan, atau catatan"
         title="Daftar pengajuan lembur"
         :subtitle="$requests->total().' pengajuan'"
+        card-class="card-soft-amber"
         empty-message="Tidak ada pengajuan pada filter ini."
     >
         @if ($requests->isEmpty())

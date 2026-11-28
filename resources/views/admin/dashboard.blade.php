@@ -21,50 +21,50 @@
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="card card-body">
+        <div class="card card-body card-violet">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Pegawai aktif</p>
                     <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $employeeCount }}</p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Akun pegawai aktif</p>
                 </div>
-                <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="users" /></span>
+                <span class="stat-icon bg-white text-brand-600 shadow-sm dark:bg-white/10 dark:text-brand-300"><x-icon name="users" /></span>
             </div>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-emerald">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hadir hari ini</p>
                     <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $presentToday }}</p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pegawai sudah absen masuk</p>
                 </div>
-                <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="check-circle" /></span>
+                <span class="stat-icon bg-white text-emerald-600 shadow-sm dark:bg-white/10 dark:text-emerald-300"><x-icon name="check-circle" /></span>
             </div>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-amber">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Pengajuan lembur</p>
                     <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $pendingRequestCount }}</p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Menunggu persetujuan</p>
                 </div>
-                <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="calendar" /></span>
+                <span class="stat-icon bg-white text-amber-600 shadow-sm dark:bg-white/10 dark:text-amber-300"><x-icon name="calendar" /></span>
             </div>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-sky">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Total gaji bulan ini</p>
                     <p class="mt-2 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ rupiah($grandTotals['total_pay']) }}</p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $grandTotals['employees'] }} pegawai · {{ decimal_hours($grandTotals['worked_minutes']) }} jam</p>
                 </div>
-                <span class="stat-icon bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400"><x-icon name="cash" /></span>
+                <span class="stat-icon bg-white text-sky-600 shadow-sm dark:bg-white/10 dark:text-sky-300"><x-icon name="cash" /></span>
             </div>
         </div>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <div class="card overflow-hidden lg:col-span-2">
+        <div class="card card-soft-amber overflow-hidden lg:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                 <div>
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengajuan lembur menunggu</h3>
@@ -116,7 +116,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="card overflow-hidden">
+            <div class="card card-soft-sky overflow-hidden">
                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Absensi terbaru</h3>
                     <a href="{{ route('admin.absensi.index') }}" class="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:text-brand-800">Detail</a>
@@ -167,7 +167,7 @@
                 @endif
             </div>
 
-            <div class="card card-body">
+            <div class="card card-body card-soft-violet">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Akses cepat</h3>
                 <div class="mt-3 space-y-2">
                     <a href="{{ route('admin.pegawai.index') }}" class="nav-link border border-slate-200 dark:border-slate-800">

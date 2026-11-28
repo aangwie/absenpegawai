@@ -9,6 +9,7 @@
     'title' => null,
     'subtitle' => null,
     'emptyMessage' => 'Tidak ada data yang cocok dengan pencarian.',
+    'cardClass' => 'card-soft-sky',
 ])
 
 @php
@@ -20,7 +21,7 @@
         ->all();
 @endphp
 
-<div {{ $attributes->merge(['class' => 'card overflow-hidden']) }}>
+<div {{ $attributes->merge(['class' => 'card '.$cardClass.' overflow-hidden']) }}>
     @if ($title || isset($actions))
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 py-4">
             <div>

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Monitoring Absensi')
 
@@ -9,17 +9,17 @@
     </div>
 
     <div class="grid gap-4 sm:grid-cols-3">
-        <div class="card card-body">
+        <div class="card card-body card-violet">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hari tercatat</p>
             <p class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ $summary['days'] }}</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ tanggal_indonesia($month, 'F Y') }}</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-emerald">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Total jam kerja</p>
             <p class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{{ decimal_hours($summary['worked_minutes']) }} jam</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ duration_label($summary['worked_minutes']) }}</p>
         </div>
-        <div class="card card-body">
+        <div class="card card-body card-amber">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Total lembur</p>
             <p class="mt-2 text-2xl font-bold text-amber-700 dark:text-amber-300">{{ decimal_hours($summary['overtime_minutes']) }} jam</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ duration_label($summary['overtime_minutes']) }}</p>
@@ -41,6 +41,7 @@
             search-placeholder="Cari nama pegawai, kode, atau catatan"
             title="Daftar absensi"
             :subtitle="$attendances->total().' catatan · urut terbaru'"
+        card-class="card-soft-sky"
             empty-message="Belum ada absensi pada periode ini."
         >
             <x-slot:filters>

@@ -33,6 +33,13 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **3 tombol utilitas hosting**: jalankan migrasi (`php artisan migrate --force`), clear cache (`php artisan optimize:clear`), dan buat symlink storage (`php artisan storage:link`), lengkap dengan output perintah terakhir.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
 
+### Warna kartu
+Setiap halaman memakai **kartu berwarna berbeda** agar tiap bagian mudah dibedakan:
+- `card-violet`, `card-indigo`, `card-sky`, `card-emerald`, `card-amber`, `card-rose` — tint kuat, dipakai untuk kartu statistik.
+- `card-soft-violet`, `card-soft-indigo`, `card-soft-sky`, `card-soft-emerald`, `card-soft-amber`, `card-soft-rose` — tint lembut untuk kartu konten/tabel agar teks tetap nyaman dibaca.
+- Semua varian otomatis meredup pada **mode gelap** (`dark:bg-*`).
+- Komponen `<x-data-table>` menerima prop `card-class` sehingga setiap tabel daftar punya warna latar sendiri (Data Pegawai: violet, Pengaturan Gaji: indigo, Persetujuan Lembur: amber, Monitoring Absensi: sky, Rekap Gaji: emerald).
+
 ### Tabel (datatable)
 Semua tabel data memakai komponen `<x-data-table>` dengan:
 - **pencarian** server-side (nama, kode, catatan, dsb.),
