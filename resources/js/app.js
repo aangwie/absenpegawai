@@ -6,6 +6,7 @@ import './password-toggle';
 import './csrf';
 import './update-terminal';
 import './lightbox';
+import './bulk-delete';
 
 /*
  * Progressive Web App

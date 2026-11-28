@@ -23,7 +23,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - CRUD data pegawai (kode pegawai, jabatan, telepon, tanggal masuk, status aktif, reset password).
 - **Pengaturan gaji pokok & upah lembur per pegawai**: gaji pokok bisa *bulanan*, *mingguan*, atau *harian*; upah lembur diisi per jam; jam kerja normal dan batas lembur (default 9 jam) dapat diatur, lengkap dengan simulasi perhitungan.
 - Halaman **Pengaturan Gaji** berisi daftar seluruh pegawai beserta skema gaji pokok dan upah lembur per jam-nya.
-- Monitoring absensi per bulan/per pegawai dengan pratinjau foto.
+- Monitoring absensi per bulan/per pegawai dengan pratinjau foto, plus **hapus massal**: centang beberapa baris (atau pilih semua pada halaman), lalu konfirmasi lewat **SweetAlert2** sebelum catatan absensi beserta fotonya dihapus.
 - Persetujuan/penolakan pengajuan lembur disertai catatan admin (langsung dari tabel). Setiap pengajuan juga dapat **diedit** (tanggal, alasan, batas jam lembur, catatan admin) atau **dihapus**; penghapusan sekaligus menghilangkan riwayat lembur pada halaman pegawai.
 - Foto **bukti lembur** yang diambil pegawai dari kamera ditampilkan pada tabel persetujuan lembur (bisa diperbesar).
 - **Rekap gaji bulanan** seluruh pegawai, rincian harian per pegawai, serta ekspor **Excel (.xlsx)** dan CSV. Berkas Excel memakai judul **“Rekap Gaji Pegawai Periode Bulan <Bulan> <Tahun>”** sesuai bulan yang dipilih.

@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\SalarySetting;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -79,5 +81,47 @@ class AttendanceController extends Controller
             'monthValue' => $this->monthInputValue($month),
             'summary' => $summary,
         ]);
+    }
+
+    /**
+     * Hapus banyak catatan absensi sekaligus (bulk delete).
+     *
+     * Foto absen masuk & pulang ikut dihapus dari penyimpanan agar tidak
+     * menyisakan berkas yatim.
+     */
+    public function destroyMany(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:attendances,id'],
+        ], [
+            'ids.required' => 'Pilih minimal satu catatan absensi yang akan dihapus.',
+            'ids.array' => 'Format pilihan absensi tidak valid.',
+            'ids.min' => 'Pilih minimal satu catatan absensi yang akan dihapus.',
+            'ids.*.integer' => 'ID absensi tidak valid.',
+            'ids.*.exists' => 'Sebagian catatan absensi sudah tidak tersedia.',
+        ]);
+
+        $attendances = Attendance::query()
+            ->whereKey($data['ids'])
+            ->get();
+
+        $photos = $attendances
+            ->flatMap(fn (Attendance $attendance) => [$attendance->check_in_photo, $attendance->check_out_photo])
+            ->filter()
+            ->values()
+            ->all();
+
+        $deleted = Attendance::query()->whereKey($attendances->modelKeys())->delete();
+
+        if ($photos !== []) {
+            Storage::disk('public')->delete($photos);
+        }
+
+        return back()->with('success', sprintf(
+            '%d catatan absensi berhasil dihapus%s.',
+            $deleted,
+            $photos !== [] ? ' beserta fotonya' : ''
+        ));
     }
 }

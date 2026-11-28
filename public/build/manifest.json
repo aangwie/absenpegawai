@@ -1,14 +1,17 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-CPFn-6K0.css",
+    "file": "assets/app-2HBCi124.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DXDBsLlq.js",
+    "file": "assets/app-CYOhVM-X.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "css": [
+      "assets/app-BCcCFK40.css"
+    ]
   },
   "resources/js/attendance.js": {
     "file": "assets/attendance-cNjwPdyb.js",

@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/pegawai/{employee}/gaji', [Admin\SalarySettingController::class, 'update'])->name('pegawai.gaji.update');
 
         Route::get('/absensi', [Admin\AttendanceController::class, 'index'])->name('absensi.index');
+        Route::delete('/absensi/bulk', [Admin\AttendanceController::class, 'destroyMany'])->name('absensi.destroy-many');
         Route::get('/lembur', [Admin\OvertimeRequestController::class, 'index'])->name('lembur.index');
         Route::post('/lembur/{overtimeRequest}/approve', [Admin\OvertimeRequestController::class, 'approve'])->name('lembur.approve');
         Route::post('/lembur/{overtimeRequest}/reject', [Admin\OvertimeRequestController::class, 'reject'])->name('lembur.reject');

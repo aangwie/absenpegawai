@@ -1,0 +1,42 @@
+@import 'sweetalert2/dist/sweetalert2.min.css';
+
+/* Tema SweetAlert2 agar mengikuti palet aplikasi (brand + dukungan mode gelap). */
+.swal2-popup {
+    border-radius: 1.5rem;
+    padding: 1.75rem 1.5rem;
+    font-family: inherit;
+    box-shadow: 0 25px 50px -12px rgb(15 23 42 / 0.35);
+}
+
+.swal2-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.swal2-html-container {
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.swal2-actions {
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.swal2-styled.swal2-confirm,
+.swal2-styled.swal2-cancel {
+    border-radius: 0.75rem;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.swal2-container.swal2-backdrop-show {
+    backdrop-filter: blur(4px);
+}
+
+html.dark .swal2-popup {
+    border: 1px solid var(--color-slate-800);
+}
