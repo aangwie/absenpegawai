@@ -49,6 +49,8 @@ Semua dropdown memakai komponen `<x-searchable-select>`: tombol dropdown dengan 
 - Pilihan disimpan di `localStorage` (`absen.theme`): `light`, `dark`, atau `system` (mengikuti preferensi perangkat).
 - Tema diterapkan lewat kelas `.dark` pada `<html>` (varian Tailwind `dark:` dengan `@custom-variant dark`), dan skrip kecil di `<head>` memasang tema sebelum render agar tidak ada kedipan putih.
 - `color-scheme` ikut disesuaikan sehingga kontrol bawaan browser (date/time picker, scrollbar) mengikuti tema.
+- **Halaman login bergradasi** di kedua mode: terang *putih → lavender → ungu muda* (`.auth-gradient`), gelap *slate-950 → slate-900 → indigo tua*, ditambah panel branding bergradasi (`.auth-panel`) dan kartu form tembus pandang (`.auth-card`).
+- **Sidebar bergradasi** putih → ungu muda pada mode terang (`.sidebar-surface`) dan tetap solid gelap pada mode gelap.
 
 ### Navigasi sidebar
 - **Desktop**: tombol **ikon chevron ganda** di bagian bawah sidebar (tanpa label teks, hanya tooltip/`aria-label`) untuk *minimize* (ikon saja, lebar 18rem → 5rem) atau *maximize*. Status disimpan di `localStorage` (`absen.sidebar`) sehingga tetap sama setelah pindah halaman, dan konten utama bergeser otomatis dengan animasi.

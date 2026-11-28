@@ -28,11 +28,18 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-slate-100 dark:bg-slate-800 dark:bg-slate-950">
-    <div class="flex min-h-dvh flex-col lg:flex-row">
-        <div class="relative hidden flex-1 overflow-hidden bg-brand-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-            <div class="absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/40 blur-3xl"></div>
-            <div class="absolute -bottom-32 -left-16 size-96 rounded-full bg-brand-900/60 blur-3xl"></div>
+<body class="auth-gradient min-h-full">
+    {{-- Aksen cahaya lembut agar gradasi terasa hidup di kedua mode. --}}
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div class="absolute -left-24 -top-32 size-[26rem] rounded-full bg-brand-300/45 blur-3xl dark:bg-brand-500/15"></div>
+        <div class="absolute -bottom-40 -right-24 size-[30rem] rounded-full bg-indigo-300/40 blur-3xl dark:bg-indigo-500/15"></div>
+        <div class="absolute left-1/2 top-1/3 size-72 -translate-x-1/2 rounded-full bg-white/70 blur-3xl dark:bg-brand-400/10"></div>
+    </div>
+
+    <div class="relative flex min-h-dvh flex-col lg:flex-row">
+        <div class="auth-panel relative hidden flex-1 overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
+            <div class="absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/40 blur-3xl dark:bg-brand-500/20"></div>
+            <div class="absolute -bottom-32 -left-16 size-96 rounded-full bg-brand-900/60 blur-3xl dark:bg-indigo-900/40"></div>
 
             <div class="relative">
                 <div class="flex items-center gap-3">

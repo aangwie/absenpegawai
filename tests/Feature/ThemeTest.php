@@ -71,6 +71,28 @@ class ThemeTest extends TestCase
         $this->assertStringContainsString('dark:bg-slate-950', $css);
     }
 
+    public function test_login_page_uses_gradient_in_light_and_dark_mode(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk()
+            ->assertSee('auth-gradient', false)
+            ->assertSee('auth-panel', false)
+            ->assertSee('auth-card', false);
+
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        // Gradasi mode terang.
+        $this->assertStringContainsString(
+            'bg-gradient-to-br from-white via-brand-50 to-brand-200 dark:from-slate-950 dark:via-slate-900 dark:to-brand-950',
+            $css
+        );
+
+        // Gradasi panel branding + kartu form.
+        $this->assertStringContainsString('.auth-panel', $css);
+        $this->assertStringContainsString('.auth-card', $css);
+    }
+
     public function test_sidebar_uses_white_to_purple_gradient_in_light_mode(): void
     {
         $admin = User::factory()->admin()->create();
