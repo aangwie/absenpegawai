@@ -31,7 +31,7 @@
 
         <button
             type="button"
-            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-400 transition hover:text-slate-600 focus:outline-none focus-visible:text-brand-600"
+            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-400 dark:text-slate-500 transition hover:text-slate-600 focus:outline-none focus-visible:text-brand-600"
             data-password-toggle
             data-target="{{ $fieldId }}"
             aria-controls="{{ $fieldId }}"
@@ -45,6 +45,6 @@
     </div>
 
     @if ($hint)
-        <p class="mt-1 text-xs text-slate-500">{{ $hint }}</p>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $hint }}</p>
     @endif
 </div>

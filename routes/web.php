@@ -44,6 +44,7 @@ Route::middleware(['auth', 'role:pegawai'])
         Route::get('/lembur', [OvertimeRequestController::class, 'index'])->name('lembur');
         Route::post('/lembur', [OvertimeRequestController::class, 'store'])->name('lembur.store');
         Route::post('/lembur/{overtimeRequest}/selesai', [OvertimeRequestController::class, 'finish'])->name('lembur.selesai');
+        Route::post('/lembur/{overtimeRequest}/bukti', [OvertimeRequestController::class, 'storeProgressPhoto'])->name('lembur.bukti');
         Route::delete('/lembur/{overtimeRequest}', [OvertimeRequestController::class, 'destroy'])->name('lembur.destroy');
     });
 

@@ -676,6 +676,178 @@ class OvertimeRequestTest extends TestCase
             ->assertSee('capture="user"', false);
     }
 
+    public function test_employee_can_capture_progress_photo_while_overtime_running(): void
+    {
+        Storage::fake('public');
+
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+
+        $this->actingAs($employee)
+            ->post(route('pegawai.lembur.bukti', $request), [
+                'progress_photo' => UploadedFile::fake()->image('proses-1.jpg', 400, 400),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $photo = $request->progressPhotos()->firstOrFail();
+
+        $this->assertSame('18:00', $photo->timeLabel());
+        Storage::disk('public')->assertExists($photo->photo);
+        $this->assertSame(1, $request->progressPhotos()->count());
+    }
+
+    public function test_employee_can_capture_multiple_progress_photos(): void
+    {
+        Storage::fake('public');
+
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.lembur.bukti', $request), [
+            'progress_photo' => UploadedFile::fake()->image('proses-1.jpg', 400, 400),
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:30:00'));
+        $this->actingAs($employee)->post(route('pegawai.lembur.bukti', $request), [
+            'progress_photo' => UploadedFile::fake()->image('proses-2.jpg', 400, 400),
+        ]);
+
+        $photos = $request->progressPhotos()->get();
+
+        $this->assertCount(2, $photos);
+        $this->assertSame(['18:00', '18:30'], $photos->map->timeLabel()->all());
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.lembur'))
+            ->assertOk()
+            ->assertSee('Bukti proses lembur (2)');
+    }
+
+    public function test_progress_photo_requires_a_camera_file(): void
+    {
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+
+        $this->actingAs($employee)
+            ->post(route('pegawai.lembur.bukti', $request))
+            ->assertSessionHasErrors('progress_photo');
+
+        $this->assertSame(0, $request->progressPhotos()->count());
+    }
+
+    public function test_progress_photo_cannot_be_captured_before_the_session_starts(): void
+    {
+        Storage::fake('public');
+
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+
+        $this->actingAs($employee)
+            ->post(route('pegawai.lembur.bukti', $request), [
+                'progress_photo' => UploadedFile::fake()->image('proses.jpg', 400, 400),
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, $request->progressPhotos()->count());
+    }
+
+    public function test_progress_photo_cannot_be_captured_by_another_employee(): void
+    {
+        Storage::fake('public');
+
+        $employee = $this->employeeWithSetting();
+        $other = User::factory()->create();
+        $request = $this->runningOvertime($other, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+
+        $this->actingAs($employee)
+            ->post(route('pegawai.lembur.bukti', $request), [
+                'progress_photo' => UploadedFile::fake()->image('proses.jpg', 400, 400),
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(0, $request->progressPhotos()->count());
+    }
+
+    public function test_overtime_page_shows_progress_photo_form_while_running(): void
+    {
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.lembur'))
+            ->assertOk()
+            ->assertSee('Ambil Bukti Proses Lembur')
+            ->assertSee('Simpan Foto Proses')
+            ->assertSee('data-overtime-progress-panel', false)
+            ->assertSee(route('pegawai.lembur.bukti', $request), false);
+    }
+
+    public function test_progress_photo_form_is_hidden_before_session_starts(): void
+    {
+        $employee = $this->employeeWithSetting();
+        $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+
+        $this->actingAs($employee)
+            ->get(route('pegawai.lembur'))
+            ->assertOk()
+            ->assertDontSee('data-overtime-progress-panel', false);
+    }
+
+    public function test_admin_sees_progress_photos_of_an_overtime_request(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->admin()->create();
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.lembur.bukti', $request), [
+            'progress_photo' => UploadedFile::fake()->image('proses.jpg', 400, 400),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.lembur.index', ['status' => 'approved']))
+            ->assertOk()
+            ->assertSee('Bukti proses (1)');
+    }
+
+    public function test_deleting_overtime_request_removes_progress_photo_files(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->admin()->create();
+        $employee = $this->employeeWithSetting();
+        $request = $this->runningOvertime($employee, 5);
+
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.lembur.bukti', $request), [
+            'progress_photo' => UploadedFile::fake()->image('proses.jpg', 400, 400),
+        ]);
+
+        $path = $request->progressPhotos()->firstOrFail()->photo;
+        Storage::disk('public')->assertExists($path);
+
+        $this->actingAs($admin)->delete(route('admin.lembur.destroy', $request));
+
+        Storage::disk('public')->assertMissing($path);
+        $this->assertDatabaseCount('overtime_progress_photos', 0);
+    }
+
     public function test_overtime_page_hides_finish_button_after_session_ended(): void
     {
         Storage::fake('public');

@@ -22,27 +22,27 @@
 
 <div {{ $attributes->merge(['class' => 'card overflow-hidden']) }}>
     @if ($title || isset($actions))
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 py-4">
             <div>
                 @if ($title)
-                    <h3 class="text-sm font-semibold text-slate-900">{{ $title }}</h3>
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $title }}</h3>
                 @endif
                 @if ($subtitle)
-                    <p class="text-xs text-slate-500">{{ $subtitle }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $subtitle }}</p>
                 @endif
             </div>
             {{ $actions ?? '' }}
         </div>
     @endif
 
-    <form method="GET" action="{{ $action }}" class="border-b border-slate-100 px-4 py-4 sm:px-5" data-datatable-toolbar>
+    <form method="GET" action="{{ $action }}" class="border-b border-slate-100 dark:border-slate-800 px-4 py-4 sm:px-5" data-datatable-toolbar>
         <div class="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
             <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
                 @if ($searchable)
                     <div class="flex-1">
                         <label for="datatable-search" class="label">Pencarian</label>
                         <div class="relative">
-                            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                             <input id="datatable-search" name="search" type="search" value="{{ $search }}" placeholder="{{ $searchPlaceholder }}" autocomplete="off" class="input pl-9">
                         </div>
                     </div>
@@ -80,12 +80,12 @@
         {{ $slot }}
     </div>
 
-    <div class="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <p class="text-xs text-slate-500">
+    <div class="flex flex-col gap-3 border-t border-slate-100 dark:border-slate-800 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p class="text-xs text-slate-500 dark:text-slate-400">
             @if ($paginator->total() > 0)
                 Menampilkan
-                <span class="font-semibold text-slate-700">{{ $paginator->firstItem() }}</span>–<span class="font-semibold text-slate-700">{{ $paginator->lastItem() }}</span>
-                dari <span class="font-semibold text-slate-700">{{ $paginator->total() }}</span> data
+                <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $paginator->firstItem() }}</span>–<span class="font-semibold text-slate-700 dark:text-slate-300">{{ $paginator->lastItem() }}</span>
+                dari <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $paginator->total() }}</span> data
             @else
                 {{ $emptyMessage }}
             @endif

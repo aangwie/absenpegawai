@@ -14,6 +14,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Pengajuan lembur hari Minggu** (hari libur) yang harus disetujui admin sebelum bisa absen.
 - Setelah pengajuan lembur disetujui, halaman **Lembur** menampilkan **hitung mundur** sesi lembur (langsung berjalan tanpa perlu memuat ulang halaman) beserta tombol **Akhiri Lembur**.
 - Mengakhiri lembur wajib menyertakan **foto bukti dari kamera**. Sesi berhenti otomatis saat batas waktu habis, dan durasi yang dibayar mengikuti waktu lembur benar-benar diakhiri.
+- Selama sesi lembur berjalan, tersedia form **Ambil Bukti Proses Lembur** untuk memotret kondisi pekerjaan langsung dari kamera perangkat (bisa berkali-kali) sebagai bukti proses.
 - Tombol **Kirim Pengajuan** dinonaktifkan selama masih ada lembur yang belum diselesaikan, sehingga pengajuan baru tidak bisa dikirim.
 - Melihat tarif gaji dan tarif lembur yang berlaku untuk dirinya.
 
@@ -42,6 +43,12 @@ Berlaku pada: Data Pegawai, Pengaturan Gaji, Monitoring Absensi, Persetujuan Lem
 
 ### Dropdown (select with search)
 Semua dropdown memakai komponen `<x-searchable-select>`: tombol dropdown dengan kolom pencarian, navigasi keyboard (panah/Enter/Escape), dan nilai tetap dikirim lewat input tersembunyi sehingga kompatibel dengan filter GET maupun form POST. Berlaku pada filter status, jenis gaji pokok, filter pegawai, serta pilihan jumlah baris (slice data).
+
+### Mode gelap & terang
+- Tombol **tema** (ikon matahari/bulan) tersedia di navbar semua halaman, baik untuk role **admin** maupun **pegawai**, serta pada halaman login.
+- Pilihan disimpan di `localStorage` (`absen.theme`): `light`, `dark`, atau `system` (mengikuti preferensi perangkat).
+- Tema diterapkan lewat kelas `.dark` pada `<html>` (varian Tailwind `dark:` dengan `@custom-variant dark`), dan skrip kecil di `<head>` memasang tema sebelum render agar tidak ada kedipan putih.
+- `color-scheme` ikut disesuaikan sehingga kontrol bawaan browser (date/time picker, scrollbar) mengikuti tema.
 
 ### Navigasi sidebar
 - **Desktop**: tombol **ikon chevron ganda** di bagian bawah sidebar (tanpa label teks, hanya tooltip/`aria-label`) untuk *minimize* (ikon saja, lebar 18rem → 5rem) atau *maximize*. Status disimpan di `localStorage` (`absen.sidebar`) sehingga tetap sama setelah pindah halaman, dan konten utama bergeser otomatis dengan animasi.

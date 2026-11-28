@@ -48,12 +48,12 @@
     </section>
 
     @if ($today->isSunday() && $todayAttendance === null)
-        <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-3">
-                <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-amber-600" />
+                <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div>
-                    <p class="text-sm font-semibold text-amber-900">Hari ini hari Minggu (hari libur)</p>
-                    <p class="text-sm text-amber-700">
+                    <p class="text-sm font-semibold text-amber-900 dark:text-amber-100">Hari ini hari Minggu (hari libur)</p>
+                    <p class="text-sm text-amber-700 dark:text-amber-300">
                         @if ($todayOvertimeRequest?->isApproved())
                             Lembur Anda sudah disetujui. Silakan melakukan absen masuk.
                         @elseif ($todayOvertimeRequest?->isPending())
@@ -72,57 +72,57 @@
         <div class="card card-body">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Jam kerja 6 hari</p>
-                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ decimal_hours($sixDayWorkedMinutes) }}<span class="text-sm font-medium text-slate-400"> jam</span></p>
-                    <p class="mt-1 text-xs text-slate-500">{{ duration_label($sixDayWorkedMinutes) }}</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Jam kerja 6 hari</p>
+                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ decimal_hours($sixDayWorkedMinutes) }}<span class="text-sm font-medium text-slate-400 dark:text-slate-500"> jam</span></p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ duration_label($sixDayWorkedMinutes) }}</p>
                 </div>
-                <span class="stat-icon bg-brand-50 text-brand-600"><x-icon name="clock" /></span>
+                <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="clock" /></span>
             </div>
         </div>
 
         <div class="card card-body">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Lembur 6 hari</p>
-                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ decimal_hours($sixDayOvertimeMinutes) }}<span class="text-sm font-medium text-slate-400"> jam</span></p>
-                    <p class="mt-1 text-xs text-slate-500">{{ duration_label($sixDayOvertimeMinutes) }}</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Lembur 6 hari</p>
+                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ decimal_hours($sixDayOvertimeMinutes) }}<span class="text-sm font-medium text-slate-400 dark:text-slate-500"> jam</span></p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ duration_label($sixDayOvertimeMinutes) }}</p>
                 </div>
-                <span class="stat-icon bg-amber-50 text-amber-600"><x-icon name="sparkles" /></span>
+                <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="sparkles" /></span>
             </div>
         </div>
 
         <div class="card card-body">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Hadir bulan ini</p>
-                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ $recap['totals']['days'] }}<span class="text-sm font-medium text-slate-400"> hari</span></p>
-                    <p class="mt-1 text-xs text-slate-500">{{ decimal_hours($recap['totals']['worked_minutes']) }} jam tercatat</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hadir bulan ini</p>
+                    <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $recap['totals']['days'] }}<span class="text-sm font-medium text-slate-400 dark:text-slate-500"> hari</span></p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ decimal_hours($recap['totals']['worked_minutes']) }} jam tercatat</p>
                 </div>
-                <span class="stat-icon bg-emerald-50 text-emerald-600"><x-icon name="calendar" /></span>
+                <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="calendar" /></span>
             </div>
         </div>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="card overflow-hidden lg:col-span-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                 <div>
-                    <h3 class="text-sm font-semibold text-slate-900">6 hari terakhir</h3>
-                    <p class="text-xs text-slate-500">Rekap jam kerja dan lembur harian Anda</p>
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">6 hari terakhir</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Rekap jam kerja dan lembur harian Anda</p>
                 </div>
-                <span class="badge bg-brand-50 text-brand-700 ring-brand-600/20">Total {{ decimal_hours($sixDayWorkedMinutes) }} jam</span>
+                <span class="badge bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-brand-600/20 dark:ring-brand-500/30">Total {{ decimal_hours($sixDayWorkedMinutes) }} jam</span>
             </div>
-            <div class="divide-y divide-slate-100">
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">
                 @foreach ($lastSixDays as $day)
                     <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div class="flex items-center gap-3">
-                            <div class="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl {{ $day['is_sunday'] ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600' }}">
+                            <div class="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl {{ $day['is_sunday'] ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400' }}">
                                 <span class="text-[10px] font-semibold uppercase">{{ $day['date']->translatedFormat('D') }}</span>
                                 <span class="text-sm font-bold">{{ $day['date']->format('d') }}</span>
                             </div>
                             <div>
-                                <p class="text-sm font-semibold text-slate-900">{{ $day['date']->translatedFormat('l, j F') }}</p>
-                                <p class="text-xs text-slate-500">
+                                <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $day['date']->translatedFormat('l, j F') }}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">
                                     @if ($day['attendance'])
                                         {{ $day['attendance']->check_in_at->format('H:i') }} – {{ $day['attendance']->check_out_at?->format('H:i') ?? 'belum pulang' }}
                                     @elseif ($day['is_sunday'])
@@ -136,15 +136,15 @@
                         <div class="flex flex-wrap items-center gap-2 pl-14 sm:pl-0">
                             @if ($day['is_sunday'])
                                 @if ($day['has_approved_overtime'])
-                                    <span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Lembur disetujui</span>
+                                    <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Lembur disetujui</span>
                                 @else
-                                    <span class="badge bg-slate-100 text-slate-500 ring-slate-200">Libur</span>
+                                    <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">Libur</span>
                                 @endif
                             @endif
                             @if ($day['overtime_minutes'] > 0)
-                                <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">+{{ duration_label($day['overtime_minutes']) }} lembur</span>
+                                <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">+{{ duration_label($day['overtime_minutes']) }} lembur</span>
                             @endif
-                            <span class="text-sm font-semibold {{ $day['worked_minutes'] > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ duration_label($day['worked_minutes']) }}</span>
+                            <span class="text-sm font-semibold {{ $day['worked_minutes'] > 0 ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500' }}">{{ duration_label($day['worked_minutes']) }}</span>
                         </div>
                     </div>
                 @endforeach
@@ -154,8 +154,8 @@
         <div class="space-y-6">
             <div class="card card-body">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-900">Absensi hari ini</h3>
-                    <span class="badge bg-slate-100 text-slate-600 ring-slate-200">
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Absensi hari ini</h3>
+                    <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">
                         <x-icon :name="$status['icon']" class="size-3.5" />
                         {{ $status['label'] }}
                     </span>
@@ -163,28 +163,28 @@
 
                 @if ($todayAttendance)
                     <dl class="mt-4 grid grid-cols-2 gap-3">
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <dt class="text-xs text-slate-500">Jam masuk</dt>
-                            <dd class="mt-1 text-lg font-bold text-slate-900">{{ $todayAttendance->check_in_at->format('H:i') }}</dd>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                            <dt class="text-xs text-slate-500 dark:text-slate-400">Jam masuk</dt>
+                            <dd class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">{{ $todayAttendance->check_in_at->format('H:i') }}</dd>
                         </div>
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <dt class="text-xs text-slate-500">Jam pulang</dt>
-                            <dd class="mt-1 text-lg font-bold text-slate-900">{{ $todayAttendance->check_out_at?->format('H:i') ?? '—' }}</dd>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                            <dt class="text-xs text-slate-500 dark:text-slate-400">Jam pulang</dt>
+                            <dd class="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">{{ $todayAttendance->check_out_at?->format('H:i') ?? '—' }}</dd>
                         </div>
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <dt class="text-xs text-slate-500">Durasi kerja</dt>
-                            <dd class="mt-1 text-sm font-semibold text-slate-900">{{ duration_label($todayAttendance->worked_minutes) }}</dd>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                            <dt class="text-xs text-slate-500 dark:text-slate-400">Durasi kerja</dt>
+                            <dd class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ duration_label($todayAttendance->worked_minutes) }}</dd>
                         </div>
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <dt class="text-xs text-slate-500">Lembur</dt>
-                            <dd class="mt-1 text-sm font-semibold text-amber-700">{{ duration_label($todayAttendance->overtimeMinutes($setting)) }}</dd>
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                            <dt class="text-xs text-slate-500 dark:text-slate-400">Lembur</dt>
+                            <dd class="mt-1 text-sm font-semibold text-amber-700 dark:text-amber-300">{{ duration_label($todayAttendance->overtimeMinutes($setting)) }}</dd>
                         </div>
                     </dl>
 
                     <div class="mt-4 flex gap-2">
                         @if ($todayAttendance->check_in_photo_url)
                             <button type="button"
-                                    class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                    class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-slate-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
                                     data-lightbox="{{ $todayAttendance->check_in_photo_url }}"
                                     data-lightbox-group="beranda-hari-ini"
                                     data-lightbox-caption="Foto absen masuk · {{ $todayAttendance->check_in_at->format('H:i') }} · {{ tanggal_indonesia($today, 'j F Y') }}"
@@ -198,7 +198,7 @@
                         @endif
                         @if ($todayAttendance->check_out_photo_url)
                             <button type="button"
-                                    class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+                                    class="group relative block flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-slate-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
                                     data-lightbox="{{ $todayAttendance->check_out_photo_url }}"
                                     data-lightbox-group="beranda-hari-ini"
                                     data-lightbox-caption="Foto absen pulang · {{ $todayAttendance->check_out_at->format('H:i') }} · {{ tanggal_indonesia($today, 'j F Y') }}"
@@ -212,36 +212,36 @@
                         @endif
                     </div>
                 @else
-                    <div class="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
-                        <x-icon name="camera" class="mx-auto size-7 text-slate-400" />
-                        <p class="mt-2 text-sm font-medium text-slate-700">Belum ada absensi hari ini</p>
-                        <p class="mt-1 text-xs text-slate-500">Jangan lupa absen masuk dengan foto.</p>
+                    <div class="mt-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-center">
+                        <x-icon name="camera" class="mx-auto size-7 text-slate-400 dark:text-slate-500" />
+                        <p class="mt-2 text-sm font-medium text-slate-700 dark:text-slate-300">Belum ada absensi hari ini</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Jangan lupa absen masuk dengan foto.</p>
                         <a href="{{ route('pegawai.absensi') }}" class="btn-primary mt-3 w-full py-2 text-xs">Absen Masuk</a>
                     </div>
                 @endif
             </div>
 
             <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">Pengajuan lembur</h3>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengajuan lembur</h3>
                 @if ($todayOvertimeRequest)
-                    <div class="mt-3 rounded-xl bg-slate-50 p-3">
+                    <div class="mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs text-slate-500">{{ tanggal_indonesia($todayOvertimeRequest->requested_date, 'l, j F Y') }}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ tanggal_indonesia($todayOvertimeRequest->requested_date, 'l, j F Y') }}</p>
                             <span class="badge {{ $todayOvertimeRequest->statusClasses() }}">{{ $todayOvertimeRequest->statusLabel() }}</span>
                         </div>
-                        <p class="mt-2 line-clamp-2 text-sm text-slate-700">{{ $todayOvertimeRequest->reason }}</p>
+                        <p class="mt-2 line-clamp-2 text-sm text-slate-700 dark:text-slate-300">{{ $todayOvertimeRequest->reason }}</p>
                         @if ($todayOvertimeRequest->approved_hours)
-                            <p class="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-700">Batas lembur disetujui: {{ $todayOvertimeRequest->approvedHoursLabel() }}.</p>
+                            <p class="mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">Batas lembur disetujui: {{ $todayOvertimeRequest->approvedHoursLabel() }}.</p>
                         @endif
                         @if ($todayOvertimeRequest->admin_note)
-                            <p class="mt-2 rounded-lg bg-white p-2 text-xs text-slate-500">Catatan admin: {{ $todayOvertimeRequest->admin_note }}</p>
+                            <p class="mt-2 rounded-lg bg-white dark:bg-slate-900 p-2 text-xs text-slate-500 dark:text-slate-400">Catatan admin: {{ $todayOvertimeRequest->admin_note }}</p>
                         @endif
                     </div>
                 @endif
 
                 <div class="mt-3 flex items-center justify-between gap-2 text-sm">
-                    <span class="text-slate-500">{{ $pendingRequests }} pengajuan menunggu</span>
-                    <a href="{{ route('pegawai.lembur') }}" class="inline-flex items-center gap-1 font-semibold text-brand-700 hover:text-brand-800">
+                    <span class="text-slate-500 dark:text-slate-400">{{ $pendingRequests }} pengajuan menunggu</span>
+                    <a href="{{ route('pegawai.lembur') }}" class="inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300 hover:text-brand-800">
                         Kelola <x-icon name="chevron-right" class="size-4" />
                     </a>
                 </div>

@@ -5,12 +5,12 @@
 @section('content')
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <a href="{{ route('admin.gaji.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-700">
+            <a href="{{ route('admin.gaji.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
                 <x-icon name="arrow-left" class="size-4" />
                 Kembali ke pengaturan gaji
             </a>
-            <h1 class="mt-2 text-xl font-bold tracking-tight text-slate-900">Gaji pokok &amp; upah lembur</h1>
-            <p class="mt-1 text-sm text-slate-500">{{ $employee->name }} · {{ $employee->position ?: 'Pegawai' }}{{ $employee->employee_code ? ' · '.$employee->employee_code : '' }}</p>
+            <h1 class="mt-2 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Gaji pokok &amp; upah lembur</h1>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $employee->name }} · {{ $employee->position ?: 'Pegawai' }}{{ $employee->employee_code ? ' · '.$employee->employee_code : '' }}</p>
         </div>
     </div>
 
@@ -20,29 +20,29 @@
             @method('PUT')
 
             <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">1. Skema gaji pokok</h3>
-                <p class="text-xs text-slate-500">Pilih dasar perhitungan gaji pokok pegawai ini.</p>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">1. Skema gaji pokok</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Pilih dasar perhitungan gaji pokok pegawai ini.</p>
 
                 <div class="mt-4 grid gap-3 sm:grid-cols-3">
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
-                        <input type="radio" name="pay_mode" value="monthly" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'monthly')>
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
+                        <input type="radio" name="pay_mode" value="monthly" class="mt-0.5 size-4 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'monthly')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900">Bulanan</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">Gaji pokok tetap per bulan, jumlah hari diabaikan.</span>
+                            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Bulanan</span>
+                            <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Gaji pokok tetap per bulan, jumlah hari diabaikan.</span>
                         </span>
                     </label>
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
-                        <input type="radio" name="pay_mode" value="weekly" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'weekly')>
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
+                        <input type="radio" name="pay_mode" value="weekly" class="mt-0.5 size-4 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'weekly')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900">Mingguan</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">Gaji per minggu, dihitung (hari masuk ÷ 4).</span>
+                            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Mingguan</span>
+                            <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Gaji per minggu, dihitung (hari masuk ÷ 4).</span>
                         </span>
                     </label>
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
-                        <input type="radio" name="pay_mode" value="daily" class="mt-0.5 size-4 text-brand-600 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'daily')>
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
+                        <input type="radio" name="pay_mode" value="daily" class="mt-0.5 size-4 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'daily')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900">Harian</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">Gaji per hari × jumlah hari masuk.</span>
+                            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Harian</span>
+                            <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Gaji per hari × jumlah hari masuk.</span>
                         </span>
                     </label>
                 </div>
@@ -64,8 +64,8 @@
             </div>
 
             <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">2. Upah lembur</h3>
-                <p class="text-xs text-slate-500">Dibayar per jam, hanya untuk lembur yang disetujui admin dan maksimal sesuai batas jam yang disetujui.</p>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">2. Upah lembur</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Dibayar per jam, hanya untuk lembur yang disetujui admin dan maksimal sesuai batas jam yang disetujui.</p>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <div>
@@ -84,22 +84,22 @@
             </div>
 
             <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">Simulasi perhitungan</h3>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Simulasi perhitungan</h3>
                 <div class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-                    <div class="rounded-xl bg-slate-50 p-3">
-                        <p class="text-xs text-slate-500">Setara gaji per bulan</p>
-                        <p class="mt-1 font-bold text-slate-900" data-preview="monthly">Rp 0</p>
+                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Setara gaji per bulan</p>
+                        <p class="mt-1 font-bold text-slate-900 dark:text-slate-100" data-preview="monthly">Rp 0</p>
                     </div>
-                    <div class="rounded-xl bg-slate-50 p-3">
-                        <p class="text-xs text-slate-500">Setara gaji per minggu</p>
-                        <p class="mt-1 font-bold text-slate-900" data-preview="weekly">Rp 0</p>
+                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Setara gaji per minggu</p>
+                        <p class="mt-1 font-bold text-slate-900 dark:text-slate-100" data-preview="weekly">Rp 0</p>
                     </div>
-                    <div class="rounded-xl bg-amber-50 p-3">
-                        <p class="text-xs text-amber-700">Contoh 4 hari masuk + 1 jam lembur</p>
-                        <p class="mt-1 font-bold text-amber-800" data-preview="four-days">Rp 0</p>
+                    <div class="rounded-xl bg-amber-50 dark:bg-amber-500/10 p-3">
+                        <p class="text-xs text-amber-700 dark:text-amber-300">Contoh 4 hari masuk + 1 jam lembur</p>
+                        <p class="mt-1 font-bold text-amber-800 dark:text-amber-200" data-preview="four-days">Rp 0</p>
                     </div>
                 </div>
-                <p class="mt-3 text-xs text-slate-500">
+                <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
                     Bulanan: gaji bulanan tetap. Mingguan: (hari masuk ÷ 4) × gaji mingguan. Harian: hari masuk × gaji harian. Upah lembur = jam lembur × upah per jam, hanya untuk pengajuan yang disetujui admin.
                 </p>
             </div>
@@ -116,18 +116,18 @@
 
         <div class="space-y-6">
             <div class="card card-body">
-                <h3 class="text-sm font-semibold text-slate-900">Ringkasan aturan</h3>
-                <ul class="mt-3 space-y-3 text-sm text-slate-600">
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Hari dihitung masuk jika absen masuk dan absen pulang sama-sama ada.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Skema bulanan mengabaikan jumlah hari; skema mingguan memakai (hari masuk ÷ 4); skema harian memakai hari masuk.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Lembur wajib diajukan dan disetujui admin. Hitungannya dibatasi jam yang disetujui.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Lembur baru dihitung setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja pada hari biasa.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600" /> Hari Minggu tidak dihitung sebagai hari gaji pokok; jam kerjanya dibayar sebagai lembur bila disetujui.</li>
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Ringkasan aturan</h3>
+                <ul class="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-400">
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Hari dihitung masuk jika absen masuk dan absen pulang sama-sama ada.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Skema bulanan mengabaikan jumlah hari; skema mingguan memakai (hari masuk ÷ 4); skema harian memakai hari masuk.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Lembur wajib diajukan dan disetujui admin. Hitungannya dibatasi jam yang disetujui.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Lembur baru dihitung setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja pada hari biasa.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Hari Minggu tidak dihitung sebagai hari gaji pokok; jam kerjanya dibayar sebagai lembur bila disetujui.</li>
                 </ul>
             </div>
 
-            <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
-                <p class="font-semibold text-slate-700">Contoh</p>
+            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 p-4 text-xs text-slate-500 dark:text-slate-400">
+                <p class="font-semibold text-slate-700 dark:text-slate-300">Contoh</p>
                 <p class="mt-1">Gaji harian Rp 200.000, masuk 5 hari, lembur disetujui 2 jam dengan upah Rp 30.000/jam: (5 × Rp 200.000) + (2 × Rp 30.000) = <strong>Rp 1.060.000</strong>.</p>
             </div>
         </div>

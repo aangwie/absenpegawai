@@ -5,8 +5,8 @@
 @section('content')
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <h1 class="text-xl font-bold tracking-tight text-slate-900">Data pegawai</h1>
-            <p class="mt-1 text-sm text-slate-500">Kelola akun pegawai, status aktif, dan pengaturan gajinya.</p>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Data pegawai</h1>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Kelola akun pegawai, status aktif, dan pengaturan gajinya.</p>
         </div>
         <a href="{{ route('admin.pegawai.create') }}" class="btn-primary">
             <x-icon name="plus" class="size-4" />
@@ -40,13 +40,13 @@
         @if ($employees->isEmpty())
             <div class="p-10 text-center">
                 <x-icon name="users" class="mx-auto size-9 text-slate-300" />
-                <p class="mt-2 text-sm font-medium text-slate-600">Belum ada pegawai</p>
-                <p class="text-xs text-slate-400">Tambahkan pegawai pertama untuk memulai.</p>
+                <p class="mt-2 text-sm font-medium text-slate-600 dark:text-slate-400">Belum ada pegawai</p>
+                <p class="text-xs text-slate-400 dark:text-slate-500">Tambahkan pegawai pertama untuk memulai.</p>
                 <a href="{{ route('admin.pegawai.create') }}" class="btn-primary mt-4">Tambah Pegawai</a>
             </div>
         @else
-            <table class="min-w-full divide-y divide-slate-100">
-                <thead class="bg-slate-50/70">
+            <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
+                <thead class="bg-slate-50/70 dark:bg-slate-800/40">
                     <tr>
                         <th class="table-th">Pegawai</th>
                         <th class="table-th">Kode</th>
@@ -57,17 +57,17 @@
                         <th class="table-th text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 bg-white">
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     @foreach ($employees as $employee)
-                        <tr class="hover:bg-slate-50/70">
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/60">
                             <td class="table-td">
                                 <div class="flex items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">
                                         {{ mb_strtoupper(mb_substr($employee->name, 0, 1)) }}
                                     </span>
                                     <div>
-                                        <p class="font-semibold text-slate-900">{{ $employee->name }}</p>
-                                        <p class="text-xs text-slate-500">{{ $employee->email }}</p>
+                                        <p class="font-semibold text-slate-900 dark:text-slate-100">{{ $employee->name }}</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $employee->email }}</p>
                                     </div>
                                 </div>
                             </td>
@@ -75,24 +75,24 @@
                             <td class="table-td">{{ $employee->position ?: '—' }}</td>
                             <td class="table-td">
                                 @if ($employee->salarySetting?->hasRate())
-                                    <p class="font-semibold text-slate-900">{{ $employee->salarySetting->baseRateLabel() }}</p>
-                                    <p class="text-xs text-slate-500">{{ $employee->salarySetting->modeLabel() }}</p>
+                                    <p class="font-semibold text-slate-900 dark:text-slate-100">{{ $employee->salarySetting->baseRateLabel() }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $employee->salarySetting->modeLabel() }}</p>
                                 @else
-                                    <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">Belum diatur</span>
+                                    <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">Belum diatur</span>
                                 @endif
                             </td>
                             <td class="table-td">
                                 @if ($employee->salarySetting)
-                                    <span class="font-semibold text-slate-900">{{ rupiah($employee->salarySetting->overtime_rate) }}</span><span class="text-xs text-slate-500">/jam</span>
+                                    <span class="font-semibold text-slate-900 dark:text-slate-100">{{ rupiah($employee->salarySetting->overtime_rate) }}</span><span class="text-xs text-slate-500 dark:text-slate-400">/jam</span>
                                 @else
-                                    <span class="text-slate-400">—</span>
+                                    <span class="text-slate-400 dark:text-slate-500">—</span>
                                 @endif
                             </td>
                             <td class="table-td">
                                 @if ($employee->is_active)
-                                    <span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Aktif</span>
+                                    <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Aktif</span>
                                 @else
-                                    <span class="badge bg-slate-100 text-slate-600 ring-slate-200">Nonaktif</span>
+                                    <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">Nonaktif</span>
                                 @endif
                             </td>
                             <td class="table-td">

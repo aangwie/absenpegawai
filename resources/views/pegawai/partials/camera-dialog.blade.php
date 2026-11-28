@@ -3,12 +3,12 @@
     $cameraHint = $cameraHint ?? 'Posisikan wajah di tengah kamera.';
 @endphp
 
-<dialog id="camera-dialog" class="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-md rounded-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-900/60 sm:w-[calc(100%-2rem)]">
+<dialog id="camera-dialog" class="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-md rounded-3xl border-0 bg-white dark:bg-slate-900 p-0 shadow-2xl backdrop:bg-slate-900/60 sm:w-[calc(100%-2rem)]">
     <div class="max-h-[92dvh] overflow-y-auto p-4 sm:p-5">
         <div class="flex items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-slate-900">{{ $cameraTitle }}</h2>
-                <p class="text-xs text-slate-500">{{ $cameraHint }}</p>
+                <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">{{ $cameraTitle }}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ $cameraHint }}</p>
             </div>
             <button type="button" class="btn-ghost p-2" data-camera-close aria-label="Tutup kamera">
                 <x-icon name="x-mark" class="size-5" />

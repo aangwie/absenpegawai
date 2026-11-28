@@ -11,9 +11,24 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Absen">
+    <script>
+        // Terapkan tema sebelum render agar tidak ada kedipan putih.
+        (function () {
+            try {
+                var theme = localStorage.getItem('absen.theme') || 'system';
+                var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+            } catch (error) {
+                // localStorage bisa diblokir pada mode privat.
+            }
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-slate-100">
+<body class="min-h-full bg-slate-100 dark:bg-slate-800 dark:bg-slate-950">
     <div class="flex min-h-dvh flex-col lg:flex-row">
         <div class="relative hidden flex-1 overflow-hidden bg-brand-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
             <div class="absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/40 blur-3xl"></div>
@@ -56,19 +71,33 @@
 
         <div class="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
             <div class="w-full max-w-md">
+                <div class="mb-4 flex justify-end">
+                    <button
+                        type="button"
+                        data-theme-toggle
+                        class="btn-secondary !p-2"
+                        aria-pressed="false"
+                        aria-label="Aktifkan mode gelap"
+                        title="Mode gelap"
+                    >
+                        <x-icon name="sun" class="size-4" data-theme-icon="sun" />
+                        <x-icon name="moon" class="hidden size-4" data-theme-icon="moon" />
+                    </button>
+                </div>
+
                 <div class="mb-8 flex items-center gap-3 lg:hidden">
                     <span class="flex size-11 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/25">
                         <x-icon name="clock" class="size-6" />
                     </span>
                     <div>
-                        <p class="text-lg font-bold tracking-tight text-slate-900">Absen Pegawai</p>
-                        <p class="text-xs text-slate-500">Kehadiran &amp; penggajian</p>
+                        <p class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">Absen Pegawai</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Kehadiran &amp; penggajian</p>
                     </div>
                 </div>
 
                 @yield('content')
 
-                <p class="mt-6 text-center text-xs text-slate-400">© {{ date('Y') }} {{ config('app.name') }}</p>
+                <p class="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">© {{ date('Y') }} {{ config('app.name') }}</p>
             </div>
         </div>
     </div>

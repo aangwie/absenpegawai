@@ -28,7 +28,7 @@ class OvertimeRequestController extends Controller
         $perPage = $this->resolvePerPage($request);
 
         $requests = OvertimeRequest::query()
-            ->with(['user', 'reviewer'])
+            ->with(['user', 'reviewer', 'progressPhotos'])
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
@@ -197,12 +197,16 @@ class OvertimeRequestController extends Controller
     {
         $employeeName = $overtimeRequest->user?->name ?? 'Pegawai';
         $date = $overtimeRequest->requested_date->copy();
-        $photo = $overtimeRequest->overtime_photo;
+        $photos = $overtimeRequest->progressPhotoPaths();
+
+        if ($overtimeRequest->overtime_photo) {
+            $photos[] = $overtimeRequest->overtime_photo;
+        }
 
         $overtimeRequest->delete();
 
-        if ($photo) {
-            Storage::disk('public')->delete($photo);
+        if ($photos !== []) {
+            Storage::disk('public')->delete($photos);
         }
 
         return back()->with('success', sprintf(

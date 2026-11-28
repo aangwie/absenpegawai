@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -74,6 +75,26 @@ class OvertimeRequest extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Foto bukti proses lembur (bisa lebih dari satu).
+     *
+     * @return HasMany<OvertimeProgressPhoto, $this>
+     */
+    public function progressPhotos(): HasMany
+    {
+        return $this->hasMany(OvertimeProgressPhoto::class)->orderBy('taken_at');
+    }
+
+    /**
+     * Jalur penyimpanan seluruh foto bukti proses lembur.
+     *
+     * @return list<string>
+     */
+    public function progressPhotoPaths(): array
+    {
+        return $this->progressPhotos()->pluck('photo')->filter()->values()->all();
     }
 
     /**

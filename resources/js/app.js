@@ -1,4 +1,5 @@
 import './bootstrap';
+import './theme';
 import './searchable-select';
 import './sidebar';
 import './password-toggle';

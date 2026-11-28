@@ -33,7 +33,7 @@
                 <span data-lightbox-caption class="min-w-0 flex-1 truncate">Foto absensi</span>
 
                 <div class="flex shrink-0 items-center gap-1.5">
-                    <span data-lightbox-counter class="mr-1 hidden font-mono text-[11px] text-slate-400 sm:inline"></span>
+                    <span data-lightbox-counter class="mr-1 hidden font-mono text-[11px] text-slate-400 dark:text-slate-500 sm:inline"></span>
                     <button
                         type="button"
                         data-lightbox-prev

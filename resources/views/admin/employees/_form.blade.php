@@ -10,8 +10,8 @@
     @endif
 
     <div class="card card-body">
-        <h3 class="text-sm font-semibold text-slate-900">Informasi pegawai</h3>
-        <p class="text-xs text-slate-500">Data ini dipakai pegawai untuk masuk ke aplikasi.</p>
+        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Informasi pegawai</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Data ini dipakai pegawai untuk masuk ke aplikasi.</p>
 
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
@@ -42,8 +42,8 @@
     </div>
 
     <div class="card card-body">
-        <h3 class="text-sm font-semibold text-slate-900">Akun &amp; status</h3>
-        <p class="text-xs text-slate-500">{{ $isEdit ? 'Kosongkan password jika tidak ingin mengubahnya.' : 'Password minimal 8 karakter.' }}</p>
+        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Akun &amp; status</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $isEdit ? 'Kosongkan password jika tidak ingin mengubahnya.' : 'Password minimal 8 karakter.' }}</p>
 
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
@@ -56,8 +56,8 @@
             </div>
         </div>
 
-        <label class="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            <input type="checkbox" name="is_active" value="1" class="size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" @checked(old('is_active', $employee->is_active ?? true))>
+        <label class="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-300">
+            <input type="checkbox" name="is_active" value="1" class="size-4 rounded border-slate-300 dark:border-slate-700 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('is_active', $employee->is_active ?? true))>
             Akun aktif (pegawai dapat login dan absen)
         </label>
     </div>

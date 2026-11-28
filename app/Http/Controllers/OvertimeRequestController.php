@@ -15,6 +15,8 @@ class OvertimeRequestController extends Controller
     public function index(Request $request): View
     {
         $requests = $request->user()->overtimeRequests()
+            ->withCount('progressPhotos')
+            ->with('progressPhotos')
             ->orderByDesc('requested_date')
             ->get();
 
@@ -96,6 +98,42 @@ class OvertimeRequestController extends Controller
         $overtimeRequest->delete();
 
         return redirect()->route('pegawai.lembur')->with('success', 'Pengajuan lembur dibatalkan.');
+    }
+
+    /**
+     * Simpan foto bukti proses lembur. Hanya bisa dipakai saat sesi lembur
+     * benar-benar sedang berjalan.
+     */
+    public function storeProgressPhoto(Request $request, OvertimeRequest $overtimeRequest): RedirectResponse
+    {
+        abort_unless($overtimeRequest->user_id === $request->user()->id, 403);
+
+        if ($overtimeRequest->sessionState() !== OvertimeRequest::SESSION_RUNNING) {
+            return back()->with('error', 'Foto bukti proses hanya bisa diambil saat waktu lembur sedang berjalan.');
+        }
+
+        $request->validate([
+            'progress_photo' => ['required', 'file', new AttendancePhoto('Foto bukti proses lembur')],
+        ], [
+            'progress_photo.required' => 'Foto bukti proses lembur wajib diambil dari kamera.',
+            'progress_photo.file' => 'Foto bukti proses lembur gagal diunggah. Silakan ambil foto ulang.',
+        ]);
+
+        $takenAt = now();
+        $path = PhotoStorage::store(
+            $request->file('progress_photo'),
+            'overtime/progress/'.$takenAt->format('Y/m')
+        );
+
+        $overtimeRequest->progressPhotos()->create([
+            'photo' => $path,
+            'taken_at' => $takenAt,
+        ]);
+
+        return back()->with('success', sprintf(
+            'Foto bukti proses lembur tersimpan pukul %s.',
+            $takenAt->format('H:i')
+        ));
     }
 
     /**

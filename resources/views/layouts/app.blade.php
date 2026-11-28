@@ -40,12 +40,23 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Absen">
     <script>
-        // Terapkan status sidebar sebelum render agar tidak berkedip.
+        // Terapkan status sidebar & tema sebelum render agar tidak berkedip.
         (function () {
             try {
                 if (localStorage.getItem('absen.sidebar') === 'collapsed') {
                     document.documentElement.dataset.sidebar = 'collapsed';
                 }
+            } catch (error) {
+                // localStorage bisa diblokir pada mode privat.
+            }
+
+            try {
+                var theme = localStorage.getItem('absen.theme') || 'system';
+                var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
             } catch (error) {
                 // localStorage bisa diblokir pada mode privat.
             }
@@ -65,7 +76,7 @@
 
         <div class="sidebar-main flex min-h-dvh min-w-0 flex-col">
 
-            <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+            <header class="sticky top-0 z-30 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/90 dark:bg-slate-900/85 backdrop-blur">
                 <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
                         <button
@@ -84,32 +95,44 @@
                         </span>
 
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-semibold text-slate-900 sm:text-base">@yield('title', 'Dashboard')</p>
-                            <p class="hidden text-xs text-slate-500 sm:block">{{ tanggal_indonesia(now(), 'l, j F Y') }}</p>
+                            <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-100 sm:text-base">@yield('title', 'Dashboard')</p>
+                            <p class="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">{{ tanggal_indonesia(now(), 'l, j F Y') }}</p>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            data-theme-toggle
+                            class="btn-secondary !p-2"
+                            aria-pressed="false"
+                            aria-label="Aktifkan mode gelap"
+                            title="Mode gelap"
+                        >
+                            <x-icon name="sun" class="size-4" data-theme-icon="sun" />
+                            <x-icon name="moon" class="hidden size-4" data-theme-icon="moon" />
+                        </button>
+
                         <button type="button" data-pwa-install class="btn-secondary hidden !px-3 !py-2 text-xs" title="Install aplikasi">
                             <x-icon name="download" class="size-4" />
                             <span class="hidden sm:inline">Install</span>
                         </button>
 
                         <details class="relative">
-                            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2 shadow-sm transition hover:bg-slate-50">
-                                <span class="flex size-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">{{ $initials }}</span>
+                            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-1 pl-1 pr-2 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-800">
+                                <span class="flex size-8 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">{{ $initials }}</span>
                                 <span class="hidden text-left sm:block">
-                                    <span class="block max-w-32 truncate text-xs font-semibold text-slate-900">{{ $user->name }}</span>
-                                    <span class="block text-[11px] text-slate-500">{{ $isAdmin ? 'Administrator' : ($user->position ?: 'Pegawai') }}</span>
+                                    <span class="block max-w-32 truncate text-xs font-semibold text-slate-900 dark:text-slate-100">{{ $user->name }}</span>
+                                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">{{ $isAdmin ? 'Administrator' : ($user->position ?: 'Pegawai') }}</span>
                                 </span>
-                                <x-icon name="chevron-right" class="size-4 rotate-90 text-slate-400" />
+                                <x-icon name="chevron-right" class="size-4 rotate-90 text-slate-400 dark:text-slate-500" />
                             </summary>
-                            <div class="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                            <div class="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xl">
                                 <div class="px-3 py-2">
-                                    <p class="truncate text-sm font-semibold text-slate-900">{{ $user->name }}</p>
-                                    <p class="truncate text-xs text-slate-500">{{ $user->email }}</p>
+                                    <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $user->name }}</p>
+                                    <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ $user->email }}</p>
                                     @if ($user->employee_code)
-                                        <p class="mt-1 text-xs text-slate-400">Kode: {{ $user->employee_code }}</p>
+                                        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Kode: {{ $user->employee_code }}</p>
                                     @endif
                                 </div>
                                 <button type="button" data-pwa-install class="nav-link hidden w-full">
@@ -118,7 +141,7 @@
                                 </button>
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
-                                    <button type="submit" class="nav-link w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+                                    <button type="submit" class="nav-link w-full text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:text-rose-700">
                                         <x-icon name="logout" class="size-5" />
                                         Keluar
                                     </button>
@@ -140,12 +163,12 @@
     </div>
 
     @if (! $isAdmin)
-        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-safe backdrop-blur lg:hidden">
+        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 pb-safe backdrop-blur lg:hidden">
             <div class="grid grid-cols-3">
                 @foreach ($employeeNav as $item)
                     @php $active = request()->routeIs($item['active']); @endphp
-                    <a href="{{ route($item['route']) }}" class="flex flex-col items-center gap-1 px-2 pb-2 pt-2.5 text-[11px] font-semibold {{ $active ? 'text-brand-700' : 'text-slate-500' }}">
-                        <span class="flex h-7 w-12 items-center justify-center rounded-full {{ $active ? 'bg-brand-100' : '' }}">
+                    <a href="{{ route($item['route']) }}" class="flex flex-col items-center gap-1 px-2 pb-2 pt-2.5 text-[11px] font-semibold {{ $active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-500 dark:text-slate-400' }}">
+                        <span class="flex h-7 w-12 items-center justify-center rounded-full {{ $active ? 'bg-brand-100 dark:bg-brand-500/20' : '' }}">
                             <x-icon :name="$item['icon']" class="size-5" />
                         </span>
                         {{ $item['label'] }}
