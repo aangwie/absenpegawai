@@ -15,10 +15,10 @@ induk (`../`).
 | Login | Masuk dengan email & password pegawai (alamat server tersembunyi) |
 | Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan, riwayat 6 hari terakhir |
 | Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat** |
-| Riwayat | Daftar absensi per bulan + rekap upah bulanan + lokasi absen (bisa diketuk untuk buka peta) |
+| Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
 | Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
-| Profil | Data kepegawaian, pengaturan gaji, versi aplikasi, keluar |
+| Profil | Data kepegawaian, versi aplikasi, keluar (**tanpa** informasi gaji/upah) |
 
 ## Menjalankan
 
@@ -108,6 +108,20 @@ resmi penggantinya:
 - `android:networkSecurityConfig="@xml/network_security_config"` — produksi
   wajib HTTPS; cleartext hanya diizinkan untuk `10.0.2.2`, `localhost`, dan
   `127.0.0.1` agar emulator tetap bisa diuji.
+
+## Tanpa informasi gaji
+
+Aplikasi Android **tidak menampilkan** gaji pokok, tarif lembur, skema
+penggajian, maupun estimasi upah:
+
+- Layar **Profil** hanya berisi data kepegawaian (kode, jabatan, telepon,
+  tanggal bergabung) dan versi aplikasi.
+- Layar **Beranda** menampilkan rekap kehadiran (hari masuk, jam kerja,
+  lembur) tanpa nominal.
+- Layar **Riwayat** menampilkan rekap kehadiran bulanan tanpa total upah.
+- API juga tidak mengirim data tersebut: `GET /api/me` tidak menyertakan
+  `salary_setting`, `/api/dashboard` & `/api/recap` tidak menyertakan
+  `base_pay`/`overtime_pay`/`total_pay`. Penggajian hanya ada di panel admin web.
 
 ## Geotag foto absensi
 

@@ -161,18 +161,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         label: 'Lembur',
                         value: recap.totals.overtimeLabel,
                       ),
-                      _RecapPoint(
-                        label: 'Total upah',
-                        value: recap.totals.totalPayLabel,
-                      ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${recap.settingModeLabel} — ${recap.settingCalculationLabel}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
                   ),
                 ],
               ),

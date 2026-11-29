@@ -108,10 +108,8 @@ class DashboardController extends Controller
                 'worked_label' => duration_label($recap['totals']['worked_minutes']),
                 'overtime_minutes' => $recap['totals']['overtime_minutes'],
                 'overtime_label' => duration_label($recap['totals']['overtime_minutes']),
-                'base_pay' => $recap['totals']['base_pay'],
-                'overtime_pay' => $recap['totals']['overtime_pay'],
-                'total_pay' => $recap['totals']['total_pay'],
-                'total_pay_label' => rupiah($recap['totals']['total_pay']),
+                // Nominal upah sengaja tidak dikirim: pegawai tidak boleh
+                // melihat estimasi upah dari aplikasi Android.
             ],
         ]);
     }

@@ -76,7 +76,7 @@ class DaySummary {
   bool get hasAttendance => checkInTime != null;
 }
 
-/// Rekap gaji bulan berjalan.
+/// Rekap kehadiran bulan berjalan (tanpa nominal upah).
 class MonthRecapSummary {
   const MonthRecapSummary({
     required this.month,
@@ -86,10 +86,6 @@ class MonthRecapSummary {
     this.workedLabel = '0 mnt',
     this.overtimeMinutes = 0,
     this.overtimeLabel = '0 mnt',
-    this.basePay = 0,
-    this.overtimePay = 0,
-    this.totalPay = 0,
-    this.totalPayLabel = 'Rp 0',
   });
 
   factory MonthRecapSummary.fromJson(Map<String, dynamic>? json) {
@@ -103,10 +99,6 @@ class MonthRecapSummary {
       workedLabel: '${json['worked_label'] ?? '0 mnt'}',
       overtimeMinutes: (json['overtime_minutes'] as num?)?.toInt() ?? 0,
       overtimeLabel: '${json['overtime_label'] ?? '0 mnt'}',
-      basePay: (json['base_pay'] as num?)?.toDouble() ?? 0,
-      overtimePay: (json['overtime_pay'] as num?)?.toDouble() ?? 0,
-      totalPay: (json['total_pay'] as num?)?.toDouble() ?? 0,
-      totalPayLabel: '${json['total_pay_label'] ?? 'Rp 0'}',
     );
   }
 
@@ -117,10 +109,6 @@ class MonthRecapSummary {
   final String workedLabel;
   final int overtimeMinutes;
   final String overtimeLabel;
-  final double basePay;
-  final double overtimePay;
-  final double totalPay;
-  final String totalPayLabel;
 }
 
 /// Data beranda aplikasi Android.

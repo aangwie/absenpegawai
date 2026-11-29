@@ -135,7 +135,7 @@ class ApiTest extends TestCase
                 'today',
                 'today_label',
                 'schedule' => ['check_in_window', 'check_out_window'],
-                'month_recap' => ['days', 'worked_label', 'total_pay_label'],
+                'month_recap' => ['days', 'worked_label', 'overtime_label'],
                 'last_six_days',
             ]);
     }
@@ -543,5 +543,35 @@ class ApiTest extends TestCase
     {
         $this->getJson('/api/leaves')->assertUnauthorized();
         $this->postJson('/api/leaves', [])->assertUnauthorized();
+    }
+
+    /**
+     * Aplikasi Android tidak boleh menampilkan gaji/upah, sehingga API juga
+     * tidak boleh mengirimkan nominal apa pun.
+     */
+    public function test_api_does_not_expose_salary_or_pay_data(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+        $employee = $this->employee();
+        $headers = ['Authorization' => 'Bearer '.$this->tokenFor($employee)];
+
+        $this->getJson('/api/me', $headers)
+            ->assertOk()
+            ->assertJsonMissingPath('user.salary_setting');
+
+        $this->getJson('/api/dashboard', $headers)
+            ->assertOk()
+            ->assertJsonMissingPath('month_recap.total_pay')
+            ->assertJsonMissingPath('month_recap.total_pay_label')
+            ->assertJsonMissingPath('month_recap.base_pay')
+            ->assertJsonMissingPath('month_recap.overtime_pay');
+
+        $this->getJson('/api/recap?month=2026-11', $headers)
+            ->assertOk()
+            ->assertJsonMissingPath('setting')
+            ->assertJsonMissingPath('totals.base_pay')
+            ->assertJsonMissingPath('totals.overtime_pay')
+            ->assertJsonMissingPath('totals.total_pay')
+            ->assertJsonMissingPath('totals.total_pay_label');
     }
 }

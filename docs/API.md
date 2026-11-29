@@ -40,7 +40,7 @@ Accept: application/json
 | Method | Endpoint | Keterangan |
 |--------|----------|------------|
 | `POST` | `/api/login` | Masuk & terbitkan token |
-| `GET` | `/api/me` | Profil + pengaturan gaji |
+| `GET` | `/api/me` | Profil pegawai (tanpa data gaji) |
 | `POST` | `/api/logout` | Hapus token perangkat |
 | `GET` | `/api/dashboard` | Ringkasan beranda (status hari ini, 6 hari terakhir, rekap bulan) |
 | `GET` | `/api/attendance?month=YYYY-MM` | Daftar absensi bulanan + ringkasan |

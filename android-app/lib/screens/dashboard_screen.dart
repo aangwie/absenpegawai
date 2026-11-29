@@ -681,12 +681,6 @@ class _MonthSummarySection extends StatelessWidget {
           icon: Icons.more_time_outlined,
           accent: const Color(0xFFD97706),
         ),
-        StatCard(
-          label: 'Estimasi upah',
-          value: recap.totalPayLabel,
-          icon: Icons.payments_outlined,
-          accent: AppTheme.emeraldDark,
-        ),
       ],
     );
   }

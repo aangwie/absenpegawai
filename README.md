@@ -288,6 +288,14 @@ foto tidak bisa dikirim tanpa lokasi. Server menyimpan geotag pada tabel
 Lokasi dapat dilihat admin pada halaman **Admin → Absensi** (tautan peta) dan
 pada tab **Riwayat** di aplikasi Android.
 
+### Tanpa informasi gaji di Android
+
+Aplikasi Android **tidak menampilkan** gaji pokok, tarif lembur, skema
+penggajian, maupun estimasi upah. Bagian *Pengaturan Gaji* pada layar Profil
+dan kartu *Estimasi upah* pada Beranda/Riwayat telah dihapus, dan API juga
+tidak mengirim nominal apa pun (`salary_setting`, `base_pay`, `overtime_pay`,
+`total_pay`). Penggajian hanya tersedia di panel admin web.
+
 Semua aturan bisnis web (jendela jam absen, aturan hari Minggu, minimal 8 jam
 kerja sebelum absen pulang, lembur harus disetujui admin, foto wajib dari
 kamera) ditegakkan pada sisi API dengan memakai model & service yang sama,

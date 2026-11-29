@@ -12,6 +12,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class UserResource extends JsonResource
 {
     /**
+     * Data gaji sengaja tidak disertakan: aplikasi Android untuk pegawai
+     * tidak boleh menampilkan gaji pokok, tarif lembur, maupun estimasi upah.
+     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -26,15 +29,6 @@ class UserResource extends JsonResource
             'position' => $this->position,
             'is_active' => (bool) $this->is_active,
             'joined_at' => $this->joined_at?->toDateString(),
-            'salary_setting' => $this->salarySetting ? [
-                'pay_mode' => $this->salarySetting->pay_mode,
-                'mode_label' => $this->salarySetting->modeLabel(),
-                'base_rate' => $this->salarySetting->baseRateAmount(),
-                'base_rate_label' => $this->salarySetting->baseRateLabel(),
-                'work_hours_per_day' => $this->salarySetting->work_hours_per_day,
-                'overtime_rate' => (float) $this->salarySetting->overtime_rate,
-                'overtime_threshold_hours' => (float) $this->salarySetting->overtime_threshold_hours,
-            ] : null,
         ];
     }
 }

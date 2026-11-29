@@ -65,8 +65,6 @@ class AuthController extends Controller
         $deviceName = $credentials['device_name'] ?? 'android-app';
         $token = $user->createToken($deviceName)->plainTextToken;
 
-        $user->load('salarySetting');
-
         return response()->json([
             'message' => 'Berhasil masuk.',
             'token' => $token,
@@ -80,10 +78,8 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load('salarySetting');
-
         return response()->json([
-            'user' => new UserResource($user),
+            'user' => new UserResource($request->user()),
         ]);
     }
 

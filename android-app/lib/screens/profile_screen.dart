@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../app.dart';
 import '../core/app_config.dart';
 import '../core/app_theme.dart';
-import '../core/format.dart';
 import '../models/user.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -78,7 +77,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
     final state = AppScope.of(context);
     final user = state.user;
-    final setting = user?.salarySetting;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -172,16 +170,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ('Jabatan', user?.position ?? '-'),
             ('Telepon', user?.phone ?? '-'),
             ('Bergabung', _joinedLabel(user)),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _InfoSection(
-          title: 'Pengaturan Gaji',
-          rows: [
-            ('Skema', setting?.modeLabel ?? 'Belum diatur admin'),
-            ('Gaji pokok', setting?.baseRateLabel ?? '-'),
-            ('Jam kerja/hari', setting == null ? '-' : '${setting.workHoursPerDay} jam'),
-            ('Tarif lembur/jam', setting == null ? '-' : rupiah(setting.overtimeRate)),
           ],
         ),
         const SizedBox(height: 16),
