@@ -4,7 +4,7 @@ Aplikasi Flutter untuk pegawai melakukan absensi harian (foto kamera) dan
 mengelola pengajuan lembur. Semua data diambil dari API Laravel pada proyek
 induk (`../`).
 
-**Server API produksi:** `https://absensipegawai.medianet.net/api`
+**Server API produksi:** `https://absensipegawai.medianetkom.net/api`
 
 **Unduh APK terbaru:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
@@ -31,7 +31,7 @@ flutter run
 Alamat bawaan aplikasi adalah server produksi:
 
 ```
-https://absensipegawai.medianet.net/api
+https://absensipegawai.medianetkom.net/api
 ```
 
 Untuk pengembangan lokal, ubah lewat menu **Alamat server API** di layar login

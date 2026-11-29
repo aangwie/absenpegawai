@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/app_config.dart';
 import 'core/app_state.dart';
+import 'core/app_theme.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'widgets/medianet_logo.dart';
 
 class AbsenPegawaiApp extends StatelessWidget {
   const AbsenPegawaiApp({super.key, required this.appState});
@@ -15,8 +17,6 @@ class AbsenPegawaiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF0F766E);
-
     return AppScope(
       state: appState,
       child: MaterialApp(
@@ -29,17 +29,9 @@ class AbsenPegawaiApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: seed),
-          useMaterial3: true,
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeMode.system,
         home: const AuthGate(),
       ),
     );
@@ -67,11 +59,50 @@ class AuthGate extends StatelessWidget {
     final state = AppScope.of(context);
 
     return switch (state.status) {
-      AuthStatus.loading => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+      AuthStatus.loading => const _SplashScreen(),
       AuthStatus.authenticated => const HomeShell(),
       AuthStatus.unauthenticated => const LoginScreen(),
     };
+  }
+}
+
+/// Layar tunggu saat sesi tersimpan sedang dimuat.
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppTheme.emeraldGradient),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const MedianetLogo(size: 96, gradient: LinearGradient(
+                colors: [Colors.white24, Colors.white10],
+              )),
+              const SizedBox(height: 24),
+              const SizedBox(
+                width: 26,
+                height: 26,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Menyiapkan sesi…',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

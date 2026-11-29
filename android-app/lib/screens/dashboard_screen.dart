@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../core/api_exception.dart';
+import '../core/app_theme.dart';
 import '../core/camera_service.dart';
 import '../core/format.dart';
 import '../models/attendance.dart';
@@ -222,34 +223,100 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          _GreetingCard(user: AppScope.of(context).user),
-          const SizedBox(height: 14),
+          _GreetingCard(
+            user: AppScope.of(context).user,
+            todayLabel: _today?.todayLabel,
+            isSunday: _today?.isSunday ?? false,
+          ),
+          const SizedBox(height: 16),
           _AttendanceCard(
             today: _today,
             busy: _busy,
             onCheckIn: _checkIn,
             onCheckOut: _checkOut,
           ),
-          const SizedBox(height: 14),
-          _MonthSummarySection(recap: data.monthRecap),
-          const SizedBox(height: 14),
-          _SixDaySection(data: data),
           if (data.todayOvertimeRequest != null) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             _OvertimeTodayCard(request: data.todayOvertimeRequest!),
           ],
+          const SizedBox(height: 22),
+          _SectionTitle(
+            title: 'Rekap ${data.monthRecap.monthLabel}',
+            icon: Icons.insights_rounded,
+          ),
+          const SizedBox(height: 10),
+          _MonthSummarySection(recap: data.monthRecap),
+          const SizedBox(height: 22),
+          _SectionTitle(
+            title: 'Enam hari terakhir',
+            icon: Icons.timeline_rounded,
+            trailing: data.sixDayWorkedLabel,
+          ),
+          const SizedBox(height: 10),
+          _SixDaySection(data: data),
         ],
       ),
     );
   }
 }
 
+/// Judul bagian dengan ikon.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, required this.icon, this.trailing});
+
+  final String title;
+  final IconData icon;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        Icon(icon, size: 17, color: theme.colorScheme.primary),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+        ),
+        if (trailing != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              trailing!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _GreetingCard extends StatelessWidget {
-  const _GreetingCard({required this.user});
+  const _GreetingCard({
+    required this.user,
+    required this.todayLabel,
+    required this.isSunday,
+  });
 
   final User? user;
+  final String? todayLabel;
+  final bool isSunday;
 
   @override
   Widget build(BuildContext context) {
@@ -261,25 +328,85 @@ class _GreetingCard extends StatelessWidget {
         user!.employeeCode!,
     ].join(' • ');
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Halo, ${user?.name ?? 'Pegawai'} 👋',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (subtitle.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: AppTheme.emeraldGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.emerald.withValues(alpha: 0.30),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
-      ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.20),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.today_rounded, size: 12, color: Colors.white),
+                    const SizedBox(width: 5),
+                    Text(
+                      todayLabel ?? 'Hari ini',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              if (isSunday)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.20),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Minggu',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Halo, ${user?.name ?? 'Pegawai'} 👋',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+            ),
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -306,56 +433,97 @@ class _AttendanceCard extends StatelessWidget {
 
     final Color accent;
     final String statusText;
+    final IconData statusIcon;
 
     if (hasOut) {
-      accent = Colors.green;
+      accent = const Color(0xFF059669);
       statusText = 'Absensi hari ini selesai';
+      statusIcon = Icons.verified_rounded;
     } else if (status?.hasCheckedIn == true) {
-      accent = Colors.orange;
-      statusText = 'Sudah absen masuk, belum absen pulang';
+      accent = const Color(0xFFD97706);
+      statusText = 'Sudah masuk, belum absen pulang';
+      statusIcon = Icons.timelapse_rounded;
     } else {
-      accent = Colors.blueGrey;
+      accent = theme.colorScheme.onSurfaceVariant;
       statusText = 'Belum absen masuk';
+      statusIcon = Icons.pending_outlined;
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.event_available_rounded, size: 18, color: accent),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(statusIcon, size: 19, color: accent),
+              ),
+              const SizedBox(width: 11),
               Expanded(
-                child: Text(
-                  status?.todayLabel ?? 'Hari ini',
-                  style: theme.textTheme.labelLarge?.copyWith(color: accent),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Absensi Hari Ini',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    Text(
+                      statusText,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            statusText,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            attendance != null
-                ? 'Masuk ${attendance.checkInTime ?? '--:--'} • '
-                    'Pulang ${attendance.checkOutTime ?? '--:--'}'
-                : 'Jendela absen masuk ${status?.checkInWindow ?? '- - -'}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _TimeTile(
+                  label: 'Masuk',
+                  time: attendance?.checkInTime,
+                  icon: Icons.login_rounded,
+                  window: status?.checkInWindow,
+                  accent: const Color(0xFF059669),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _TimeTile(
+                  label: 'Pulang',
+                  time: attendance?.checkOutTime,
+                  icon: Icons.logout_rounded,
+                  window: status?.checkOutWindow,
+                  accent: const Color(0xFF0369A1),
+                ),
+              ),
+            ],
           ),
           if (status != null &&
               status.hasCheckedIn &&
@@ -396,23 +564,24 @@ class _AttendanceCard extends StatelessWidget {
                   onPressed: busy || status == null || !status.canCheckIn
                       ? null
                       : () => onCheckIn(),
-                  icon: const Icon(Icons.login_rounded, size: 18),
+                  icon: const Icon(Icons.login_rounded, size: 19),
                   label: const Text('Absen Masuk'),
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    backgroundColor: AppTheme.emerald,
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton.tonalIcon(
+                child: OutlinedButton.icon(
                   onPressed: busy || status == null || !status.canCheckOut
                       ? null
                       : () => onCheckOut(),
-                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  icon: const Icon(Icons.logout_rounded, size: 19),
                   label: const Text('Absen Pulang'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                 ),
               ),
@@ -428,6 +597,73 @@ class _AttendanceCard extends StatelessWidget {
   }
 }
 
+/// Kotak waktu absen (masuk/pulang).
+class _TimeTile extends StatelessWidget {
+  const _TimeTile({
+    required this.label,
+    required this.time,
+    required this.icon,
+    required this.accent,
+    this.window,
+  });
+
+  final String label;
+  final String? time;
+  final IconData icon;
+  final Color accent;
+  final String? window;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final filled = time != null;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: filled
+            ? accent.withValues(alpha: 0.08)
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13, color: filled ? accent : theme.colorScheme.outline),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: filled ? accent : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            filled ? time! : '--:--',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: filled ? accent : theme.colorScheme.outline,
+            ),
+          ),
+          Text(
+            window != null && window!.isNotEmpty ? window! : 'jam absen',
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MonthSummarySection extends StatelessWidget {
   const _MonthSummarySection({required this.recap});
 
@@ -435,48 +671,35 @@ class _MonthSummarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.62,
       children: [
-        Text(
-          'Rekap ${recap.monthLabel}',
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+        StatCard(
+          label: 'Hari masuk',
+          value: '${recap.days} hari',
+          icon: Icons.calendar_month_outlined,
         ),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.75,
-          children: [
-            StatCard(
-              label: 'Hari masuk',
-              value: '${recap.days} hari',
-              icon: Icons.calendar_month_outlined,
-            ),
-            StatCard(
-              label: 'Jam kerja',
-              value: recap.workedLabel,
-              icon: Icons.schedule_outlined,
-            ),
-            StatCard(
-              label: 'Lembur',
-              value: recap.overtimeLabel,
-              icon: Icons.more_time_outlined,
-            ),
-            StatCard(
-              label: 'Estimasi upah',
-              value: recap.totalPayLabel,
-              icon: Icons.payments_outlined,
-              accent: Colors.teal,
-            ),
-          ],
+        StatCard(
+          label: 'Jam kerja',
+          value: recap.workedLabel,
+          icon: Icons.schedule_outlined,
+        ),
+        StatCard(
+          label: 'Lembur',
+          value: recap.overtimeLabel,
+          icon: Icons.more_time_outlined,
+          accent: const Color(0xFFD97706),
+        ),
+        StatCard(
+          label: 'Estimasi upah',
+          value: recap.totalPayLabel,
+          icon: Icons.payments_outlined,
+          accent: AppTheme.emeraldDark,
         ),
       ],
     );
@@ -492,32 +715,20 @@ class _SixDaySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Enam hari terakhir',
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < data.lastSixDays.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
-                _DayRow(day: data.lastSixDays[i]),
-              ],
-            ],
-          ),
-        ),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < data.lastSixDays.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            _DayRow(day: data.lastSixDays[i]),
+          ],
+        ],
+      ),
     );
   }
 }

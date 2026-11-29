@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Server produksi (https://absensipegawai.medianet.net) wajib HTTPS.
+    Server produksi (https://absensipegawai.medianetkom.net) wajib HTTPS.
     Cleartext (HTTP biasa) hanya diizinkan untuk alamat pengembangan lokal
     agar emulator tetap bisa diuji tanpa mengorbankan keamanan produksi.
 -->

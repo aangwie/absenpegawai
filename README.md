@@ -205,7 +205,7 @@ Buka **Admin → Pengaturan** (`/admin/pengaturan`).
 Selain web, pegawai dapat mengakses absensi melalui aplikasi Android (Flutter)
 yang berada di folder [`android-app/`](android-app/README.md).
 
-**Server API produksi:** `https://absensipegawai.medianet.net/api`
+**Server API produksi:** `https://absensipegawai.medianetkom.net/api`
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
@@ -223,19 +223,19 @@ flutter run
 
 - **Emulator**: ubah alamat API ke `http://10.0.2.2:8000/api`.
 - **Perangkat fisik (lokal)**: ubah ke `http://IP-LAN-KOMPUTER:8000/api`.
-- **Produksi**: alamat bawaan sudah `https://absensipegawai.medianet.net/api`.
+- **Produksi**: alamat bawaan sudah `https://absensipegawai.medianetkom.net/api`.
 - Hanya akun `role = pegawai` yang dapat masuk (admin tetap melalui web).
 
 ### Persiapan di server produksi
 
-1. **DNS** — buat record `A` untuk `absensipegawai.medianet.net` menuju IP
+1. **DNS** — buat record `A` untuk `absensipegawai.medianetkom.net` menuju IP
    hosting (atau `CNAME` bila memakai layanan lain).
 2. **`.env` server**:
 
    ```env
    APP_ENV=production
    APP_DEBUG=false
-   APP_URL=https://absensipegawai.medianet.net
+   APP_URL=https://absensipegawai.medianetkom.net
    TRUSTED_PROXIES=*
    ```
 
@@ -245,7 +245,7 @@ flutter run
    `/storage/...` dapat diakses. Tombol **Symlink storage** juga tersedia di
    menu Pengaturan.
 5. **Optimasi** — `php artisan migrate --force` lalu `php artisan optimize`.
-6. **Uji** — `curl https://absensipegawai.medianet.net/up` harus membalas 200,
+6. **Uji** — `curl https://absensipegawai.medianetkom.net/up` harus membalas 200,
    dan `POST /api/login` mengembalikan token.
 
 `APP_URL` wajib memakai `https://` karena nilai tersebut menjadi dasar URL foto

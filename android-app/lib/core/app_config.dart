@@ -8,7 +8,7 @@ class AppConfig {
   /// perangkat, misalnya untuk pengembangan lokal:
   /// - Emulator: http://10.0.2.2:8000/api
   /// - Perangkat fisik: http://IP-LAN-KOMPUTER:8000/api
-  static const String defaultBaseUrl = 'https://absensipegawai.medianet.net/api';
+  static const String defaultBaseUrl = 'https://absensipegawai.medianetkom.net/api';
 
   static const String appName = 'Absen Pegawai';
 }

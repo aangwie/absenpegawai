@@ -67,6 +67,6 @@ jobs:
           body: |
             APK terbaru, dibangun otomatis dari commit ${{ github.sha }}.
 
-            Server API: https://absensipegawai.medianet.net/api
+            Server API: https://absensipegawai.medianetkom.net/api
           files: dist/absen-pegawai.apk
           make_latest: true

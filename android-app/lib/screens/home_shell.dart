@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
+import '../widgets/medianet_logo.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
 import 'overtime_screen.dart';
@@ -20,6 +22,9 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final user = AppScope.of(context).user;
+
     final pages = [
       const DashboardScreen(),
       const HistoryScreen(),
@@ -29,8 +34,37 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
-        centerTitle: false,
+        toolbarHeight: 64,
+        title: Row(
+          children: [
+            MedianetBrand(
+              logoSize: 34,
+              title: _titles[_index],
+              subtitle: _index == 0 ? user?.name : 'Medianet',
+            ),
+          ],
+        ),
+        actions: [
+          if (_index == 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: CircleAvatar(
+                radius: 18,
+                backgroundColor: theme.colorScheme.primaryContainer,
+                child: Text(
+                  _initials(user?.name),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: theme.colorScheme.outlineVariant),
+        ),
       ),
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
@@ -38,8 +72,8 @@ class _HomeShellState extends State<HomeShell> {
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard_rounded),
             label: 'Beranda',
           ),
           NavigationDestination(
@@ -60,5 +94,18 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
     );
+  }
+
+  String _initials(String? name) {
+    if (name == null || name.trim().isEmpty) {
+      return 'P';
+    }
+
+    return name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
   }
 }
