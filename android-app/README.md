@@ -12,12 +12,12 @@ induk (`../`).
 
 | Layar | Fungsi |
 |-------|--------|
-| Login | Masuk dengan email & password pegawai, alamat API dapat diubah dan disimpan |
+| Login | Masuk dengan email & password pegawai (alamat server tersembunyi) |
 | Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan, riwayat 6 hari terakhir |
 | Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat** |
 | Riwayat | Daftar absensi per bulan + rekap upah bulanan + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
-| Profil | Data kepegawaian, pengaturan gaji, ubah alamat server, keluar |
+| Profil | Data kepegawaian, pengaturan gaji, versi aplikasi, keluar |
 
 ## Menjalankan
 
@@ -29,14 +29,17 @@ flutter run
 
 ### Alamat API
 
-Alamat bawaan aplikasi adalah server produksi:
+Alamat bawaan aplikasi adalah server produksi dan **tidak ditampilkan** ke
+pegawai (tidak ada di layar Login maupun Profil):
 
 ```
 https://absensipegawai.medianetkom.net/api
 ```
 
-Untuk pengembangan lokal, ubah lewat menu **Alamat server API** di layar login
-atau tab **Profil**:
+**Pengembang** dapat mengganti alamat server lewat pintasan tersembunyi:
+**tekan lama (long-press) logo Medianet** di layar Login. Nilai disimpan di
+perangkat. Alternatifnya, ubah konstanta `AppConfig.defaultBaseUrl` pada
+`lib/core/app_config.dart` lalu build ulang.
 
 - **Emulator Android**: `http://10.0.2.2:8000/api` (`10.0.2.2` = localhost komputer host)
 - **Perangkat fisik**: `http://IP-LAN-KOMPUTER:8000/api`, contoh `http://192.168.1.10:8000/api`

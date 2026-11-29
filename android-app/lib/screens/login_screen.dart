@@ -17,27 +17,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _baseUrlController = TextEditingController();
 
   bool _obscure = true;
   bool _submitting = false;
-  bool _initialized = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    if (!_initialized) {
-      _baseUrlController.text = AppScope.of(context).baseUrl;
-      _initialized = true;
-    }
-  }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _baseUrlController.dispose();
     super.dispose();
   }
 
@@ -54,7 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
       await state.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        baseUrl: _baseUrlController.text.trim(),
       );
 
       if (!mounted) {
@@ -89,6 +75,67 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Dialog tersembunyi untuk mengubah alamat server API.
+  ///
+  /// Hanya terbuka lewat long-press pada logo, sehingga pegawai biasa tidak
+  /// melihat/mengubah alamat server. Berguna saat menguji ke server lokal.
+  Future<void> _openServerDialog() async {
+    final state = AppScope.of(context);
+    final controller = TextEditingController(text: state.baseUrl);
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Alamat Server API'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Base URL',
+                prefixIcon: Icon(Icons.dns_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Bawaan: https://absensipegawai.medianetkom.net/api\n'
+              'Emulator lokal: http://10.0.2.2:8000/api',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    final value = controller.text.trim();
+    controller.dispose();
+
+    if (saved != true || !mounted) {
+      return;
+    }
+
+    await state.updateBaseUrl(value);
+
+    if (mounted) {
+      showMessage(context, 'Alamat server diperbarui.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -119,11 +166,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Row(
                       children: [
-                        const MedianetLogo(
-                          size: 52,
-                          radius: 15,
-                          gradient: LinearGradient(
-                            colors: [Colors.white, Color(0xFFE6FBF3)],
+                        // Long-press logo = akses tersembunyi pengembang untuk
+                        // mengubah alamat server (tidak ditampilkan ke pegawai).
+                        GestureDetector(
+                          onLongPress: _openServerDialog,
+                          child: const MedianetLogo(
+                            size: 52,
+                            radius: 15,
+                            gradient: LinearGradient(
+                              colors: [Colors.white, Color(0xFFE6FBF3)],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -241,53 +293,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 }
                                 return null;
                               },
-                            ),
-                            const SizedBox(height: 14),
-                            // Alamat server: tersembunyi agar form tetap ringkas.
-                            Theme(
-                              data: theme.copyWith(dividerColor: Colors.transparent),
-                              child: ExpansionTile(
-                                tilePadding: EdgeInsets.zero,
-                                childrenPadding:
-                                    const EdgeInsets.only(bottom: 8),
-                                leading: const Icon(Icons.dns_outlined, size: 20),
-                                title: Text(
-                                  'Alamat server API',
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                subtitle: Text(
-                                  _baseUrlController.text,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                children: [
-                                  TextFormField(
-                                    controller: _baseUrlController,
-                                    keyboardType: TextInputType.url,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Base URL API',
-                                      prefixIcon: Icon(Icons.link_rounded),
-                                      helperText:
-                                          'Bawaan: https://absensipegawai.medianetkom.net/api\n'
-                                          'Emulator lokal: http://10.0.2.2:8000/api',
-                                      helperMaxLines: 3,
-                                    ),
-                                    validator: (value) {
-                                      final url = value?.trim() ?? '';
-                                      if (url.isEmpty) {
-                                        return 'Alamat API wajib diisi.';
-                                      }
-                                      if (!url.startsWith('http')) {
-                                        return 'Harus diawali http:// atau https://';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                ],
-                              ),
                             ),
                             const SizedBox(height: 18),
                             FilledButton(

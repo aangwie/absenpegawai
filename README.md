@@ -221,9 +221,10 @@ flutter pub get
 flutter run
 ```
 
-- **Emulator**: ubah alamat API ke `http://10.0.2.2:8000/api`.
-- **Perangkat fisik (lokal)**: ubah ke `http://IP-LAN-KOMPUTER:8000/api`.
-- **Produksi**: alamat bawaan sudah `https://absensipegawai.medianetkom.net/api`.
+- **Produksi**: alamat bawaan sudah `https://absensipegawai.medianetkom.net/api`
+  dan **tidak ditampilkan** di layar Login maupun Profil aplikasi.
+- **Pengembangan lokal**: tekan lama (long-press) logo Medianet di layar Login
+  untuk membuka pengaturan alamat server (mis. `http://10.0.2.2:8000/api`).
 - Hanya akun `role = pegawai` yang dapat masuk (admin tetap melalui web).
 
 ### Persiapan di server produksi

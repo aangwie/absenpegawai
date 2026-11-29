@@ -72,10 +72,7 @@ class AppState extends ChangeNotifier {
   Future<void> login({
     required String email,
     required String password,
-    required String baseUrl,
   }) async {
-    await _applyBaseUrl(baseUrl);
-
     final result = await _service.login(
       email: email,
       password: password,

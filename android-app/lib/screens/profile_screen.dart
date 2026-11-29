@@ -6,7 +6,6 @@ import '../core/app_config.dart';
 import '../core/app_theme.dart';
 import '../core/format.dart';
 import '../models/user.dart';
-import '../widgets/common.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -17,52 +16,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _busy = false;
-
-  Future<void> _changeBaseUrl(String current) async {
-    final controller = TextEditingController(text: current);
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Alamat Server API'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'Base URL',
-            helperText: 'Produksi: https://absensipegawai.medianetkom.net/api',
-            helperMaxLines: 2,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-
-    final value = controller.text.trim();
-    controller.dispose();
-
-    if (saved != true || !mounted) {
-      return;
-    }
-
-    await AppScope.of(context).updateBaseUrl(value);
-
-    if (mounted) {
-      showMessage(
-        context,
-        'Alamat server disimpan: ${AppScope.of(context).baseUrl}',
-      );
-    }
-  }
 
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
@@ -240,18 +193,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(Icons.dns_outlined),
-                title: const Text('Alamat Server API'),
-                subtitle: Text(
-                  state.baseUrl,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.edit_outlined, size: 18),
-                onTap: () => _changeBaseUrl(state.baseUrl),
-              ),
-              const Divider(height: 1),
               const ListTile(
                 leading: Icon(Icons.info_outline),
                 title: Text('Versi Aplikasi'),
