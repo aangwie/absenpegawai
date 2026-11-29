@@ -1,24 +1,39 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/user.dart';
 import 'absen_service.dart';
 import 'api_client.dart';
 import 'app_config.dart';
+import 'approval_watcher.dart';
+import 'notification_service.dart';
 import 'session_store.dart';
 
 /// Status sesi aplikasi: memuat, belum masuk, atau sudah masuk.
 enum AuthStatus { loading, unauthenticated, authenticated }
 
-/// State global aplikasi (auth + service API).
+/// State global aplikasi (auth + service API + notifikasi).
 class AppState extends ChangeNotifier {
-  AppState({ApiClient? apiClient, SessionStore? sessionStore})
-      : _store = sessionStore ?? SessionStore(),
-        _api = apiClient ?? ApiClient(baseUrl: AppConfig.defaultBaseUrl);
+  AppState({
+    ApiClient? apiClient,
+    SessionStore? sessionStore,
+    NotificationService? notificationService,
+  })  : _store = sessionStore ?? SessionStore(),
+        _api = apiClient ?? ApiClient(baseUrl: AppConfig.defaultBaseUrl),
+        notifications = notificationService ?? NotificationService() {
+    watcher = ApprovalWatcher(notifications: notifications);
+  }
 
   final SessionStore _store;
   ApiClient _api;
 
   late AbsenService _service = AbsenService(_api);
+
+  /// Layanan notifikasi lokal (pengingat absen & status pengajuan).
+  final NotificationService notifications;
+
+  late final ApprovalWatcher watcher;
 
   AuthStatus _status = AuthStatus.loading;
   AuthStatus get status => _status;
@@ -53,6 +68,10 @@ class AppState extends ChangeNotifier {
     _user = user;
     _status = AuthStatus.authenticated;
     notifyListeners();
+
+    // Siapkan notifikasi lalu sinkronkan pengingat & status pengajuan.
+    await notifications.init();
+    unawaited(syncNotifications());
 
     // Segarkan profil di latar belakang; token kedaluwarsa -> keluar.
     try {
@@ -92,6 +111,77 @@ class AppState extends ChangeNotifier {
 
     await _store.save(token: result.token, user: user);
     notifyListeners();
+
+    await notifications.init();
+    unawaited(syncNotifications());
+  }
+
+  /// Sinkronkan pengingat absensi dan notifikasi status pengajuan.
+  ///
+  /// Dipanggil saat aplikasi dibuka, setelah login, dan ketika aplikasi kembali
+  /// aktif. Kegagalan jaringan diabaikan agar tidak mengganggu pemakaian.
+  Future<void> syncNotifications() async {
+    if (_status != AuthStatus.authenticated) {
+      return;
+    }
+
+    try {
+      final dashboard = await _service.dashboard();
+      final attendance = dashboard.todayAttendance;
+
+      await notifications.scheduleAttendanceReminders(
+        checkInWindow: dashboard.schedule.checkInWindow,
+        checkOutWindow: dashboard.schedule.checkOutWindow,
+        workHoursPerDay: dashboard.schedule.workHoursPerDay,
+        checkedInAt: attendance != null && !attendance.isComplete
+            ? DateTime.tryParse(attendance.checkInAt ?? '')?.toLocal()
+            : null,
+      );
+    } catch (_) {
+      // Abaikan: notifikasi tidak boleh menghalangi pemakaian aplikasi.
+    }
+
+    try {
+      final overtime = await _service.overtimeList();
+
+      await watcher.sync(
+        'overtime',
+        overtime.data
+            .map(
+              (item) => ApprovalItem(
+                id: item.id,
+                status: item.status,
+                title: item.requestedDateLabel,
+                label: item.requestedDateLabel,
+                adminNote: item.adminNote,
+              ),
+            )
+            .toList(),
+      );
+    } catch (_) {
+      // Abaikan.
+    }
+
+    try {
+      final leaves = await _service.leaves();
+
+      await watcher.sync(
+        'leave',
+        leaves.items
+            .map(
+              (item) => ApprovalItem(
+                id: item.id,
+                status: item.status,
+                title: item.typeLabel,
+                label: '${item.typeLabel} ${item.periodLabel}',
+                adminNote: item.adminNote,
+              ),
+            )
+            .toList(),
+      );
+    } catch (_) {
+      // Abaikan.
+    }
   }
 
   Future<void> logout() async {
@@ -104,6 +194,9 @@ class AppState extends ChangeNotifier {
     _api.token = null;
     _user = null;
     _status = AuthStatus.unauthenticated;
+
+    await notifications.cancelAttendanceReminders();
+    await watcher.clear();
 
     await _store.clear();
     notifyListeners();

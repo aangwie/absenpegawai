@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -16,10 +18,31 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
 
   static const _titles = ['Beranda', 'Riwayat', 'Lembur', 'Ijin', 'Profil'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Setiap aplikasi kembali aktif, segarkan pengingat absensi & cek apakah
+    // ada pengajuan lembur/ijin yang sudah diproses admin.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(AppScope.of(context).syncNotifications());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

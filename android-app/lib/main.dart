@@ -11,6 +11,10 @@ Future<void> main() async {
   await initializeDateFormatting('id_ID');
 
   final appState = AppState();
+
+  // Siapkan notifikasi lokal (izin + zona waktu) sebelum layar pertama.
+  await appState.notifications.init();
+
   // Muat token tersimpan sebelum layar pertama dirender agar pengguna tidak
   // melihat layar login sekilas.
   await appState.bootstrap();

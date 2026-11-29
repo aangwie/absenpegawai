@@ -6,10 +6,13 @@ plugins {
 
 android {
     namespace = "id.absenpegawai.absen_client"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23.x membutuhkan compileSdk 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Diperlukan oleh flutter_local_notifications (java.time desugaring).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -42,6 +45,11 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    // Pustaka desugaring untuk flutter_local_notifications.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 
 flutter {

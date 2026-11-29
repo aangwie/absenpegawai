@@ -5,6 +5,7 @@ import '../app.dart';
 import '../core/app_config.dart';
 import '../core/app_theme.dart';
 import '../models/user.dart';
+import '../widgets/common.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -15,6 +16,38 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _busy = false;
+
+  Future<void> _enableNotifications() async {
+    setState(() => _busy = true);
+
+    try {
+      final state = AppScope.of(context);
+      final granted = await state.notifications.requestPermission();
+
+      // Jadwalkan ulang pengingat agar langsung aktif setelah izin diberikan.
+      await state.syncNotifications();
+
+      if (!mounted) {
+        return;
+      }
+
+      showMessage(
+        context,
+        granted
+            ? 'Notifikasi aktif. Pengingat absen & status pengajuan akan dikirim.'
+            : 'Izin notifikasi belum diberikan. Aktifkan lewat Pengaturan → Aplikasi → Absen Pegawai → Notifikasi.',
+        error: !granted,
+      );
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, 'Gagal mengaktifkan notifikasi.', error: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
 
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
@@ -181,6 +214,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: Column(
             children: [
+              ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Notifikasi'),
+                subtitle: const Text(
+                  'Pengingat absen masuk/pulang & status pengajuan lembur/ijin',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                onTap: _busy ? null : _enableNotifications,
+              ),
+              const Divider(height: 1),
               const ListTile(
                 leading: Icon(Icons.info_outline),
                 title: Text('Versi Aplikasi'),

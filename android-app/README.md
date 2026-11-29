@@ -18,7 +18,7 @@ induk (`../`).
 | Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
 | Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
-| Profil | Data kepegawaian, versi aplikasi, keluar (**tanpa** informasi gaji/upah) |
+| Profil | Data kepegawaian, versi aplikasi, **aktifkan notifikasi**, keluar (**tanpa** informasi gaji/upah) |
 
 ## Menjalankan
 
@@ -109,13 +109,42 @@ resmi penggantinya:
   wajib HTTPS; cleartext hanya diizinkan untuk `10.0.2.2`, `localhost`, dan
   `127.0.0.1` agar emulator tetap bisa diuji.
 
+## Notifikasi
+
+Aplikasi mengirim notifikasi **lokal** (tanpa server push):
+
+| Notifikasi | Kapan |
+|---|---|
+| **Waktunya absen masuk** | Setiap hari pada jam mulai absen masuk (mis. 06:00) |
+| **Waktunya absen pulang** | Setiap hari pada jam mulai absen pulang (mis. 16:00) |
+| **Sudah bisa absen pulang** | Sekali, tepat setelah jam kerja hari itu terpenuhi (jam masuk + jam kerja/hari) |
+| **Pengajuan Lembur/Ijin disetujui / ditolak** | Saat aplikasi menyegarkan data dan status berubah menjadi disetujui/ditolak (termasuk catatan admin) |
+
+Cara kerja:
+
+1. `NotificationService` menyiapkan channel Android (`attendance_reminder`,
+   `approval_status`), zona waktu perangkat (`flutter_timezone` + `timezone`),
+   lalu meminta izin **POST_NOTIFICATIONS** (Android 13+).
+2. Pengingat dijadwalkan ulang setiap aplikasi dibuka/di-resume memakai jadwal
+   terbaru dari `/api/dashboard` (jam absen bisa diubah admin).
+3. `ApprovalWatcher` menyimpan status terakhir tiap pengajuan di perangkat
+   (`approval_seen.<jenis>.<id>`). Notifikasi hanya muncul **sekali** saat
+   status berubah, sehingga tidak ada notifikasi berulang.
+4. Saat logout, semua pengingat dibatalkan dan status tersimpan dibersihkan.
+5. Izin notifikasi juga bisa diminta manual dari **Profil → Notifikasi**.
+
+> Notifikasi memakai mekanisme lokal, jadi pengingat tetap muncul walau
+> aplikasi ditutup. Notifikasi status pengajuan muncul saat aplikasi
+> dibuka/di-resume (bukan push real-time). Untuk push real-time saat aplikasi
+> tertutup diperlukan FCM + kredensial Firebase.
+
 ## Tanpa informasi gaji
 
 Aplikasi Android **tidak menampilkan** gaji pokok, tarif lembur, skema
 penggajian, maupun estimasi upah:
 
 - Layar **Profil** hanya berisi data kepegawaian (kode, jabatan, telepon,
-  tanggal bergabung) dan versi aplikasi.
+  tanggal bergabung), pengaturan notifikasi, dan versi aplikasi.
 - Layar **Beranda** menampilkan rekap kehadiran (hari masuk, jam kerja,
   lembur) tanpa nominal.
 - Layar **Riwayat** menampilkan rekap kehadiran bulanan tanpa total upah.
