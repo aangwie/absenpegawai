@@ -4,6 +4,10 @@ Aplikasi Flutter untuk pegawai melakukan absensi harian (foto kamera) dan
 mengelola pengajuan lembur. Semua data diambil dari API Laravel pada proyek
 induk (`../`).
 
+**Server API produksi:** `https://absensipegawai.medianet.net/api`
+
+**Unduh APK terbaru:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
+
 ## Fitur
 
 | Layar | Fungsi |

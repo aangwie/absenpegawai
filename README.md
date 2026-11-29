@@ -207,6 +207,8 @@ yang berada di folder [`android-app/`](android-app/README.md).
 
 **Server API produksi:** `https://absensipegawai.medianet.net/api`
 
+**Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
+
 ### Menjalankan
 
 ```powershell
