@@ -200,6 +200,80 @@ Buka **Admin → Pengaturan** (`/admin/pengaturan`).
 - Halaman aplikasi selalu diambil dari jaringan karena membutuhkan sesi login; hanya aset statis yang di-cache. Saat offline pengguna melihat `offline.html`.
 - Ikon dapat dibuat ulang dengan `php scripts/generate-pwa-icons.php` (memerlukan ekstensi GD).
 
+## Aplikasi Android (API untuk Pegawai)
+
+Selain web, pegawai dapat mengakses absensi melalui aplikasi Android (Flutter)
+yang berada di folder [`android-app/`](android-app/README.md).
+
+**Server API produksi:** `https://absensipegawai.medianet.net/api`
+
+### Menjalankan
+
+```powershell
+# Terminal 1 — server Laravel untuk seluruh perangkat di jaringan lokal
+php artisan serve --host=0.0.0.0 --port=8000
+
+# Terminal 2 — aplikasi Android
+cd android-app
+flutter pub get
+flutter run
+```
+
+- **Emulator**: ubah alamat API ke `http://10.0.2.2:8000/api`.
+- **Perangkat fisik (lokal)**: ubah ke `http://IP-LAN-KOMPUTER:8000/api`.
+- **Produksi**: alamat bawaan sudah `https://absensipegawai.medianet.net/api`.
+- Hanya akun `role = pegawai` yang dapat masuk (admin tetap melalui web).
+
+### Persiapan di server produksi
+
+1. **DNS** — buat record `A` untuk `absensipegawai.medianet.net` menuju IP
+   hosting (atau `CNAME` bila memakai layanan lain).
+2. **`.env` server**:
+
+   ```env
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://absensipegawai.medianet.net
+   TRUSTED_PROXIES=*
+   ```
+
+3. **SSL** — aktifkan sertifikat (Let's Encrypt / AutoSSL cPanel) dan pastikan
+   seluruh akses diarahkan ke HTTPS.
+4. **Foto absensi** — jalankan `php artisan storage:link` agar URL foto
+   `/storage/...` dapat diakses. Tombol **Symlink storage** juga tersedia di
+   menu Pengaturan.
+5. **Optimasi** — `php artisan migrate --force` lalu `php artisan optimize`.
+6. **Uji** — `curl https://absensipegawai.medianet.net/up` harus membalas 200,
+   dan `POST /api/login` mengembalikan token.
+
+`APP_URL` wajib memakai `https://` karena nilai tersebut menjadi dasar URL foto
+absensi pada respons API. Bila `APP_URL` masih `http://`, foto akan diblokir
+kebijakan HTTPS perangkat Android.
+
+### Ringkasan endpoint
+
+Autentikasi memakai **Laravel Sanctum bearer token**.
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| `POST` | `/api/login` | Masuk, menerima token |
+| `GET` | `/api/me` · `POST` `/api/logout` | Profil · keluar (token dihapus) |
+| `GET` | `/api/dashboard` | Ringkasan beranda pegawai |
+| `GET` | `/api/attendance/today` | Status absen & kelayakan tombol |
+| `POST` | `/api/attendance/check-in` · `/check-out` | Absen masuk/pulang (foto multipart) |
+| `GET` | `/api/attendance?month=YYYY-MM` | Riwayat absensi bulanan |
+| `GET` | `/api/recap?month=YYYY-MM` | Rekap kerja & upah bulanan |
+| `GET/POST` | `/api/overtime` | Daftar & pengajuan lembur |
+| `DELETE` | `/api/overtime/{id}` | Batalkan pengajuan pending |
+| `POST` | `/api/overtime/{id}/finish` · `/progress-photo` | Akhiri sesi · foto bukti proses |
+
+Dokumentasi request/response lengkap ada di [`docs/API.md`](docs/API.md).
+
+Semua aturan bisnis web (jendela jam absen, aturan hari Minggu, minimal 8 jam
+kerja sebelum absen pulang, lembur harus disetujui admin, foto wajib dari
+kamera) ditegakkan pada sisi API dengan memakai model & service yang sama,
+sehingga data tetap konsisten antara web dan Android.
+
 ## Pengujian
 
 ```bash

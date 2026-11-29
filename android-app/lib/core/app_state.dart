@@ -1,0 +1,152 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/user.dart';
+import 'absen_service.dart';
+import 'api_client.dart';
+import 'app_config.dart';
+import 'session_store.dart';
+
+/// Status sesi aplikasi: memuat, belum masuk, atau sudah masuk.
+enum AuthStatus { loading, unauthenticated, authenticated }
+
+/// State global aplikasi (auth + service API).
+class AppState extends ChangeNotifier {
+  AppState({ApiClient? apiClient, SessionStore? sessionStore})
+      : _store = sessionStore ?? SessionStore(),
+        _api = apiClient ?? ApiClient(baseUrl: AppConfig.defaultBaseUrl);
+
+  final SessionStore _store;
+  ApiClient _api;
+
+  late AbsenService _service = AbsenService(_api);
+
+  AuthStatus _status = AuthStatus.loading;
+  AuthStatus get status => _status;
+
+  User? _user;
+  User? get user => _user;
+
+  String _baseUrl = AppConfig.defaultBaseUrl;
+  String get baseUrl => _baseUrl;
+
+  AbsenService get service => _service;
+
+  /// Muat sesi tersimpan saat aplikasi dibuka.
+  Future<void> bootstrap() async {
+    final savedBaseUrl = await _store.readBaseUrl();
+    if (savedBaseUrl != null && savedBaseUrl.isNotEmpty) {
+      _baseUrl = savedBaseUrl;
+      _api = ApiClient(baseUrl: _baseUrl);
+      _service = AbsenService(_api);
+    }
+
+    final token = await _store.readToken();
+    final user = await _store.readUser();
+
+    if (token == null || token.isEmpty || user == null) {
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return;
+    }
+
+    _api.token = token;
+    _user = user;
+    _status = AuthStatus.authenticated;
+    notifyListeners();
+
+    // Segarkan profil di latar belakang; token kedaluwarsa -> keluar.
+    try {
+      final payload = await _service.me();
+      final fresh = payload['user'];
+      if (fresh is Map<String, dynamic>) {
+        _user = User.fromJson(fresh);
+        await _store.saveUser(_user!);
+        notifyListeners();
+      }
+    } catch (_) {
+      // Gagal jaringan tidak mengeluarkan pengguna; kesalahan 401 ditangani
+      // saat pemanggilan layar berikutnya.
+    }
+  }
+
+  Future<void> login({
+    required String email,
+    required String password,
+    required String baseUrl,
+  }) async {
+    await _applyBaseUrl(baseUrl);
+
+    final result = await _service.login(
+      email: email,
+      password: password,
+      deviceName: 'Android - ${defaultTargetPlatform.name}',
+    );
+
+    final rawUser = result.user;
+    if (result.token.isEmpty || rawUser is! Map<String, dynamic>) {
+      throw Exception('Respons login tidak lengkap.');
+    }
+
+    final user = User.fromJson(rawUser);
+
+    _api.token = result.token;
+    _user = user;
+    _status = AuthStatus.authenticated;
+
+    await _store.save(token: result.token, user: user);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    try {
+      await _service.logout();
+    } catch (_) {
+      // Abaikan kegagalan jaringan: token lokal tetap dihapus.
+    }
+
+    _api.token = null;
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+
+    await _store.clear();
+    notifyListeners();
+  }
+
+  Future<void> updateBaseUrl(String baseUrl) async {
+    await _applyBaseUrl(baseUrl);
+    notifyListeners();
+  }
+
+  Future<void> _applyBaseUrl(String baseUrl) async {
+    final normalized = _normalizeBaseUrl(baseUrl);
+
+    if (normalized == _baseUrl) {
+      return;
+    }
+
+    _baseUrl = normalized;
+    _api = ApiClient(baseUrl: normalized)..token = _api.token;
+    _service = AbsenService(_api);
+
+    await _store.saveBaseUrl(normalized);
+  }
+
+  /// Pastikan URL berakhir tanpa garis miring dan memiliki segmen `/api`.
+  String _normalizeBaseUrl(String input) {
+    var value = input.trim();
+
+    if (value.isEmpty) {
+      value = AppConfig.defaultBaseUrl;
+    }
+
+    while (value.endsWith('/')) {
+      value = value.substring(0, value.length - 1);
+    }
+
+    if (!value.endsWith('/api') && !value.contains('/api/')) {
+      value = '$value/api';
+    }
+
+    return value;
+  }
+}

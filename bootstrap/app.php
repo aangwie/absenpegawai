@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureApiRole;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -10,13 +11,22 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+            'api.role' => EnsureApiRole::class,
         ]);
+
+        // Aplikasi produksi berjalan di belakang reverse proxy (nginx/cPanel/
+        // Cloudflare). Tanpa ini Laravel membaca skema sebagai http, sehingga
+        // URL foto absensi pada API Android menjadi http:// dan diblokir oleh
+        // kebijakan HTTPS perangkat. Atur TRUSTED_PROXIES bila ingin dibatasi.
+        $proxies = env('TRUSTED_PROXIES', '*');
+        $middleware->trustProxies(at: $proxies === '' ? null : $proxies);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Tangani "419 Page Expired" dengan ramah: pengguna dikembalikan ke

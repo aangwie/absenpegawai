@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Filesystem\FilesystemManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -26,5 +27,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Carbon::setLocale('id');
+
+        // Bila APP_URL memakai https, paksa seluruh URL yang dihasilkan
+        // (termasuk foto absensi pada API) memakai skema https. Ini membuat
+        // aplikasi Android tetap bisa memuat foto meski proxy hosting tidak
+        // mengirim header X-Forwarded-Proto.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }

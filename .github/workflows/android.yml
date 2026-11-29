@@ -1,0 +1,72 @@
+name: Build APK Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: android-app
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: android-app
+        run: flutter analyze
+
+      - name: Build release APK
+        working-directory: android-app
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp android-app/build/app/outputs/flutter-apk/app-release.apk \
+             dist/absen-pegawai.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: absen-pegawai-apk
+          path: dist/absen-pegawai.apk
+          retention-days: 30
+
+      # Aset rilis agar APK bisa diunduh langsung tanpa login GitHub.
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Absen Pegawai (Android)
+          body: |
+            APK terbaru, dibangun otomatis dari commit ${{ github.sha }}.
+
+            Server API: https://absensipegawai.medianet.net/api
+          files: dist/absen-pegawai.apk
+          make_latest: true

@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use App\Models\OvertimeRequest;
+use App\Models\SalarySetting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function employee(array $setting = []): User
+    {
+        $employee = User::factory()->create([
+            'role' => User::ROLE_EMPLOYEE,
+            'is_active' => true,
+        ]);
+
+        $employee->salarySetting()->create(array_merge([
+            'pay_mode' => SalarySetting::MODE_DAILY,
+            'monthly_rate' => 0,
+            'weekly_rate' => 0,
+            'daily_rate' => 200000,
+            'overtime_rate' => 30000,
+            'work_hours_per_day' => 8,
+            'overtime_threshold_hours' => 9,
+        ], $setting));
+
+        return $employee;
+    }
+
+    private function tokenFor(User $user, string $device = 'phpunit'): string
+    {
+        return $user->createToken($device)->plainTextToken;
+    }
+
+    public function test_employee_can_login_and_receive_token(): void
+    {
+        $employee = $this->employee();
+
+        $response = $this->postJson('/api/login', [
+            'email' => $employee->email,
+            'password' => 'password',
+            'device_name' => 'phpunit',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('user.id', $employee->id)
+            ->assertJsonPath('user.role', User::ROLE_EMPLOYEE);
+
+        $this->assertNotEmpty($response->json('token'));
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_admin_cannot_login_through_android_api(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertStatus(422)->assertJsonValidationErrors('email');
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_inactive_employee_cannot_login(): void
+    {
+        $employee = $this->employee();
+        $employee->forceFill(['is_active' => false])->save();
+
+        $this->postJson('/api/login', [
+            'email' => $employee->email,
+            'password' => 'password',
+        ])->assertStatus(422)->assertJsonValidationErrors('email');
+    }
+
+    public function test_dashboard_requires_a_valid_token(): void
+    {
+        $this->getJson('/api/dashboard')->assertUnauthorized();
+
+        $this->getJson('/api/dashboard', [
+            'Authorization' => 'Bearer token-palsu',
+        ])->assertUnauthorized();
+    }
+
+    public function test_authenticated_employee_can_read_dashboard(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+        $employee = $this->employee();
+
+        $this->getJson('/api/dashboard', [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertOk()
+            ->assertJsonPath('today', '2026-11-23')
+            ->assertJsonStructure([
+                'today',
+                'today_label',
+                'schedule' => ['check_in_window', 'check_out_window'],
+                'month_recap' => ['days', 'worked_label', 'total_pay_label'],
+                'last_six_days',
+            ]);
+    }
+
+    public function test_employee_can_check_in_from_android(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 08:05:00'));
+        $employee = $this->employee();
+
+        $this->post('/api/attendance/check-in', [
+            'photo' => UploadedFile::fake()->image('masuk.jpg', 300, 300),
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertCreated()
+            ->assertJsonPath('attendance.check_in_time', '08:05');
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame('2026-11-23', $attendance->work_date->toDateString());
+        Storage::disk('public')->assertExists($attendance->check_in_photo);
+    }
+
+    public function test_check_in_requires_photo(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 08:05:00'));
+        $employee = $this->employee();
+
+        $this->postJson('/api/attendance/check-in', [], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertStatus(422)->assertJsonValidationErrors('photo');
+    }
+
+    public function test_check_in_outside_window_is_rejected(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 12:00:00'));
+        $employee = $this->employee();
+
+        $this->post('/api/attendance/check-in', [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertStatus(422)->assertJsonValidationErrors('photo');
+
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_employee_can_check_out_after_work_hours(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 08:00:00'));
+        $employee = $this->employee();
+        $headers = [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ];
+
+        $this->post('/api/attendance/check-in', [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ], $headers)->assertCreated();
+
+        $this->travelTo(Carbon::parse('2026-11-23 16:30:00'));
+
+        $this->post('/api/attendance/check-out', [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+            'note' => 'Selesai tepat waktu',
+        ], $headers)->assertOk()
+            ->assertJsonPath('attendance.check_out_time', '16:30')
+            ->assertJsonPath('attendance.worked_minutes', 510);
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $employee->id,
+            'worked_minutes' => 510,
+            'note' => 'Selesai tepat waktu',
+        ]);
+    }
+
+    public function test_employee_can_submit_and_cancel_overtime_request(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+        $employee = $this->employee();
+        $headers = ['Authorization' => 'Bearer '.$this->tokenFor($employee)];
+
+        $id = $this->postJson('/api/overtime', [
+            'requested_date' => '2026-11-25',
+            'reason' => 'Menyelesaikan laporan bulanan',
+        ], $headers)->assertCreated()
+            ->assertJsonPath('data.status', OvertimeRequest::STATUS_PENDING)
+            ->json('data.id');
+
+        $this->deleteJson("/api/overtime/{$id}", [], $headers)->assertOk();
+
+        $this->assertDatabaseCount('overtime_requests', 0);
+    }
+
+    public function test_overtime_reason_must_be_at_least_ten_characters(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+        $employee = $this->employee();
+
+        $this->postJson('/api/overtime', [
+            'requested_date' => '2026-11-25',
+            'reason' => 'pendek',
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertStatus(422)->assertJsonValidationErrors('reason');
+    }
+
+    public function test_recap_endpoint_returns_monthly_totals(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+        $employee = $this->employee();
+
+        Attendance::create([
+            'user_id' => $employee->id,
+            'work_date' => '2026-11-20',
+            'check_in_at' => Carbon::parse('2026-11-20 08:00:00'),
+            'check_out_at' => Carbon::parse('2026-11-20 17:00:00'),
+            'worked_minutes' => 540,
+        ]);
+
+        $this->getJson('/api/recap?month=2026-11', [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertOk()
+            ->assertJsonPath('month', '2026-11')
+            ->assertJsonPath('totals.days', 1)
+            ->assertJsonPath('totals.worked_minutes', 540)
+            ->assertJsonCount(1, 'rows');
+    }
+
+    public function test_logout_revokes_the_current_token(): void
+    {
+        $employee = $this->employee();
+        $token = $this->tokenFor($employee);
+
+        $this->postJson('/api/logout', [], [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk();
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // Guard cache harus dibersihkan agar permintaan berikutnya benar-benar
+        // memakai token baru (bukan hasil autentikasi yang di-cache).
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/me', [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertUnauthorized();
+    }
+
+    public function test_admin_token_cannot_access_employee_endpoints(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+
+        $this->getJson('/api/dashboard', [
+            'Authorization' => 'Bearer '.$this->tokenFor($admin),
+        ])->assertForbidden();
+    }
+}

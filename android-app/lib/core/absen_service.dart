@@ -1,0 +1,161 @@
+import '../models/attendance.dart';
+import '../models/dashboard_data.dart';
+import '../models/overtime_request.dart';
+import '../models/recap.dart';
+import 'api_client.dart';
+
+/// Lapisan akses data ke API Laravel.
+class AbsenService {
+  AbsenService(this._api);
+
+  final ApiClient _api;
+
+  ApiClient get client => _api;
+
+  Future<({String token, dynamic user})> login({
+    required String email,
+    required String password,
+    required String deviceName,
+  }) async {
+    final payload = await _api.post('/login', body: {
+      'email': email,
+      'password': password,
+      'device_name': deviceName,
+    });
+
+    return (
+      token: '${payload['token'] ?? ''}',
+      user: payload['user'],
+    );
+  }
+
+  Future<Map<String, dynamic>> me() => _api.get('/me');
+
+  Future<void> logout() => _api.post('/logout');
+
+  Future<DashboardData> dashboard() async {
+    final payload = await _api.get('/dashboard');
+    return DashboardData.fromJson(payload);
+  }
+
+  Future<TodayAttendanceStatus> todayStatus() async {
+    final payload = await _api.get('/attendance/today');
+    return TodayAttendanceStatus.fromJson(payload);
+  }
+
+  Future<({List<Attendance> data, Map<String, dynamic> summary})> attendances(
+    String? month,
+  ) async {
+    final payload = await _api.get(
+      '/attendance',
+      query: month == null ? null : {'month': month},
+    );
+
+    final raw = payload['data'];
+    final list = raw is List
+        ? raw
+            .whereType<Map<String, dynamic>>()
+            .map(Attendance.fromJson)
+            .toList()
+        : <Attendance>[];
+
+    final summary = (payload['summary'] as Map<String, dynamic>?) ?? const {};
+
+    return (data: list, summary: summary);
+  }
+
+  Future<Attendance> checkIn(String photoPath) async {
+    final payload = await _api.upload(
+      '/attendance/check-in',
+      fileField: 'photo',
+      filePath: photoPath,
+    );
+
+    return Attendance.fromJson(
+      (payload['attendance'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  Future<Attendance> checkOut(String photoPath, {String? note}) async {
+    final payload = await _api.upload(
+      '/attendance/check-out',
+      fileField: 'photo',
+      filePath: photoPath,
+      fields: {
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    );
+
+    return Attendance.fromJson(
+      (payload['attendance'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  Future<Recap> recap(String? month) async {
+    final payload = await _api.get(
+      '/recap',
+      query: month == null ? null : {'month': month},
+    );
+
+    return Recap.fromJson(payload);
+  }
+
+  Future<({List<OvertimeRequest> data, OvertimeRequest? active})> overtimeList() async {
+    final payload = await _api.get('/overtime');
+
+    final raw = payload['data'];
+    final list = raw is List
+        ? raw
+            .whereType<Map<String, dynamic>>()
+            .map(OvertimeRequest.fromJson)
+            .toList()
+        : <OvertimeRequest>[];
+
+    final active = payload['active_request'];
+
+    return (
+      data: list,
+      active: active is Map<String, dynamic>
+          ? OvertimeRequest.fromJson(active)
+          : null,
+    );
+  }
+
+  Future<OvertimeRequest> submitOvertime({
+    required String requestedDate,
+    required String reason,
+  }) async {
+    final payload = await _api.post('/overtime', body: {
+      'requested_date': requestedDate,
+      'reason': reason,
+    });
+
+    return OvertimeRequest.fromJson(
+      (payload['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  Future<void> cancelOvertime(int id) => _api.delete('/overtime/$id');
+
+  Future<OvertimeRequest> finishOvertime(int id, String photoPath) async {
+    final payload = await _api.upload(
+      '/overtime/$id/finish',
+      fileField: 'photo',
+      filePath: photoPath,
+    );
+
+    return OvertimeRequest.fromJson(
+      (payload['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  Future<String> uploadProgressPhoto(int id, String photoPath) async {
+    final payload = await _api.upload(
+      '/overtime/$id/progress-photo',
+      fileField: 'progress_photo',
+      filePath: photoPath,
+    );
+
+    return '${payload['message'] ?? 'Foto tersimpan.'}';
+  }
+}

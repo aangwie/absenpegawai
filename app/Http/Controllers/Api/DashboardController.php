@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\AttendanceResource;
+use App\Http\Resources\OvertimeRequestResource;
+use App\Models\Attendance;
+use App\Models\OvertimeRequest;
+use App\Models\SalarySetting;
+use App\Services\PayrollService;
+use App\Support\AttendanceSchedule;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+class DashboardController extends Controller
+{
+    /**
+     * Ringkasan beranda aplikasi Android: status absen hari ini, jendela
+     * absensi, rekap enam hari terakhir, dan rekap gaji bulan berjalan.
+     */
+    public function __invoke(Request $request, PayrollService $payrollService): JsonResponse
+    {
+        $user = $request->user();
+        $today = Carbon::today();
+        $now = now();
+        $setting = $user->salarySetting ?? SalarySetting::fallback();
+        $workHours = max(1, (int) $setting->work_hours_per_day);
+
+        $todayAttendance = Attendance::findForToday($user);
+        $todayOvertimeRequest = $user->overtimeRequests()
+            ->whereDate('requested_date', $today->toDateString())
+            ->first();
+
+        $startDate = $today->copy()->subDays(5);
+        $attendances = $user->attendances()
+            ->betweenDates($startDate, $today)
+            ->get()
+            ->keyBy(fn (Attendance $attendance) => $attendance->work_date->toDateString());
+
+        $approvedOvertimeDates = $user->overtimeRequests()
+            ->approved()
+            ->whereBetween('requested_date', [$startDate->toDateString(), $today->toDateString()])
+            ->get()
+            ->map(fn (OvertimeRequest $overtime) => $overtime->requested_date->toDateString())
+            ->all();
+
+        $lastSixDays = collect(range(5, 0))->map(function (int $daysAgo) use ($today, $attendances, $approvedOvertimeDates, $setting) {
+            $date = $today->copy()->subDays($daysAgo);
+            $attendance = $attendances->get($date->toDateString());
+
+            return [
+                'date' => $date->toDateString(),
+                'date_label' => tanggal_indonesia($date, 'D, j M'),
+                'check_in_time' => $attendance?->check_in_at?->format('H:i'),
+                'check_out_time' => $attendance?->check_out_at?->format('H:i'),
+                'worked_minutes' => (int) ($attendance?->worked_minutes ?? 0),
+                'worked_label' => duration_label($attendance?->worked_minutes ?? 0),
+                'overtime_minutes' => $attendance ? $attendance->overtimeMinutes($setting) : 0,
+                'is_sunday' => $date->isSunday(),
+                'has_approved_overtime' => in_array($date->toDateString(), $approvedOvertimeDates, true),
+            ];
+        })->values();
+
+        $recap = $payrollService->recap($user, $today->copy()->startOfMonth());
+
+        return response()->json([
+            'today' => $today->toDateString(),
+            'today_label' => tanggal_indonesia($today, 'l, j F Y'),
+            'server_time' => $now->toIso8601String(),
+            'schedule' => [
+                'check_in_window' => AttendanceSchedule::checkInLabel(),
+                'check_out_window' => AttendanceSchedule::checkOutLabel(),
+                'can_check_in' => AttendanceSchedule::isWithinCheckIn($now),
+                'can_check_out_window' => AttendanceSchedule::isWithinCheckOut($now),
+                'work_hours_per_day' => $workHours,
+            ],
+            'today_attendance' => $todayAttendance ? new AttendanceResource($todayAttendance) : null,
+            'today_overtime_request' => $todayOvertimeRequest
+                ? new OvertimeRequestResource($todayOvertimeRequest)
+                : null,
+            'last_six_days' => $lastSixDays,
+            'six_day_worked_minutes' => (int) $lastSixDays->sum('worked_minutes'),
+            'six_day_worked_label' => duration_label($lastSixDays->sum('worked_minutes')),
+            'six_day_overtime_minutes' => (int) $lastSixDays->sum('overtime_minutes'),
+            'six_day_overtime_label' => duration_label($lastSixDays->sum('overtime_minutes')),
+            'pending_requests' => $user->overtimeRequests()->pending()->count(),
+            'month_recap' => [
+                'month' => $recap['month']->format('Y-m'),
+                'month_label' => tanggal_indonesia($recap['month'], 'F Y'),
+                'days' => $recap['totals']['days'],
+                'worked_minutes' => $recap['totals']['worked_minutes'],
+                'worked_label' => duration_label($recap['totals']['worked_minutes']),
+                'overtime_minutes' => $recap['totals']['overtime_minutes'],
+                'overtime_label' => duration_label($recap['totals']['overtime_minutes']),
+                'base_pay' => $recap['totals']['base_pay'],
+                'overtime_pay' => $recap['totals']['overtime_pay'],
+                'total_pay' => $recap['totals']['total_pay'],
+                'total_pay_label' => rupiah($recap['totals']['total_pay']),
+            ],
+        ]);
+    }
+}

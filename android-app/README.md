@@ -1,0 +1,105 @@
+# Aplikasi Android — Absen Client
+
+Aplikasi Flutter untuk pegawai melakukan absensi harian (foto kamera) dan
+mengelola pengajuan lembur. Semua data diambil dari API Laravel pada proyek
+induk (`../`).
+
+## Fitur
+
+| Layar | Fungsi |
+|-------|--------|
+| Login | Masuk dengan email & password pegawai, alamat API dapat diubah dan disimpan |
+| Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera), rekap bulan berjalan, riwayat 6 hari terakhir |
+| Riwayat | Daftar absensi per bulan + rekap upah bulanan |
+| Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti, akhiri sesi lembur |
+| Profil | Data kepegawaian, pengaturan gaji, ubah alamat server, keluar |
+
+## Menjalankan
+
+```powershell
+cd android-app
+flutter pub get
+flutter run
+```
+
+### Alamat API
+
+Alamat bawaan aplikasi adalah server produksi:
+
+```
+https://absensipegawai.medianet.net/api
+```
+
+Untuk pengembangan lokal, ubah lewat menu **Alamat server API** di layar login
+atau tab **Profil**:
+
+- **Emulator Android**: `http://10.0.2.2:8000/api` (`10.0.2.2` = localhost komputer host)
+- **Perangkat fisik**: `http://IP-LAN-KOMPUTER:8000/api`, contoh `http://192.168.1.10:8000/api`
+
+Jalankan server Laravel agar dapat diakses perangkat lain:
+
+```powershell
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Aplikasi hanya mengizinkan **HTTPS** untuk produksi. HTTP biasa dibatasi pada
+alamat pengembangan (`10.0.2.2`, `localhost`, `127.0.0.1`) melalui
+`android/app/src/main/res/xml/network_security_config.xml`.
+
+## Akun demo
+
+Setelah `php artisan migrate --seed` pada proyek Laravel:
+
+| Email | Password |
+|-------|----------|
+| `budi@absen.test` | `password` |
+| `siti@absen.test` | `password` |
+| `andi@absen.test` | `password` |
+
+Akun admin tidak dapat masuk dari aplikasi Android (hanya website).
+
+## Struktur
+
+```
+lib/
+├── main.dart                    # bootstrap: locale id_ID, sesi, runApp
+├── app.dart                     # MaterialApp, AppScope (state), AuthGate
+├── core/
+│   ├── app_config.dart          # base URL bawaan
+│   ├── app_state.dart           # state auth + pembuatan service
+│   ├── absen_service.dart       # semua pemanggilan endpoint API
+│   ├── api_client.dart          # HTTP + multipart upload + Bearer token
+│   ├── api_exception.dart       # pesan error & error validasi per field
+│   ├── camera_service.dart      # image_picker (kamera saja)
+│   ├── format.dart              # rupiah(), durationLabel(), timeLabel()
+│   └── session_store.dart       # token di SharedPreferences
+├── models/                      # User, Attendance, OvertimeRequest, Recap, DashboardData
+├── screens/                     # login, home_shell, dashboard, history, overtime, profile
+└── widgets/common.dart          # StatCard, ErrorRetry, EmptyState, showMessage
+```
+
+## Catatan dependensi
+
+Flutter 3.47+ memindahkan widget Material & Cupertino keluar dari SDK, sehingga
+`package:flutter/material.dart` sudah *deprecated*. Proyek ini memakai paket
+resmi penggantinya:
+
+- `material_ui` — widget Material (diimpor sebagai
+  `package:material_ui/material_ui.dart`)
+- `cupertino_ui` — `GlobalCupertinoLocalizations`
+- `flutter_localizations` — tetap dipakai untuk `GlobalWidgetsLocalizations`
+
+## Catatan izin Android
+
+`AndroidManifest.xml` memuat:
+
+- `android.permission.INTERNET`
+- `android.permission.CAMERA`
+- `android:networkSecurityConfig="@xml/network_security_config"` — produksi
+  wajib HTTPS; cleartext hanya diizinkan untuk `10.0.2.2`, `localhost`, dan
+  `127.0.0.1` agar emulator tetap bisa diuji.
+
+Foto absensi wajib diambil langsung dari kamera (bukan galeri) sesuai aturan
+validasi `App\Rules\AttendancePhoto` di Laravel: JPG/PNG/WEBP, maksimal 5 MB.
+
+Dokumentasi lengkap endpoint API ada di [`../docs/API.md`](../docs/API.md).
