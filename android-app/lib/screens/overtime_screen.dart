@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../app.dart';
 import '../core/api_exception.dart';
 import '../core/camera_service.dart' show CameraDevice;
+import '../models/geofence.dart';
 import '../models/overtime_request.dart';
 import '../widgets/common.dart';
 import 'capture_screen.dart';
@@ -17,6 +18,7 @@ class OvertimeScreen extends StatefulWidget {
 
 class _OvertimeScreenState extends State<OvertimeScreen> {
   List<OvertimeRequest> _items = const [];
+  GeoFence _geofence = GeoFence.disabled;
   OvertimeRequest? _active;
   String? _error;
   bool _loading = true;
@@ -45,6 +47,7 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
       setState(() {
         _items = result.data;
         _active = result.active;
+        _geofence = result.geofence;
         _error = null;
         _loading = false;
       });
@@ -144,6 +147,7 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
               'Durasi lembur dihitung sampai waktu ini dan lokasi foto '
               'ikut tersimpan.',
           preferredCameraDevice: CameraDevice.rear,
+          geofence: _geofence,
         ),
       ),
     );

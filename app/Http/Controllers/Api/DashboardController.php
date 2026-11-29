@@ -11,6 +11,7 @@ use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Services\PayrollService;
 use App\Support\AttendanceSchedule;
+use App\Support\Geofence;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -89,6 +90,7 @@ class DashboardController extends Controller
                 'can_check_out_window' => AttendanceSchedule::isWithinCheckOut($now),
                 'work_hours_per_day' => $workHours,
             ],
+            'geofence' => Geofence::payload(),
             'today_attendance' => $todayAttendance ? new AttendanceResource($todayAttendance) : null,
             'today_overtime_request' => $todayOvertimeRequest
                 ? new OvertimeRequestResource($todayOvertimeRequest)

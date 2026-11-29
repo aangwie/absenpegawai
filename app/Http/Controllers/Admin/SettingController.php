@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Services\GithubUpdater;
 use App\Services\UpdateLogger;
 use App\Support\AttendanceSchedule;
+use App\Support\Geofence;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,7 @@ class SettingController extends Controller
             'logPath' => $logger->path(),
             'logUpdatedAt' => $logger->lastModified(),
             'attendanceSchedule' => $attendanceSchedule,
+            'geofence' => Geofence::summary(),
         ]);
     }
 
@@ -120,6 +122,51 @@ class SettingController extends Controller
         return redirect()
             ->route('admin.pengaturan.index')
             ->with('success', 'Jam absen masuk dan pulang berhasil disimpan.');
+    }
+
+    /**
+     * Simpan area absensi (geofence): koordinat pusat + radius maksimal 30 km.
+     */
+    public function updateGeofence(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            Geofence::KEY_ENABLED => ['nullable', 'boolean'],
+            Geofence::KEY_LATITUDE => ['nullable', 'required_if:'.Geofence::KEY_ENABLED.',1', 'numeric', 'between:-90,90'],
+            Geofence::KEY_LONGITUDE => ['nullable', 'required_if:'.Geofence::KEY_ENABLED.',1', 'numeric', 'between:-180,180'],
+            Geofence::KEY_RADIUS_KM => ['required', 'numeric', 'min:0.1', 'max:'.Geofence::MAX_RADIUS_KM],
+        ], [
+            Geofence::KEY_LATITUDE.'.required_if' => 'Koordinat lintang pusat wajib diisi saat area absensi diaktifkan.',
+            Geofence::KEY_LATITUDE.'.numeric' => 'Koordinat lintang harus berupa angka.',
+            Geofence::KEY_LATITUDE.'.between' => 'Koordinat lintang harus antara -90 sampai 90.',
+            Geofence::KEY_LONGITUDE.'.required_if' => 'Koordinat bujur pusat wajib diisi saat area absensi diaktifkan.',
+            Geofence::KEY_LONGITUDE.'.numeric' => 'Koordinat bujur harus berupa angka.',
+            Geofence::KEY_LONGITUDE.'.between' => 'Koordinat bujur harus antara -180 sampai 180.',
+            Geofence::KEY_RADIUS_KM.'.required' => 'Radius area absensi wajib diisi.',
+            Geofence::KEY_RADIUS_KM.'.numeric' => 'Radius harus berupa angka.',
+            Geofence::KEY_RADIUS_KM.'.min' => 'Radius minimal 0,1 km.',
+            Geofence::KEY_RADIUS_KM.'.max' => 'Radius maksimal '.Geofence::MAX_RADIUS_KM.' km.',
+        ]);
+
+        Setting::put(Geofence::KEY_ENABLED, $request->boolean(Geofence::KEY_ENABLED) ? '1' : '0');
+        Setting::put(Geofence::KEY_RADIUS_KM, (string) (float) $data[Geofence::KEY_RADIUS_KM]);
+
+        foreach ([Geofence::KEY_LATITUDE, Geofence::KEY_LONGITUDE] as $key) {
+            $value = trim((string) ($data[$key] ?? ''));
+
+            if ($value === '') {
+                Setting::forget($key);
+            } else {
+                Setting::put($key, (string) (float) $value);
+            }
+        }
+
+        $message = $request->boolean(Geofence::KEY_ENABLED)
+            ? 'Area absensi disimpan (radius '.Geofence::radiusLabel().').'
+            : 'Area absensi dinonaktifkan — pegawai dapat absen dari lokasi mana pun.';
+
+        return redirect()
+            ->route('admin.pengaturan.index')
+            ->with('success', $message);
     }
 
     public function testGithub(GithubUpdater $github, UpdateLogger $logger): RedirectResponse

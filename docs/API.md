@@ -68,6 +68,9 @@ Accept: application/json
 - **Lokasi (geotag) wajib** pada setiap foto absensi & foto lembur. Server
   menolak (422) bila `latitude`/`longitude` tidak dikirim. Aplikasi Android
   mengunci tombol kamera sampai GPS mengembalikan koordinat.
+- **Area absensi (geofence)** — bila diaktifkan admin (radius maks 30 km),
+  server menolak absensi di luar radius (HTTP 422). Respons `/api/dashboard`
+  & `/api/overtime` menyertakan objek `geofence`.
 - **Lembur** hanya dibayar jika pengajuan disetujui admin; durasi mengikuti
   sesi sebenarnya (absen masuk, batas jam kerja, tombol "Akhiri Lembur", atau
   absen pulang).

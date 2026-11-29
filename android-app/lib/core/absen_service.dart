@@ -1,5 +1,6 @@
 import '../models/attendance.dart';
 import '../models/dashboard_data.dart';
+import '../models/geofence.dart';
 import '../models/leave_request.dart';
 import '../models/overtime_request.dart';
 import '../models/recap.dart';
@@ -108,7 +109,8 @@ class AbsenService {
     return Recap.fromJson(payload);
   }
 
-  Future<({List<OvertimeRequest> data, OvertimeRequest? active})> overtimeList() async {
+  Future<({List<OvertimeRequest> data, OvertimeRequest? active, GeoFence geofence})>
+      overtimeList() async {
     final payload = await _api.get('/overtime');
 
     final raw = payload['data'];
@@ -126,6 +128,7 @@ class AbsenService {
       active: active is Map<String, dynamic>
           ? OvertimeRequest.fromJson(active)
           : null,
+      geofence: GeoFence.fromJson(payload['geofence'] as Map<String, dynamic>?),
     );
   }
 

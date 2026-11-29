@@ -72,6 +72,93 @@
             </div>
 
 
+            <div class="card card-soft-emerald card-body">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="map-pin" /></span>
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Area absensi (geofence)</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Batasi lokasi absen pegawai pada radius tertentu dari titik pusat kantor.</p>
+                        </div>
+                    </div>
+                    @if ($geofence['enabled'])
+                        <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Aktif · {{ $geofence['radius_label'] }}</span>
+                    @else
+                        <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">Nonaktif</span>
+                    @endif
+                </div>
+
+                <form method="POST" action="{{ route('admin.pengaturan.geofence') }}" class="mt-5 space-y-4">
+                    @csrf
+                    @method('PUT')
+
+                    <label class="flex items-start gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" name="{{ \App\Support\Geofence::KEY_ENABLED }}" value="1"
+                               class="mt-0.5 size-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
+                               @checked(old(\App\Support\Geofence::KEY_ENABLED, $geofence['enabled']))>
+                        <span>
+                            Aktifkan pembatasan area absensi
+                            <span class="block text-xs text-slate-500 dark:text-slate-400">Bila nonaktif, pegawai dapat absen dari lokasi mana pun.</span>
+                        </span>
+                    </label>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="{{ \App\Support\Geofence::KEY_LATITUDE }}" class="label">Latitude pusat</label>
+                            <input id="{{ \App\Support\Geofence::KEY_LATITUDE }}" name="{{ \App\Support\Geofence::KEY_LATITUDE }}"
+                                   type="number" step="any" inputmode="decimal" class="input font-mono"
+                                   value="{{ old(\App\Support\Geofence::KEY_LATITUDE, $geofence['latitude']) }}"
+                                   placeholder="-6.2154161">
+                            @error(\App\Support\Geofence::KEY_LATITUDE)
+                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="{{ \App\Support\Geofence::KEY_LONGITUDE }}" class="label">Longitude pusat</label>
+                            <input id="{{ \App\Support\Geofence::KEY_LONGITUDE }}" name="{{ \App\Support\Geofence::KEY_LONGITUDE }}"
+                                   type="number" step="any" inputmode="decimal" class="input font-mono"
+                                   value="{{ old(\App\Support\Geofence::KEY_LONGITUDE, $geofence['longitude']) }}"
+                                   placeholder="111.0927795">
+                            @error(\App\Support\Geofence::KEY_LONGITUDE)
+                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label for="{{ \App\Support\Geofence::KEY_RADIUS_KM }}" class="label">
+                            Radius (km)
+                            <span class="badge ml-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-700">Maks. {{ $geofence['max_radius_km'] }} km</span>
+                        </label>
+                        <input id="{{ \App\Support\Geofence::KEY_RADIUS_KM }}" name="{{ \App\Support\Geofence::KEY_RADIUS_KM }}"
+                               type="number" step="0.1" min="0.1" max="{{ $geofence['max_radius_km'] }}"
+                               inputmode="decimal" class="input"
+                               value="{{ old(\App\Support\Geofence::KEY_RADIUS_KM, $geofence['radius_km']) }}" required>
+                        @error(\App\Support\Geofence::KEY_RADIUS_KM)
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            Absen di luar radius ini akan ditolak. Radius maksimal {{ $geofence['max_radius_km'] }} km.
+                        </p>
+                    </div>
+
+                    @if ($geofence['has_center'])
+                        <a href="https://www.google.com/maps?q={{ $geofence['latitude'] }},{{ $geofence['longitude'] }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:bg-slate-800 dark:text-brand-300 dark:hover:bg-slate-700">
+                            <x-icon name="map-pin" class="size-4" />
+                            Lihat titik pusat di Google Maps
+                        </a>
+                    @endif
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="btn-primary">
+                            <x-icon name="check" class="size-4" />
+                            Simpan Area Absensi
+                        </button>
+                    </div>
+                </form>
+            </div>
+
             <div class="card card-soft-violet card-body">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\GuardsGeofence;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OvertimeRequestResource;
 use App\Models\Geotag;
 use App\Models\OvertimeRequest;
 use App\Rules\AttendancePhoto;
+use App\Support\Geofence;
 use App\Support\PhotoGeotag;
 use App\Support\PhotoStorage;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class OvertimeRequestController extends Controller
 {
+    use GuardsGeofence;
+
     /**
      * Daftar pengajuan lembur milik pegawai yang sedang masuk.
      */
@@ -34,6 +38,7 @@ class OvertimeRequestController extends Controller
                 ? new OvertimeRequestResource($activeRequest)
                 : null,
             'pending_count' => $requests->filter->isPending()->count(),
+            'geofence' => Geofence::payload(),
             'data' => OvertimeRequestResource::collection($requests),
         ]);
     }
@@ -153,6 +158,8 @@ class OvertimeRequestController extends Controller
             'progress_photo.file' => 'Foto bukti proses lembur gagal diunggah. Silakan ambil foto ulang.',
         ], PhotoGeotag::messages('Lokasi foto proses lembur')));
 
+        $this->ensureWithinGeofence($request, 'Lokasi foto proses lembur');
+
         $takenAt = now();
         $path = PhotoStorage::store(
             $request->file('progress_photo'),
@@ -204,6 +211,8 @@ class OvertimeRequestController extends Controller
             'photo.required' => 'Foto bukti lembur wajib diambil dari kamera.',
             'photo.file' => 'Foto bukti lembur gagal diunggah. Silakan ambil foto ulang.',
         ], PhotoGeotag::messages('Lokasi foto bukti lembur')));
+
+        $this->ensureWithinGeofence($request, 'Lokasi foto bukti lembur');
 
         $endedAt = now();
 

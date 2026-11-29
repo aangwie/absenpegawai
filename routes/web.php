@@ -64,6 +64,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/pegawai', [Admin\EmployeeController::class, 'store'])->name('pegawai.store');
         Route::get('/pegawai/{employee}/edit', [Admin\EmployeeController::class, 'edit'])->name('pegawai.edit');
         Route::put('/pegawai/{employee}', [Admin\EmployeeController::class, 'update'])->name('pegawai.update');
+        Route::delete('/pegawai/{employee}', [Admin\EmployeeController::class, 'destroy'])->name('pegawai.destroy');
 
         Route::get('/gaji', [Admin\SalarySettingController::class, 'index'])->name('gaji.index');
         Route::get('/pegawai/{employee}/gaji', [Admin\SalarySettingController::class, 'edit'])->name('pegawai.gaji.edit');
@@ -90,6 +91,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/pengaturan', [Admin\SettingController::class, 'index'])->name('pengaturan.index');
         Route::put('/pengaturan', [Admin\SettingController::class, 'update'])->name('pengaturan.update');
         Route::put('/pengaturan/absensi', [Admin\SettingController::class, 'updateAttendance'])->name('pengaturan.absensi');
+        Route::put('/pengaturan/geofence', [Admin\SettingController::class, 'updateGeofence'])->name('pengaturan.geofence');
         Route::post('/pengaturan/github/test', [Admin\SettingController::class, 'testGithub'])->name('pengaturan.github.test');
         Route::post('/pengaturan/github/update', [Admin\SettingController::class, 'updateGithub'])->name('pengaturan.github.update');
         Route::get('/pengaturan/log', [Admin\SettingController::class, 'log'])->name('pengaturan.log');

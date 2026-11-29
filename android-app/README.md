@@ -14,7 +14,7 @@ induk (`../`).
 |-------|--------|
 | Login | Masuk dengan email & password pegawai (alamat server tersembunyi) |
 | Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan, riwayat 6 hari terakhir |
-| Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat atau lokasi palsu (mock location) terdeteksi** |
+| Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat, lokasi palsu (mock location) terdeteksi, atau berada di luar radius area absensi** |
 | Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
 | Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
@@ -137,6 +137,17 @@ Setiap foto absensi/lembur wajib menyertakan titik lokasi:
 
 > Uji di emulator: set lokasi lewat **Extended controls → Location**, lalu
 > kirim koordinat. Tanpa lokasi, tombol "Ambil Foto" tetap terkunci.
+
+## Area absensi (geofence)
+
+Bila admin mengaktifkan geofence (radius maks 30 km dari titik pusat kantor):
+
+- `GET /api/dashboard` dan `GET /api/overtime` mengirim objek `geofence`
+  (`enabled`, `latitude`, `longitude`, `radius_meters`, `radius_label`).
+- `CaptureScreen` menghitung jarak (Haversine) dan menampilkan
+  "`1,25 km` dari titik pusat (radius `30 km`)".
+- Bila di luar radius, kamera **terkunci** dan muncul panel
+  **"Di luar area absensi"** — request tidak dikirim ke server.
 
 ## Blokir lokasi palsu (mock location)
 

@@ -22,7 +22,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 
 ### Admin
 - Dashboard ringkasan: pegawai aktif, kehadiran hari ini, pengajuan lembur, total gaji bulan berjalan.
-- CRUD data pegawai (kode pegawai, jabatan, telepon, tanggal masuk, status aktif, reset password).
+- CRUD data pegawai (kode pegawai, jabatan, telepon, tanggal masuk, status aktif, reset password). Form password memiliki tombol **mata (view mode)** untuk menampilkan/menyembunyikan isian. Menghapus pegawai akan **menghapus seluruh riwayatnya** (absensi + foto, lembur + foto bukti, ijin, pengaturan gaji, geotag, dan token perangkat).
 - **Pengaturan gaji pokok & upah lembur per pegawai**: gaji pokok bisa *bulanan*, *mingguan*, atau *harian*; upah lembur diisi per jam; jam kerja normal dan batas lembur (default 9 jam) dapat diatur, lengkap dengan simulasi perhitungan.
 - Halaman **Pengaturan Gaji** berisi daftar seluruh pegawai beserta skema gaji pokok dan upah lembur per jam-nya.
 - Monitoring absensi per bulan/per pegawai dengan pratinjau foto, plus **hapus massal**: centang beberapa baris (atau pilih semua pada halaman), lalu konfirmasi lewat **SweetAlert2** sebelum catatan absensi beserta fotonya dihapus.
@@ -34,6 +34,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **Repository & branch bersifat tetap (readonly)** dan hanya **personal access token GitHub** (`github_pat_...`) yang perlu diisi — token tersimpan terenkripsi.
   - **Test koneksi** ke GitHub dan tombol **Update aplikasi** (unduh branch terbaru, timpa berkas aplikasi, opsi `composer install`, migrasi, dan clear cache).
   - **3 tombol utilitas hosting**: jalankan migrasi (`php artisan migrate --force`), clear cache (`php artisan optimize:clear`), dan buat symlink storage (`php artisan storage:link`), lengkap dengan output perintah terakhir.
+  - **Area absensi (geofence)**: titik pusat (latitude/longitude) + radius maksimal **30 km**; absen di luar radius ditolak.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
 
 ### Warna kartu
@@ -292,6 +293,16 @@ Aplikasi juga **menolak absensi bila lokasi palsu (mock location) aktif**:
 diperiksa saat layar kamera dibuka, tepat sebelum kamera dijalankan, dan tepat
 sebelum data dikirim (`Position.isMocked`). Bila terdeteksi, muncul peringatan
 dan tombol kamera/kirim dinonaktifkan.
+
+### Area absensi (geofence)
+
+Admin dapat membatasi area absensi pada **radius maksimal 30 km** dari titik
+pusat kantor (`/admin/pengaturan`). Bila aktif:
+
+- Server menolak absen di luar radius (HTTP 422) dengan menyebut jarak aktual.
+- Aplikasi Android menerima `geofence` dari `/api/dashboard` & `/api/overtime`,
+  menampilkan **jarak ke titik pusat**, dan **mengunci kamera** bila di luar
+  radius — sebelum request dikirim.
 
 ### Tanpa informasi gaji di Android
 

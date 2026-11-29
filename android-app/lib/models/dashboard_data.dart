@@ -1,4 +1,5 @@
 import 'attendance.dart';
+import 'geofence.dart';
 import 'overtime_request.dart';
 
 /// Ringkasan jendela absensi dari server.
@@ -119,6 +120,7 @@ class DashboardData {
     required this.schedule,
     required this.lastSixDays,
     required this.monthRecap,
+    this.geofence = GeoFence.disabled,
     this.serverTime,
     this.todayAttendance,
     this.todayOvertimeRequest,
@@ -141,6 +143,7 @@ class DashboardData {
       schedule: AttendanceScheduleInfo.fromJson(
         json['schedule'] as Map<String, dynamic>?,
       ),
+      geofence: GeoFence.fromJson(json['geofence'] as Map<String, dynamic>?),
       todayAttendance: attendance is Map<String, dynamic>
           ? Attendance.fromJson(attendance)
           : null,
@@ -170,6 +173,7 @@ class DashboardData {
   final String todayLabel;
   final String? serverTime;
   final AttendanceScheduleInfo schedule;
+  final GeoFence geofence;
   final Attendance? todayAttendance;
   final OvertimeRequest? todayOvertimeRequest;
   final List<DaySummary> lastSixDays;

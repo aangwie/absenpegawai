@@ -106,6 +106,15 @@
                                         <x-icon name="pencil" class="size-4" />
                                         Edit
                                     </a>
+                                    <form method="POST" action="{{ route('admin.pegawai.destroy', $employee) }}"
+                                          onsubmit="return confirm('Hapus pegawai {{ $employee->name }} beserta SELURUH riwayatnya (absensi, lembur, ijin, gaji, dan semua foto)? Tindakan ini tidak dapat dibatalkan.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-ghost !px-2 !py-1.5 text-xs text-rose-600 dark:text-rose-400" title="Hapus pegawai">
+                                            <x-icon name="trash" class="size-4" />
+                                            Hapus
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

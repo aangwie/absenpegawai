@@ -59,6 +59,7 @@ class LocationException implements Exception {
     this.message, {
     this.permissionDenied = false,
     this.mockLocation = false,
+    this.outOfRange = false,
   });
 
   final String message;
@@ -68,6 +69,9 @@ class LocationException implements Exception {
 
   /// True bila perangkat memakai **lokasi palsu** (mock location).
   final bool mockLocation;
+
+  /// True bila lokasi berada di luar area absensi (geofence).
+  final bool outOfRange;
 
   @override
   String toString() => message;

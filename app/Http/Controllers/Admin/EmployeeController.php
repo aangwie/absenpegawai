@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Http\Controllers\Controller;
 use App\Models\SalarySetting;
 use App\Models\User;
+use App\Services\EmployeeDataPurger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,28 @@ class EmployeeController extends Controller
         return redirect()
             ->route('admin.pegawai.index')
             ->with('success', 'Data pegawai berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus pegawai beserta seluruh riwayatnya (absensi, lembur, ijin, gaji).
+     */
+    public function destroy(User $employee, EmployeeDataPurger $purger): RedirectResponse
+    {
+        $this->ensureEmployee($employee);
+
+        $name = $employee->name;
+        $counts = $purger->purge($employee);
+
+        return redirect()
+            ->route('admin.pegawai.index')
+            ->with('success', sprintf(
+                'Pegawai %s dihapus beserta seluruh riwayatnya (%d absensi, %d lembur, %d ijin, %d berkas foto).',
+                $name,
+                $counts['attendances'],
+                $counts['overtime_requests'],
+                $counts['leave_requests'],
+                $counts['photos'],
+            ));
     }
 
     /**

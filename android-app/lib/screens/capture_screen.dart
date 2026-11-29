@@ -6,6 +6,7 @@ import '../core/app_theme.dart';
 import '../core/camera_service.dart';
 import '../core/format.dart';
 import '../core/location_service.dart';
+import '../models/geofence.dart';
 import '../widgets/common.dart';
 
 /// Hasil pengambilan foto: path berkas + titik lokasi saat foto diambil.
@@ -35,6 +36,7 @@ class CaptureScreen extends StatefulWidget {
     required this.instruction,
     this.preferredCameraDevice = CameraDevice.front,
     this.showNote = false,
+    this.geofence = GeoFence.disabled,
   });
 
   final String title;
@@ -43,6 +45,9 @@ class CaptureScreen extends StatefulWidget {
 
   /// Tampilkan kolom catatan (dipakai untuk absen pulang).
   final bool showNote;
+
+  /// Area absensi dari server; bila aktif, lokasi di luar radius ditolak.
+  final GeoFence geofence;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -57,6 +62,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   String? _locationError;
   bool _permissionDenied = false;
   bool _mockLocation = false;
+  bool _outOfRange = false;
   bool _locating = true;
   bool _capturing = false;
   bool _verifying = false;
@@ -74,16 +80,42 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.dispose();
   }
 
+  /// Pastikan lokasi berada di dalam area absensi (geofence).
+  ///
+  /// Melempar [LocationException] ber-flag `outOfRange` bila jarak ke titik
+  /// pusat kantor melebihi radius yang diatur admin.
+  void _ensureInRange(DeviceLocation location) {
+    final fence = widget.geofence;
+
+    if (!fence.active) {
+      return;
+    }
+
+    final distance = fence.distanceMeters(location.latitude, location.longitude);
+
+    if (distance == null || distance <= fence.radiusMeters) {
+      return;
+    }
+
+    throw LocationException(
+      'Lokasi Anda ${GeoFence.formatDistance(distance)} dari titik pusat kantor, '
+      'melebihi radius ${fence.radiusLabel}. Mendekatlah ke area kantor lalu coba lagi.',
+      outOfRange: true,
+    );
+  }
+
   Future<void> _locate() async {
     setState(() {
       _locating = true;
       _locationError = null;
       _permissionDenied = false;
       _mockLocation = false;
+      _outOfRange = false;
     });
 
     try {
       final location = await _locationService.current();
+      _ensureInRange(location);
 
       if (!mounted) {
         return;
@@ -103,6 +135,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         _locationError = error.message;
         _permissionDenied = error.permissionDenied;
         _mockLocation = error.mockLocation;
+        _outOfRange = error.outOfRange;
         _locating = false;
       });
     }
@@ -127,6 +160,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       // Verifikasi ulang tepat sebelum kamera dibuka: menolak lokasi palsu
       // yang mungkin baru diaktifkan setelah layar ini dibuka.
       final fresh = await _locationService.current(withAddress: false);
+      _ensureInRange(fresh);
 
       if (!mounted) {
         return;
@@ -163,6 +197,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         _locationError = error.message;
         _permissionDenied = error.permissionDenied;
         _mockLocation = error.mockLocation;
+        _outOfRange = error.outOfRange;
       });
 
       showMessage(context, error.message, error: true);
@@ -192,6 +227,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
     try {
       final fresh = await _locationService.current(withAddress: false);
+      _ensureInRange(fresh);
 
       if (!mounted) {
         return;
@@ -211,12 +247,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
         return;
       }
 
-      // Lokasi palsu / gagal verifikasi: batalkan pengiriman dan minta ulang.
+      // Lokasi palsu / di luar radius / gagal verifikasi: batalkan pengiriman.
       setState(() {
         _location = null;
         _locationError = error.message;
         _permissionDenied = error.permissionDenied;
         _mockLocation = error.mockLocation;
+        _outOfRange = error.outOfRange;
       });
 
       showMessage(context, error.message, error: true);
@@ -259,6 +296,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
             error: _locationError,
             permissionDenied: _permissionDenied,
             mockLocation: _mockLocation,
+            outOfRange: _outOfRange,
+            geofence: widget.geofence,
             onRetry: _locate,
             onOpenSettings: _openSettings,
           ),
@@ -382,6 +421,8 @@ class _LocationPanel extends StatelessWidget {
     required this.error,
     required this.permissionDenied,
     required this.mockLocation,
+    required this.outOfRange,
+    required this.geofence,
     required this.onRetry,
     required this.onOpenSettings,
   });
@@ -394,6 +435,10 @@ class _LocationPanel extends StatelessWidget {
   /// True bila perangkat memakai lokasi palsu (mock location).
   final bool mockLocation;
 
+  /// True bila lokasi berada di luar radius area absensi.
+  final bool outOfRange;
+
+  final GeoFence geofence;
   final Future<void> Function() onRetry;
   final Future<void> Function() onOpenSettings;
 
@@ -432,6 +477,68 @@ class _LocationPanel extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (outOfRange) {
+      return _Panel(
+        color: const Color(0xFFEA580C).withValues(alpha: 0.10),
+        borderColor: const Color(0xFFEA580C).withValues(alpha: 0.45),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.wrong_location_rounded,
+                  size: 22,
+                  color: Color(0xFFEA580C),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Di luar area absensi',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFFEA580C),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              error ??
+                  'Lokasi Anda berada di luar radius area absensi yang ditetapkan admin.',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (geofence.active) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.radio_button_checked_rounded,
+                    size: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Radius area absensi: ${geofence.radiusLabel}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => onRetry(),
+              icon: const Icon(Icons.refresh_rounded, size: 17),
+              label: const Text('Coba Lagi'),
             ),
           ],
         ),
@@ -576,7 +683,11 @@ class _LocationPanel extends StatelessWidget {
     return _Panel(
       color: AppTheme.emerald.withValues(alpha: 0.10),
       borderColor: AppTheme.emerald.withValues(alpha: 0.35),
-      child: _DetectedLocation(location: current, onRefresh: onRetry),
+      child: _DetectedLocation(
+        location: current,
+        geofence: geofence,
+        onRefresh: onRetry,
+      ),
     );
   }
 }
@@ -608,14 +719,22 @@ class _Panel extends StatelessWidget {
 
 /// Ringkasan lokasi yang sudah terdeteksi.
 class _DetectedLocation extends StatelessWidget {
-  const _DetectedLocation({required this.location, required this.onRefresh});
+  const _DetectedLocation({
+    required this.location,
+    required this.geofence,
+    required this.onRefresh,
+  });
 
   final DeviceLocation location;
+  final GeoFence geofence;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final distance = geofence.active
+        ? geofence.distanceMeters(location.latitude, location.longitude)
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,6 +788,29 @@ class _DetectedLocation extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
+        if (distance != null) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Icon(
+                Icons.my_location_rounded,
+                size: 12,
+                color: AppTheme.emeraldDark,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  '${GeoFence.formatDistance(distance)} dari titik pusat '
+                  '(radius ${geofence.radiusLabel})',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppTheme.emeraldDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 2),
         Row(
           children: [

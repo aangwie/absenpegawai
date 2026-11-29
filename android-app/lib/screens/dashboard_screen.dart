@@ -7,6 +7,7 @@ import '../core/camera_service.dart';
 import '../core/format.dart';
 import '../models/attendance.dart';
 import '../models/dashboard_data.dart';
+import '../models/geofence.dart';
 import '../models/overtime_request.dart';
 import '../models/user.dart';
 import '../widgets/common.dart';
@@ -97,6 +98,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           instruction: instruction,
           preferredCameraDevice: device,
           showNote: showNote,
+          geofence: _data?.geofence ?? GeoFence.disabled,
         ),
       ),
     );

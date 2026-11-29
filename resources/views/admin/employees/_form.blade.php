@@ -46,15 +46,29 @@
         <p class="text-xs text-slate-500 dark:text-slate-400">{{ $isEdit ? 'Kosongkan password jika tidak ingin mengubahnya.' : 'Password minimal 8 karakter.' }}</p>
 
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-                <label for="password" class="label">Password {{ $isEdit ? '' : '*' }}</label>
-                <input id="password" name="password" type="password" class="input" autocomplete="new-password" @required(! $isEdit)>
-            </div>
-            <div>
-                <label for="password_confirmation" class="label">Konfirmasi password</label>
-                <input id="password_confirmation" name="password_confirmation" type="password" class="input" autocomplete="new-password" @required(! $isEdit)>
-            </div>
+            <x-password-input
+                name="password"
+                id="password"
+                :label="$isEdit ? 'Password baru' : 'Password'"
+                :required="! $isEdit"
+                autocomplete="new-password"
+                placeholder="Minimal 8 karakter"
+            />
+
+            <x-password-input
+                name="password_confirmation"
+                id="password_confirmation"
+                label="Konfirmasi password"
+                :required="! $isEdit"
+                autocomplete="new-password"
+                placeholder="Ulangi password"
+            />
         </div>
+
+        <p class="mt-3 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <x-icon name="eye" class="size-3.5" />
+            Klik ikon mata untuk menampilkan atau menyembunyikan password yang Anda ketik.
+        </p>
 
         <label class="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-300">
             <input type="checkbox" name="is_active" value="1" class="size-4 rounded border-slate-300 dark:border-slate-700 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('is_active', $employee->is_active ?? true))>

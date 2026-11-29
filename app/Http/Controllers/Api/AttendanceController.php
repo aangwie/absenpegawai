@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\GuardsGeofence;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
 use App\Models\Attendance;
@@ -9,6 +10,7 @@ use App\Models\Geotag;
 use App\Models\SalarySetting;
 use App\Rules\AttendancePhoto;
 use App\Support\AttendanceSchedule;
+use App\Support\Geofence;
 use App\Support\PhotoGeotag;
 use App\Support\PhotoStorage;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +20,8 @@ use Illuminate\Validation\ValidationException;
 
 class AttendanceController extends Controller
 {
+    use GuardsGeofence;
+
     /**
      * Daftar absensi pegawai pada bulan tertentu.
      */
@@ -99,6 +103,7 @@ class AttendanceController extends Controller
                 'check_out_window' => AttendanceSchedule::checkOutLabel(),
                 'work_hours_per_day' => $workHours,
             ],
+            'geofence' => Geofence::payload(),
             'can_check_in' => ! $attendance
                 && AttendanceSchedule::isWithinCheckIn($now),
             'can_check_out' => $canCheckOut,
@@ -135,6 +140,8 @@ class AttendanceController extends Controller
                 'photo' => 'Absen masuk hanya dapat dilakukan pukul '.AttendanceSchedule::checkInLabel().'.',
             ]);
         }
+
+        $this->ensureWithinGeofence($request, 'Lokasi absen masuk');
 
         $photoPath = PhotoStorage::store($request->file('photo'), 'attendance/'.$today->format('Y/m'));
 
@@ -202,6 +209,8 @@ class AttendanceController extends Controller
                 ),
             ]);
         }
+
+        $this->ensureWithinGeofence($request, 'Lokasi absen pulang');
 
         $checkOutAt = now();
         $photoPath = PhotoStorage::store($request->file('photo'), 'attendance/'.$checkOutAt->format('Y/m'));
