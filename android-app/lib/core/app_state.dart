@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/user.dart';
@@ -7,6 +8,7 @@ import 'absen_service.dart';
 import 'api_client.dart';
 import 'app_config.dart';
 import 'approval_watcher.dart';
+import 'fcm_service.dart';
 import 'notification_service.dart';
 import 'session_store.dart';
 
@@ -33,7 +35,13 @@ class AppState extends ChangeNotifier {
   /// Layanan notifikasi lokal (pengingat absen & status pengajuan).
   final NotificationService notifications;
 
+  /// Layanan Firebase Cloud Messaging (notifikasi push).
+  final FcmService fcm = FcmService();
+
   late final ApprovalWatcher watcher;
+
+  StreamSubscription<String>? _tokenRefreshSubscription;
+  StreamSubscription<RemoteMessage>? _foregroundSubscription;
 
   AuthStatus _status = AuthStatus.loading;
   AuthStatus get status => _status;
@@ -71,6 +79,7 @@ class AppState extends ChangeNotifier {
 
     // Siapkan notifikasi lalu sinkronkan pengingat & status pengajuan.
     await notifications.init();
+    await _initPushNotifications();
     unawaited(syncNotifications());
 
     // Segarkan profil di latar belakang; token kedaluwarsa -> keluar.
@@ -113,7 +122,54 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     await notifications.init();
+    await _initPushNotifications();
     unawaited(syncNotifications());
+  }
+
+  /// Aktifkan FCM: daftarkan token perangkat & dengarkan pesan masuk.
+  Future<void> _initPushNotifications() async {
+    if (_status != AuthStatus.authenticated) {
+      return;
+    }
+
+    await fcm.registerBackgroundHandler();
+
+    final token = await fcm.token();
+
+    if (token != null) {
+      await _registerToken(token);
+    }
+
+    _tokenRefreshSubscription ??= fcm.onTokenRefresh.listen(_registerToken);
+
+    _foregroundSubscription ??= fcm.onForegroundMessage.listen((message) {
+      final notification = message.notification;
+
+      if (notification == null) {
+        return;
+      }
+
+      // Saat aplikasi aktif, Android tidak menampilkan notifikasi otomatis,
+      // jadi tampilkan lewat notifikasi lokal.
+      unawaited(
+        notifications.showApprovalNotification(
+          id: (message.messageId ?? '').hashCode.abs() % 1000,
+          title: notification.title ?? 'Absen Pegawai',
+          body: notification.body ?? '',
+        ),
+      );
+    });
+  }
+
+  Future<void> _registerToken(String token) async {
+    try {
+      await _service.registerDeviceToken(
+        token: token,
+        deviceName: defaultTargetPlatform.name,
+      );
+    } catch (_) {
+      // Abaikan: pendaftaran diulang saat aplikasi dibuka berikutnya.
+    }
   }
 
   /// Sinkronkan pengingat absensi dan notifikasi status pengajuan.
@@ -185,6 +241,22 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    // Lepaskan token perangkat agar tidak lagi menerima notifikasi push.
+    try {
+      final token = await fcm.token();
+
+      if (token != null) {
+        await _service.unregisterDeviceToken(token);
+      }
+    } catch (_) {
+      // Abaikan kegagalan jaringan.
+    }
+
+    await _tokenRefreshSubscription?.cancel();
+    await _foregroundSubscription?.cancel();
+    _tokenRefreshSubscription = null;
+    _foregroundSubscription = null;
+
     try {
       await _service.logout();
     } catch (_) {

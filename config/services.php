@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Firebase Cloud Messaging (FCM HTTP v1)
+    |--------------------------------------------------------------------------
+    |
+    | Path file service account Firebase. Bila kosong, aplikasi memakai
+    | storage/app/firebase/service-account.json. Tanpa file tersebut notifikasi
+    | push otomatis nonaktif (aplikasi tetap berjalan normal).
+    |
+    */
+
+    'fcm' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];

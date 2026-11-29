@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveRequest;
+use App\Services\ApprovalPushNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,7 +58,7 @@ class LeaveRequestController extends Controller
         ]);
     }
 
-    public function approve(Request $request, LeaveRequest $leaveRequest): RedirectResponse
+    public function approve(Request $request, LeaveRequest $leaveRequest, ApprovalPushNotifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'admin_note' => ['nullable', 'string', 'max:500'],
@@ -76,6 +77,8 @@ class LeaveRequestController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        $notifier->leaveProcessed($leaveRequest->refresh()->load('user'));
+
         return back()->with('success', sprintf(
             'Pengajuan %s %s (%s) disetujui.',
             mb_strtolower($leaveRequest->typeLabel()),
@@ -84,7 +87,7 @@ class LeaveRequestController extends Controller
         ));
     }
 
-    public function reject(Request $request, LeaveRequest $leaveRequest): RedirectResponse
+    public function reject(Request $request, LeaveRequest $leaveRequest, ApprovalPushNotifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'admin_note' => ['nullable', 'string', 'max:500'],
@@ -102,6 +105,8 @@ class LeaveRequestController extends Controller
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
         ]);
+
+        $notifier->leaveProcessed($leaveRequest->refresh()->load('user'));
 
         return back()->with('success', sprintf(
             'Pengajuan %s %s (%s) ditolak.',

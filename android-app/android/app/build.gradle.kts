@@ -4,6 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase Cloud Messaging hanya aktif bila kredensial tersedia. Tanpa berkas
+// ini aplikasi tetap dapat dibangun dan berjalan (notifikasi push nonaktif),
+// sehingga build tidak gagal pada mesin tanpa google-services.json.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "id.absenpegawai.absen_client"
     // flutter_local_notifications 23.x membutuhkan compileSdk 37.

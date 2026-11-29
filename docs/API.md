@@ -56,6 +56,8 @@ Accept: application/json
 `GET` | `/api/leaves` | Daftar pengajuan ijin/sakit/cuti + jumlah menunggu |
 `POST` | `/api/leaves` | Ajukan ijin (`type`, `start_date`, `end_date`, `reason`) |
 `DELETE` | `/api/leaves/{id}` | Batalkan pengajuan yang masih pending |
+`POST` | `/api/device-token` | Daftarkan token FCM perangkat (`token`, opsional `device_name`) |
+`DELETE` | `/api/device-token` | Hapus token FCM perangkat saat logout (`token`) |
 
 ## Aturan bisnis yang ditegakkan server
 
@@ -161,6 +163,26 @@ Respons absensi menyertakan lokasi tersebut:
 ```
 
 Halaman **Admin → Absensi** menampilkan tautan peta untuk setiap geotag.
+
+## Notifikasi push (FCM)
+
+Token perangkat didaftarkan aplikasi Android setelah login:
+
+```http
+POST /api/device-token
+Authorization: Bearer <token>
+
+{ "token": "<fcm-token>", "device_name": "android" }
+```
+
+Saat admin menyetujui/menolak pengajuan **lembur** atau **ijin**, server
+mengirim push ke seluruh perangkat pegawai (FCM HTTP v1). Payload memuat
+`data.type` (`overtime`/`leave`), `data.id`, `data.status`, dan
+`data.channel` (`approval_status`).
+
+Bila kredensial Firebase belum dipasang, pengiriman push otomatis dilewati
+tanpa mengganggu proses persetujuan.
+
 
 ## Kode status
 

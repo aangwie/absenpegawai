@@ -528,6 +528,16 @@
                         </dd>
                     </div>
                     <div class="flex items-center justify-between gap-2">
+                        <dt class="text-slate-500 dark:text-slate-400">Firebase FCM</dt>
+                        <dd>
+                            @if ($fcm['configured'])
+                                <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Aktif</span>
+                            @else
+                                <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">Belum diatur</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
                         <dt class="text-slate-500 dark:text-slate-400">Folder aplikasi</dt>
                         <dd>
                             @if ($system['base_writable'])

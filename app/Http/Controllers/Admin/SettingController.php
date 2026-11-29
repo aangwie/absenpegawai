@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\FcmService;
 use App\Services\GithubUpdater;
 use App\Services\UpdateLogger;
 use App\Support\AttendanceSchedule;
@@ -19,7 +20,7 @@ use ZipArchive;
 
 class SettingController extends Controller
 {
-    public function index(GithubUpdater $github, UpdateLogger $logger): View
+    public function index(GithubUpdater $github, UpdateLogger $logger, FcmService $fcm): View
     {
         $attendanceSchedule = [];
 
@@ -42,6 +43,11 @@ class SettingController extends Controller
             'logUpdatedAt' => $logger->lastModified(),
             'attendanceSchedule' => $attendanceSchedule,
             'geofence' => Geofence::summary(),
+            'fcm' => [
+                'configured' => $fcm->isConfigured(),
+                'project_id' => $fcm->projectId(),
+                'credentials_path' => $fcm->credentialsPath(),
+            ],
         ]);
     }
 

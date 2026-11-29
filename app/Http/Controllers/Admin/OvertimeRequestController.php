@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Http\Controllers\Controller;
 use App\Models\OvertimeRequest;
+use App\Services\ApprovalPushNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -58,7 +59,7 @@ class OvertimeRequestController extends Controller
         ]);
     }
 
-    public function approve(Request $request, OvertimeRequest $overtimeRequest): RedirectResponse
+    public function approve(Request $request, OvertimeRequest $overtimeRequest, ApprovalPushNotifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'approved_hours' => ['required', 'numeric', 'min:0.5', 'max:24'],
@@ -84,6 +85,8 @@ class OvertimeRequestController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        $notifier->overtimeProcessed($overtimeRequest->refresh()->load('user'));
+
         return back()->with('success', sprintf(
             'Pengajuan lembur %s disetujui untuk maksimal %s.',
             $overtimeRequest->user->name,
@@ -91,7 +94,7 @@ class OvertimeRequestController extends Controller
         ));
     }
 
-    public function reject(Request $request, OvertimeRequest $overtimeRequest): RedirectResponse
+    public function reject(Request $request, OvertimeRequest $overtimeRequest, ApprovalPushNotifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'admin_note' => ['nullable', 'string', 'max:500'],
@@ -110,6 +113,8 @@ class OvertimeRequestController extends Controller
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
         ]);
+
+        $notifier->overtimeProcessed($overtimeRequest->refresh()->load('user'));
 
         return back()->with('success', 'Pengajuan lembur '.$overtimeRequest->user->name.' ditolak.');
     }

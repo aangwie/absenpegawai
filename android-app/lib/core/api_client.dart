@@ -63,6 +63,21 @@ class ApiClient {
     return _decode(response);
   }
 
+  /// DELETE dengan body JSON (mis. untuk menyertakan token perangkat).
+  Future<Map<String, dynamic>> deleteWithBody(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    final request = http.Request('DELETE', _uri(path))
+      ..headers.addAll(_headers())
+      ..body = jsonEncode(body ?? <String, dynamic>{});
+
+    final streamed = await _http.send(request);
+    final response = await http.Response.fromStream(streamed);
+
+    return _decode(response);
+  }
+
   /// Unggah banyak berkas dalam satu permintaan multipart.
   Future<Map<String, dynamic>> upload(
     String path, {

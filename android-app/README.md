@@ -138,6 +138,69 @@ Cara kerja:
 > dibuka/di-resume (bukan push real-time). Untuk push real-time saat aplikasi
 > tertutup diperlukan FCM + kredensial Firebase.
 
+## Notifikasi push (FCM)
+
+Notifikasi **push real-time** aktif bila kredensial Firebase dipasang. Tanpa
+kredensial, aplikasi **tetap dapat dibangun dan berjalan** (FCM otomatis
+nonaktif) — plugin `google-services` hanya diterapkan bila
+`android/app/google-services.json` ada.
+
+### 1. Siapkan proyek Firebase
+
+1. Buka <https://console.firebase.google.com> → **Add project**.
+2. Tambahkan aplikasi Android dengan package name **`id.absenpegawai.absen_client`**.
+3. Unduh **`google-services.json`** → letakkan di `android-app/android/app/google-services.json`.
+4. Buka **Project settings → Service accounts → Generate new private key** →
+   simpan sebagai `service-account.json` (untuk Laravel).
+
+### 2. Pasang kredensial server (Laravel)
+
+Letakkan berkas service account di:
+
+```
+storage/app/firebase/service-account.json
+```
+
+atau atur path-nya pada `.env`:
+
+```env
+FIREBASE_CREDENTIALS=/path/absolut/service-account.json
+```
+
+Cek status: **Admin → Pengaturan → Status sistem → Firebase FCM** harus
+menampilkan **Aktif**. Uji kirim:
+
+```bash
+php artisan fcm:test budi@absen.test
+```
+
+### 3. Build ulang APK
+
+```powershell
+cd android-app
+flutter clean
+flutter pub get
+flutter build apk --release
+```
+
+Setelah `google-services.json` ada, plugin Firebase otomatis aktif saat build.
+
+### Cara kerja
+
+| Bagian | Perilaku |
+|---|---|
+| Android | `FcmService` mendaftarkan token perangkat ke `POST /api/device-token`; token diperbarui otomatis (`onRegistered`) |
+| Laravel | `FcmService` mengirim **FCM HTTP v1** memakai service account (OAuth2 JWT via `openssl`) |
+| Pemicu | Admin menyetujui/menolak **lembur** atau **ijin** → push dikirim ke semua perangkat pegawai |
+| Aplikasi tertutup | Notifikasi tampil dari sistem (FCM `notification` + channel `approval_status`) |
+| Aplikasi aktif | `onMessage` menampilkan notifikasi lokal |
+| Logout | Token perangkat dihapus dari server (`DELETE /api/device-token`) |
+| Token kedaluwarsa | Server menghapus token yang ditolak FCM (`UNREGISTERED`) |
+
+> Pengingat **jam absen** tetap dijadwalkan lokal di perangkat (tidak memakai
+> kuota FCM) dan otomatis disesuaikan dengan jadwal terbaru dari server.
+
+
 ## Tanpa informasi gaji
 
 Aplikasi Android **tidak menampilkan** gaji pokok, tarif lembur, skema

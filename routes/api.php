@@ -45,4 +45,7 @@ Route::middleware(['auth:sanctum', 'api.role:pegawai'])->group(function () {
         Route::post('/', [Api\LeaveRequestController::class, 'store'])->name('store');
         Route::delete('/{leaveRequest}', [Api\LeaveRequestController::class, 'destroy'])->name('destroy');
     });
+
+    Route::post('/device-token', [Api\DeviceTokenController::class, 'store'])->name('api.device-token.store');
+    Route::delete('/device-token', [Api\DeviceTokenController::class, 'destroy'])->name('api.device-token.destroy');
 });

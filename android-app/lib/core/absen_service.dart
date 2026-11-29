@@ -205,4 +205,21 @@ class AbsenService {
   }
 
   Future<void> cancelLeave(int id) => _api.delete('/leaves/$id');
+
+  /// Daftarkan token FCM perangkat agar menerima notifikasi push.
+  Future<void> registerDeviceToken({
+    required String token,
+    String? deviceName,
+  }) async {
+    await _api.post('/device-token', body: {
+      'token': token,
+      'platform': 'android',
+      if (deviceName != null && deviceName.isNotEmpty) 'device_name': deviceName,
+    });
+  }
+
+  /// Hapus token FCM perangkat (saat logout).
+  Future<void> unregisterDeviceToken(String token) async {
+    await _api.deleteWithBody('/device-token', body: {'token': token});
+  }
 }

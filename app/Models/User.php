@@ -104,6 +104,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Token FCM perangkat (untuk notifikasi push).
+     *
+     * @return HasMany<DeviceToken, $this>
+     */
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
+
+    /**
      * @return HasOne<SalarySetting, $this>
      */
     public function salarySetting(): HasOne
