@@ -42,6 +42,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Wajib untuk firebase_messaging 17.x / firebase_core 5.x: tanpa ini
+             pengambilan token FCM gagal dengan
+             "IllegalStateException: API disabled". -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
