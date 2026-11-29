@@ -4,7 +4,6 @@
  * Generator ikon launcher & splash "Medianet" (huruf M putih, latar emerald).
  * Jalankan: php scripts/generate-android-icons.php
  */
-
 $res = __DIR__.'/../android-app/android/app/src/main/res';
 
 $font = 'C:/Windows/Fonts/arialbd.ttf';
