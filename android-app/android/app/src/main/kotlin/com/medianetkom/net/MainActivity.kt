@@ -1,4 +1,4 @@
-package id.absenpegawai.absen_client
+package com.medianetkom.net
 
 import io.flutter.embedding.android.FlutterActivity
 

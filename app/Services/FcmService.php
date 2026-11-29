@@ -37,16 +37,32 @@ class FcmService
 
     /**
      * Path file service account yang dipakai.
+     *
+     * Urutan: `FIREBASE_CREDENTIALS` → `service-account.json` → berkas JSON
+     * pertama pada folder firebase (agar berkas hasil unduhan dengan nama
+     * asli, mis. `<project>-firebase-adminsdk-xxxx.json`, tetap terpakai).
      */
     public function credentialsPath(): string
     {
-        $configured = (string) config('services.fcm.credentials', '');
+        $configured = trim((string) config('services.fcm.credentials', ''));
 
+        // Path eksplisit dari .env selalu menang (termasuk bila berkasnya tidak
+        // ada) agar kesalahan konfigurasi tidak tertutup oleh fallback.
         if ($configured !== '') {
             return $configured;
         }
 
-        return storage_path('app/firebase/service-account.json');
+        $default = storage_path('app/firebase/service-account.json');
+
+        if (is_file($default)) {
+            return $default;
+        }
+
+        $candidates = glob(storage_path('app/firebase/*.json')) ?: [];
+
+        sort($candidates);
+
+        return $candidates[0] ?? $default;
     }
 
     /**

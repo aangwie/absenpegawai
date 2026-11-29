@@ -12,7 +12,7 @@ if (file("google-services.json").exists()) {
 }
 
 android {
-    namespace = "id.absenpegawai.absen_client"
+    namespace = "com.medianetkom.net"
     // flutter_local_notifications 23.x membutuhkan compileSdk 37.
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "id.absenpegawai.absen_client"
+        applicationId = "com.medianetkom.net"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

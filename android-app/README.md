@@ -148,7 +148,9 @@ nonaktif) — plugin `google-services` hanya diterapkan bila
 ### 1. Siapkan proyek Firebase
 
 1. Buka <https://console.firebase.google.com> → **Add project**.
-2. Tambahkan aplikasi Android dengan package name **`id.absenpegawai.absen_client`**.
+2. Tambahkan aplikasi Android dengan package name **`com.medianetkom.net`**
+   (harus sama dengan `applicationId` pada `android/app/build.gradle.kts`).
+
 3. Unduh **`google-services.json`** → letakkan di `android-app/android/app/google-services.json`.
 4. Buka **Project settings → Service accounts → Generate new private key** →
    simpan sebagai `service-account.json` (untuk Laravel).
