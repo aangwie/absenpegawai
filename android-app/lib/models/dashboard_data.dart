@@ -42,6 +42,7 @@ class DaySummary {
     this.overtimeMinutes = 0,
     this.isSunday = false,
     this.hasApprovedOvertime = false,
+    this.leaveLabel,
   });
 
   factory DaySummary.fromJson(Map<String, dynamic> json) {
@@ -55,6 +56,7 @@ class DaySummary {
       overtimeMinutes: (json['overtime_minutes'] as num?)?.toInt() ?? 0,
       isSunday: json['is_sunday'] == true,
       hasApprovedOvertime: json['has_approved_overtime'] == true,
+      leaveLabel: json['leave_label'] as String?,
     );
   }
 
@@ -67,6 +69,9 @@ class DaySummary {
   final int overtimeMinutes;
   final bool isSunday;
   final bool hasApprovedOvertime;
+
+  /// Label ijin/sakit/cuti bila hari ini tercatat ijin disetujui.
+  final String? leaveLabel;
 
   bool get hasAttendance => checkInTime != null;
 }

@@ -39,4 +39,10 @@ Route::middleware(['auth:sanctum', 'api.role:pegawai'])->group(function () {
         Route::post('/{overtimeRequest}/finish', [Api\OvertimeRequestController::class, 'finish'])->name('finish');
         Route::post('/{overtimeRequest}/progress-photo', [Api\OvertimeRequestController::class, 'storeProgressPhoto'])->name('progress-photo');
     });
+
+    Route::prefix('leaves')->name('api.leaves.')->group(function () {
+        Route::get('/', [Api\LeaveRequestController::class, 'index'])->name('index');
+        Route::post('/', [Api\LeaveRequestController::class, 'store'])->name('store');
+        Route::delete('/{leaveRequest}', [Api\LeaveRequestController::class, 'destroy'])->name('destroy');
+    });
 });

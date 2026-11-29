@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Attendance;
 use App\Models\Geotag;
+use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Models\User;
@@ -451,5 +452,96 @@ class ApiTest extends TestCase
             ->assertJsonValidationErrors(['latitude', 'longitude']);
 
         $this->assertDatabaseCount('geotags', 0);
+    }
+
+    public function test_employee_can_submit_leave_request_from_android(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
+        $employee = $this->employee();
+
+        $this->postJson('/api/leaves', [
+            'type' => LeaveRequest::TYPE_IZIN,
+            'start_date' => '2026-11-24',
+            'end_date' => '2026-11-25',
+            'reason' => 'Keperluan keluarga di luar kota',
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertCreated()
+            ->assertJsonPath('data.type', LeaveRequest::TYPE_IZIN)
+            ->assertJsonPath('data.status', LeaveRequest::STATUS_PENDING)
+            ->assertJsonPath('data.days', 2);
+
+        $this->assertDatabaseHas('leave_requests', [
+            'user_id' => $employee->id,
+            'type' => LeaveRequest::TYPE_IZIN,
+            'start_date' => '2026-11-24 00:00:00',
+            'end_date' => '2026-11-25 00:00:00',
+        ]);
+    }
+
+    public function test_leave_request_requires_valid_dates_and_reason(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
+        $employee = $this->employee();
+
+        $this->postJson('/api/leaves', [
+            'type' => LeaveRequest::TYPE_IZIN,
+            'start_date' => '2026-11-25',
+            'end_date' => '2026-11-24',
+            'reason' => 'sakit',
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['end_date', 'reason']);
+
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_leave_list_and_cancel_from_android(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
+        $employee = $this->employee();
+        $headers = ['Authorization' => 'Bearer '.$this->tokenFor($employee)];
+
+        $id = $this->postJson('/api/leaves', [
+            'type' => LeaveRequest::TYPE_CUTI,
+            'start_date' => '2026-11-26',
+            'end_date' => '2026-11-27',
+            'reason' => 'Cuti tahunan bersama keluarga',
+        ], $headers)->assertCreated()->json('data.id');
+
+        $this->getJson('/api/leaves', $headers)
+            ->assertOk()
+            ->assertJsonPath('pending_count', 1)
+            ->assertJsonCount(1, 'data');
+
+        $this->deleteJson("/api/leaves/{$id}", [], $headers)->assertOk();
+
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_employee_cannot_cancel_approved_leave_from_android(): void
+    {
+        $employee = $this->employee();
+        $leave = LeaveRequest::create([
+            'user_id' => $employee->id,
+            'type' => LeaveRequest::TYPE_IZIN,
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-01',
+            'reason' => 'Keperluan keluarga di luar kota',
+            'status' => LeaveRequest::STATUS_APPROVED,
+        ]);
+
+        $this->deleteJson("/api/leaves/{$leave->id}", [], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertStatus(422);
+
+        $this->assertDatabaseCount('leave_requests', 1);
+    }
+
+    public function test_leave_endpoints_require_authentication(): void
+    {
+        $this->getJson('/api/leaves')->assertUnauthorized();
+        $this->postJson('/api/leaves', [])->assertUnauthorized();
     }
 }

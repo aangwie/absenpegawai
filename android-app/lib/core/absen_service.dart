@@ -1,5 +1,6 @@
 import '../models/attendance.dart';
 import '../models/dashboard_data.dart';
+import '../models/leave_request.dart';
 import '../models/overtime_request.dart';
 import '../models/recap.dart';
 import 'api_client.dart';
@@ -175,4 +176,30 @@ class AbsenService {
 
     return '${payload['message'] ?? 'Foto tersimpan.'}';
   }
+
+  Future<LeaveOverview> leaves() async {
+    final payload = await _api.get('/leaves');
+
+    return LeaveOverview.fromJson(payload);
+  }
+
+  Future<LeaveRequest> submitLeave({
+    required String type,
+    required String startDate,
+    required String endDate,
+    required String reason,
+  }) async {
+    final payload = await _api.post('/leaves', body: {
+      'type': type,
+      'start_date': startDate,
+      'end_date': endDate,
+      'reason': reason,
+    });
+
+    return LeaveRequest.fromJson(
+      (payload['data'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  Future<void> cancelLeave(int id) => _api.delete('/leaves/$id');
 }

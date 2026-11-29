@@ -5,29 +5,23 @@
 @section('content')
     @php
         $isComplete = $todayAttendance?->check_out_at !== null;
-        $canCheckIn = $todayAttendance === null
-            && $canCheckInWindow
-            && (! $today->isSunday() || $todayOvertimeRequest?->isApproved());
+        $canCheckIn = $todayAttendance === null && $canCheckInWindow;
     @endphp
 
     <div class="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div class="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
-            @if ($today->isSunday() && $todayAttendance === null && ! $todayOvertimeRequest?->isApproved())
-                <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+            @if ($today->isSunday() && $todayAttendance === null)
+                <div class="flex flex-col gap-3 rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex items-start gap-3">
-                        <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-sky-600 dark:text-sky-400" />
                         <div>
-                            <p class="text-sm font-semibold text-amber-900 dark:text-amber-100">Hari Minggu adalah hari libur</p>
-                            <p class="text-sm text-amber-700 dark:text-amber-300">
-                                @if ($todayOvertimeRequest?->isPending())
-                                    Pengajuan lembur Anda masih menunggu persetujuan admin.
-                                @else
-                                    Absen masuk hanya bisa dilakukan setelah pengajuan lembur disetujui admin.
-                                @endif
+                            <p class="text-sm font-semibold text-sky-900 dark:text-sky-100">Hari Minggu tetap bisa absen</p>
+                            <p class="text-sm text-sky-700 dark:text-sky-300">
+                                Absensi hari Minggu kini terbuka seperti hari biasa. Bila Anda libur, ajukan ijin agar tidak dianggap alpha.
                             </p>
                         </div>
                     </div>
-                    <a href="{{ route('pegawai.lembur') }}" class="btn-primary shrink-0 bg-amber-600 hover:bg-amber-700">Ajukan Lembur</a>
+                    <a href="{{ route('pegawai.izin') }}" class="btn-secondary shrink-0">Ajukan Ijin</a>
                 </div>
             @endif
 
@@ -267,7 +261,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="stat-icon size-9 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400"><x-icon name="sun" class="size-4" /></span>
-                        <span>Hari Minggu libur. Ingin masuk? Ajukan lembur dan tunggu persetujuan admin.</span>
+                        <span>Hari Minggu juga bisa absen seperti hari biasa. Jika Anda libur, ajukan <strong class="text-slate-900 dark:text-slate-100">Ijin</strong> lewat menu Ijin agar tercatat resmi.</span>
                     </li>
                     <li class="flex gap-3">
                         <span class="stat-icon size-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="camera" class="size-4" /></span>

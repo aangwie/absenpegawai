@@ -11,6 +11,7 @@
         ['route' => 'pegawai.dashboard', 'label' => 'Beranda', 'icon' => 'home', 'active' => 'pegawai.dashboard'],
         ['route' => 'pegawai.absensi', 'label' => 'Absensi', 'icon' => 'camera', 'active' => 'pegawai.absensi'],
         ['route' => 'pegawai.lembur', 'label' => 'Lembur', 'icon' => 'clock', 'active' => 'pegawai.lembur'],
+        ['route' => 'pegawai.izin', 'label' => 'Ijin', 'icon' => 'document', 'active' => 'pegawai.izin'],
     ];
 
     $adminNav = [
@@ -18,6 +19,7 @@
         ['route' => 'admin.pegawai.index', 'label' => 'Data Pegawai', 'icon' => 'users', 'active' => 'admin.pegawai.*'],
         ['route' => 'admin.absensi.index', 'label' => 'Monitoring Absensi', 'icon' => 'clipboard', 'active' => 'admin.absensi.*'],
         ['route' => 'admin.lembur.index', 'label' => 'Persetujuan Lembur', 'icon' => 'calendar', 'active' => 'admin.lembur.*'],
+        ['route' => 'admin.izin.index', 'label' => 'Persetujuan Ijin', 'icon' => 'document', 'active' => 'admin.izin.*'],
         ['route' => 'admin.gaji.index', 'label' => 'Pengaturan Gaji', 'icon' => 'cash', 'active' => 'admin.gaji.*'],
         ['route' => 'admin.payroll.index', 'label' => 'Rekap Gaji', 'icon' => 'chart', 'active' => 'admin.payroll.*'],
         ['route' => 'admin.pengaturan.index', 'label' => 'Pengaturan', 'icon' => 'cog-6-tooth', 'active' => 'admin.pengaturan.*'],

@@ -100,8 +100,7 @@ class AttendanceController extends Controller
                 'work_hours_per_day' => $workHours,
             ],
             'can_check_in' => ! $attendance
-                && AttendanceSchedule::isWithinCheckIn($now)
-                && (! $today->isSunday() || $approvedOvertime !== null),
+                && AttendanceSchedule::isWithinCheckIn($now),
             'can_check_out' => $canCheckOut,
             'check_out_available_at' => $checkOutAvailableAt?->toIso8601String(),
             'check_out_remaining_minutes' => $remainingMinutes,
@@ -134,12 +133,6 @@ class AttendanceController extends Controller
         if (! AttendanceSchedule::isWithinCheckIn($now)) {
             throw ValidationException::withMessages([
                 'photo' => 'Absen masuk hanya dapat dilakukan pukul '.AttendanceSchedule::checkInLabel().'.',
-            ]);
-        }
-
-        if ($today->isSunday() && ! $user->approvedOvertimeRequestFor($today)) {
-            throw ValidationException::withMessages([
-                'photo' => 'Hari Minggu adalah hari libur. Ajukan lembur dan tunggu persetujuan admin sebelum absen.',
             ]);
         }
 

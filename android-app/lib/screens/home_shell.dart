@@ -4,6 +4,7 @@ import '../app.dart';
 import '../widgets/medianet_logo.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
+import 'leave_screen.dart';
 import 'overtime_screen.dart';
 import 'profile_screen.dart';
 
@@ -18,7 +19,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _titles = ['Beranda', 'Riwayat', 'Lembur', 'Profil'];
+  static const _titles = ['Beranda', 'Riwayat', 'Lembur', 'Ijin', 'Profil'];
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +30,7 @@ class _HomeShellState extends State<HomeShell> {
       const DashboardScreen(),
       const HistoryScreen(),
       const OvertimeScreen(),
+      const LeaveScreen(),
       const ProfileScreen(),
     ];
 
@@ -85,6 +87,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.more_time_outlined),
             selectedIcon: Icon(Icons.more_time_rounded),
             label: 'Lembur',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_note_outlined),
+            selectedIcon: Icon(Icons.event_note_rounded),
+            label: 'Ijin',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

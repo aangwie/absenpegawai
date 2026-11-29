@@ -84,7 +84,7 @@ class AttendanceTest extends TestCase
         $this->assertDatabaseCount('attendances', 1);
     }
 
-    public function test_sunday_check_in_requires_approved_overtime_request(): void
+    public function test_sunday_check_in_is_allowed_without_overtime_request(): void
     {
         Storage::fake('public');
         $employee = $this->employee();
@@ -94,8 +94,12 @@ class AttendanceTest extends TestCase
             'photo' => UploadedFile::fake()->image('minggu.jpg'),
         ]);
 
-        $response->assertSessionHas('error');
-        $this->assertDatabaseCount('attendances', 0);
+        $response->assertRedirect(route('pegawai.absensi'));
+        $response->assertSessionHas('success');
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame('2026-11-22', $attendance->work_date->toDateString());
+        $this->assertTrue($attendance->isSunday());
     }
 
     public function test_sunday_check_in_is_allowed_with_approved_request(): void

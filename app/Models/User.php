@@ -96,6 +96,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<LeaveRequest, $this>
+     */
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    /**
      * @return HasOne<SalarySetting, $this>
      */
     public function salarySetting(): HasOne
@@ -128,6 +136,17 @@ class User extends Authenticatable
         return $this->overtimeRequests()
             ->whereDate('requested_date', $date)
             ->where('status', OvertimeRequest::STATUS_APPROVED)
+            ->first();
+    }
+
+    /**
+     * Ijin/sakit/cuti yang sudah disetujui admin pada tanggal tertentu.
+     */
+    public function approvedLeaveFor(CarbonInterface|string $date): ?LeaveRequest
+    {
+        return $this->leaveRequests()
+            ->approved()
+            ->coveringDate($date)
             ->first();
     }
 }

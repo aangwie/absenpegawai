@@ -17,6 +17,7 @@ induk (`../`).
 | Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat** |
 | Riwayat | Daftar absensi per bulan + rekap upah bulanan + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
+| Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
 | Profil | Data kepegawaian, pengaturan gaji, versi aplikasi, keluar |
 
 ## Menjalankan

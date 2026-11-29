@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
 use App\Http\Resources\OvertimeRequestResource;
 use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Services\PayrollService;
@@ -50,9 +51,15 @@ class DashboardController extends Controller
             ->map(fn (OvertimeRequest $overtime) => $overtime->requested_date->toDateString())
             ->all();
 
-        $lastSixDays = collect(range(5, 0))->map(function (int $daysAgo) use ($today, $attendances, $approvedOvertimeDates, $setting) {
+        $approvedLeaves = $user->leaveRequests()
+            ->approved()
+            ->overlapping($startDate, $today)
+            ->get();
+
+        $lastSixDays = collect(range(5, 0))->map(function (int $daysAgo) use ($today, $attendances, $approvedOvertimeDates, $approvedLeaves, $setting) {
             $date = $today->copy()->subDays($daysAgo);
             $attendance = $attendances->get($date->toDateString());
+            $leave = $approvedLeaves->first(fn (LeaveRequest $item) => $item->coversDate($date));
 
             return [
                 'date' => $date->toDateString(),
@@ -64,6 +71,8 @@ class DashboardController extends Controller
                 'overtime_minutes' => $attendance ? $attendance->overtimeMinutes($setting) : 0,
                 'is_sunday' => $date->isSunday(),
                 'has_approved_overtime' => in_array($date->toDateString(), $approvedOvertimeDates, true),
+                'leave_type' => $leave?->type,
+                'leave_label' => $leave?->typeLabel(),
             ];
         })->values();
 
@@ -90,6 +99,7 @@ class DashboardController extends Controller
             'six_day_overtime_minutes' => (int) $lastSixDays->sum('overtime_minutes'),
             'six_day_overtime_label' => duration_label($lastSixDays->sum('overtime_minutes')),
             'pending_requests' => $user->overtimeRequests()->pending()->count(),
+            'pending_leaves' => $user->leaveRequests()->pending()->count(),
             'month_recap' => [
                 'month' => $recap['month']->format('Y-m'),
                 'month_label' => tanggal_indonesia($recap['month'], 'F Y'),

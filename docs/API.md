@@ -53,12 +53,15 @@ Accept: application/json
 | `DELETE` | `/api/overtime/{id}` | Batalkan pengajuan yang masih pending |
 | `POST` | `/api/overtime/{id}/finish` | Akhiri sesi lembur (`multipart`, `photo`) |
 | `POST` | `/api/overtime/{id}/progress-photo` | Foto bukti proses (`multipart`, `progress_photo`) |
+`GET` | `/api/leaves` | Daftar pengajuan ijin/sakit/cuti + jumlah menunggu |
+`POST` | `/api/leaves` | Ajukan ijin (`type`, `start_date`, `end_date`, `reason`) |
+`DELETE` | `/api/leaves/{id}` | Batalkan pengajuan yang masih pending |
 
 ## Aturan bisnis yang ditegakkan server
 
 - **Absen masuk** hanya dalam jendela jam masuk (bawaan `06:00 – 09:00`,
-  diatur admin di menu Pengaturan). Hari Minggu butuh pengajuan lembur yang
-  disetujui.
+  diatur admin di menu Pengaturan). **Hari Minggu kini tetap bisa absen**
+  tanpa perlu pengajuan lembur.
 - **Absen pulang** hanya setelah `jam masuk + work_hours_per_day` **dan**
   berada dalam jendela jam pulang (bawaan `16:00 – 23:59`).
 - **Foto** wajib dikirim sebagai file (JPG/PNG/WEBP, maks 5 MB).
@@ -69,6 +72,52 @@ Accept: application/json
   sesi sebenarnya (absen masuk, batas jam kerja, tombol "Akhiri Lembur", atau
   absen pulang).
 - Absen pulang otomatis mengakhiri sesi lembur hari itu.
+- **Ijin/sakit/cuti** diajukan pegawai dan harus disetujui admin. Pengajuan
+  yang masih pending atau sudah disetujui tidak boleh tumpang tindih tanggal.
+  Hari yang disetujui ditandai ijin pada dashboard & rekap.
+
+## Endpoint ijin (leaves)
+
+```http
+POST /api/leaves
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "type": "izin",
+  "start_date": "2026-11-30",
+  "end_date": "2026-12-01",
+  "reason": "Keperluan keluarga di luar kota"
+}
+```
+
+`type` yang diterima: `izin`, `sakit`, `cuti`.
+
+Respons `GET /api/leaves`:
+
+```json
+{
+  "types": [{ "value": "izin", "label": "Ijin" }],
+  "pending_count": 1,
+  "approved_days": 2,
+  "data": [
+    {
+      "id": 12,
+      "type": "izin",
+      "type_label": "Ijin",
+      "start_date": "2026-11-30",
+      "end_date": "2026-12-01",
+      "period_label": "30 November – 1 Desember 2026",
+      "days": 2,
+      "reason": "Keperluan keluarga di luar kota",
+      "status": "pending",
+      "status_label": "Menunggu",
+      "admin_note": null,
+      "can_cancel": true
+    }
+  ]
+}
+```
 
 ## Field lokasi (geotag)
 

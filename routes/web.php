@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\OvertimeRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,10 @@ Route::middleware(['auth', 'role:pegawai'])
         Route::post('/lembur/{overtimeRequest}/selesai', [OvertimeRequestController::class, 'finish'])->name('lembur.selesai');
         Route::post('/lembur/{overtimeRequest}/bukti', [OvertimeRequestController::class, 'storeProgressPhoto'])->name('lembur.bukti');
         Route::delete('/lembur/{overtimeRequest}', [OvertimeRequestController::class, 'destroy'])->name('lembur.destroy');
+
+        Route::get('/izin', [LeaveRequestController::class, 'index'])->name('izin');
+        Route::post('/izin', [LeaveRequestController::class, 'store'])->name('izin.store');
+        Route::delete('/izin/{leaveRequest}', [LeaveRequestController::class, 'destroy'])->name('izin.destroy');
     });
 
 Route::middleware(['auth', 'role:admin'])
@@ -71,6 +76,11 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/lembur/{overtimeRequest}/reject', [Admin\OvertimeRequestController::class, 'reject'])->name('lembur.reject');
         Route::put('/lembur/{overtimeRequest}', [Admin\OvertimeRequestController::class, 'update'])->name('lembur.update');
         Route::delete('/lembur/{overtimeRequest}', [Admin\OvertimeRequestController::class, 'destroy'])->name('lembur.destroy');
+
+        Route::get('/izin', [Admin\LeaveRequestController::class, 'index'])->name('izin.index');
+        Route::post('/izin/{leaveRequest}/approve', [Admin\LeaveRequestController::class, 'approve'])->name('izin.approve');
+        Route::post('/izin/{leaveRequest}/reject', [Admin\LeaveRequestController::class, 'reject'])->name('izin.reject');
+        Route::delete('/izin/{leaveRequest}', [Admin\LeaveRequestController::class, 'destroy'])->name('izin.destroy');
 
         Route::get('/rekap-gaji', [Admin\PayrollController::class, 'index'])->name('payroll.index');
         Route::get('/rekap-gaji/export', [Admin\PayrollController::class, 'export'])->name('payroll.export');

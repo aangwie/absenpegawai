@@ -48,23 +48,17 @@
     </section>
 
     @if ($today->isSunday() && $todayAttendance === null)
-        <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-3">
-                <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-sky-600 dark:text-sky-400" />
                 <div>
-                    <p class="text-sm font-semibold text-amber-900 dark:text-amber-100">Hari ini hari Minggu (hari libur)</p>
-                    <p class="text-sm text-amber-700 dark:text-amber-300">
-                        @if ($todayOvertimeRequest?->isApproved())
-                            Lembur Anda sudah disetujui. Silakan melakukan absen masuk.
-                        @elseif ($todayOvertimeRequest?->isPending())
-                            Pengajuan lembur Anda masih menunggu persetujuan admin.
-                        @else
-                            Ingin masuk hari ini? Ajukan lembur terlebih dahulu dan tunggu persetujuan admin.
-                        @endif
+                    <p class="text-sm font-semibold text-sky-900 dark:text-sky-100">Hari ini hari Minggu — absensi tetap dibuka</p>
+                    <p class="text-sm text-sky-700 dark:text-sky-300">
+                        Anda bisa absen masuk seperti hari biasa. Bila hari ini libur, ajukan ijin agar tercatat resmi.
                     </p>
                 </div>
             </div>
-            <a href="{{ route('pegawai.lembur') }}" class="btn-primary shrink-0 bg-amber-600 hover:bg-amber-700">Ajukan Lembur</a>
+            <a href="{{ route('pegawai.izin') }}" class="btn-secondary shrink-0">Ajukan Ijin</a>
         </div>
     @endif
 
@@ -125,8 +119,10 @@
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
                                     @if ($day['attendance'])
                                         {{ $day['attendance']->check_in_at->format('H:i') }} – {{ $day['attendance']->check_out_at?->format('H:i') ?? 'belum pulang' }}
+                                    @elseif ($day['leave'])
+                                        {{ $day['leave']->typeLabel() }} (disetujui)
                                     @elseif ($day['is_sunday'])
-                                        Hari libur
+                                        Hari Minggu
                                     @else
                                         Tidak ada absensi
                                     @endif
@@ -134,12 +130,13 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pl-14 sm:pl-0">
-                            @if ($day['is_sunday'])
-                                @if ($day['has_approved_overtime'])
-                                    <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Lembur disetujui</span>
-                                @else
-                                    <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">Libur</span>
-                                @endif
+                            @if ($day['leave'])
+                                <span class="badge bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-sky-600/20 dark:ring-sky-500/30">{{ $day['leave']->typeLabel() }}</span>
+                            @elseif ($day['is_sunday'])
+                                <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">Minggu</span>
+                            @endif
+                            @if ($day['has_approved_overtime'])
+                                <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Lembur disetujui</span>
                             @endif
                             @if ($day['overtime_minutes'] > 0)
                                 <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">+{{ duration_label($day['overtime_minutes']) }} lembur</span>

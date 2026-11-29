@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Services\PayrollService;
@@ -31,7 +32,12 @@ class DashboardController extends Controller
             ->map(fn (OvertimeRequest $overtime) => $overtime->requested_date->toDateString())
             ->all();
 
-        $lastSixDays = collect(range(5, 0))->map(function (int $daysAgo) use ($today, $attendances, $approvedOvertimeDates, $setting) {
+        $approvedLeaves = $user->leaveRequests()
+            ->approved()
+            ->overlapping($startDate, $today)
+            ->get();
+
+        $lastSixDays = collect(range(5, 0))->map(function (int $daysAgo) use ($today, $attendances, $approvedOvertimeDates, $approvedLeaves, $setting) {
             $date = $today->copy()->subDays($daysAgo);
             $attendance = $attendances->get($date->toDateString());
             $workedMinutes = $attendance?->worked_minutes ?? 0;
@@ -43,6 +49,7 @@ class DashboardController extends Controller
                 'overtime_minutes' => $attendance ? $attendance->overtimeMinutes($setting) : 0,
                 'is_sunday' => $date->isSunday(),
                 'has_approved_overtime' => in_array($date->toDateString(), $approvedOvertimeDates, true),
+                'leave' => $approvedLeaves->first(fn (LeaveRequest $leave) => $leave->coversDate($date)),
             ];
         });
 

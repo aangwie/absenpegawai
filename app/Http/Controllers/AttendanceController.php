@@ -122,10 +122,6 @@ class AttendanceController extends Controller
             return back()->with('error', 'Absen masuk hanya dapat dilakukan pukul '.AttendanceSchedule::checkInLabel().'.');
         }
 
-        if ($today->isSunday() && ! $user->approvedOvertimeRequestFor($today)) {
-            return back()->with('error', 'Hari Minggu adalah hari libur. Ajukan lembur dan tunggu persetujuan admin sebelum absen.');
-        }
-
         $photo = $request->file('photo');
         $photoPath = PhotoStorage::store($photo, 'attendance/'.$today->format('Y/m'));
 

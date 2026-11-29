@@ -528,13 +528,18 @@ class _AttendanceCard extends StatelessWidget {
           ],
           if (status != null && status.isSunday && !status.hasCheckedIn) ...[
             const SizedBox(height: 8),
-            Text(
-              status.hasApprovedOvertime
-                  ? 'Hari Minggu: absensi dibuka karena lembur Anda disetujui.'
-                  : 'Hari Minggu adalah hari libur. Ajukan lembur untuk dapat absen.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+            Row(
+              children: [
+                Icon(Icons.sunny, size: 14, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Hari Minggu tetap bisa absen seperti hari biasa. '
+                    'Bila libur, ajukan Ijin lewat menu Ijin.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: accent),
+                  ),
+                ),
+              ],
             ),
           ],
           const SizedBox(height: 16),
@@ -726,14 +731,18 @@ class _DayRow extends StatelessWidget {
     return ListTile(
       dense: true,
       leading: Icon(
-        day.isSunday
-            ? Icons.beach_access_outlined
-            : (day.hasAttendance
-                ? Icons.check_circle_outline
-                : Icons.remove_circle_outline),
+        day.hasAttendance
+            ? Icons.check_circle_outline
+            : (day.leaveLabel != null
+                ? Icons.event_note_outlined
+                : (day.isSunday
+                    ? Icons.beach_access_outlined
+                    : Icons.remove_circle_outline)),
         color: day.hasAttendance
             ? Colors.teal
-            : theme.colorScheme.outline,
+            : (day.leaveLabel != null
+                ? const Color(0xFF0284C7)
+                : theme.colorScheme.outline),
         size: 20,
       ),
       title: Text(
@@ -743,14 +752,12 @@ class _DayRow extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        day.isSunday
-            ? (day.hasApprovedOvertime
-                ? 'Lembur disetujui'
-                : 'Hari libur (Minggu)')
-            : (day.hasAttendance
-                ? 'Masuk ${day.checkInTime ?? '--:--'} • '
-                    'Pulang ${day.checkOutTime ?? '--:--'}'
-                : 'Tidak ada absensi'),
+        day.hasAttendance
+            ? 'Masuk ${day.checkInTime ?? '--:--'} • '
+                'Pulang ${day.checkOutTime ?? '--:--'}'
+            : (day.leaveLabel != null
+                ? '${day.leaveLabel} (disetujui)'
+                : (day.isSunday ? 'Hari Minggu' : 'Tidak ada absensi')),
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),

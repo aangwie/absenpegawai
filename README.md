@@ -11,7 +11,9 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Absen masuk & pulang wajib menyertakan foto yang diambil langsung dari kamera** (tanpa unggah dari galeri; foto dikompres di browser sebelum diunggah).
 - Dashboard berisi jam kerja & lembur **6 hari terakhir**, status absensi hari ini, serta estimasi gaji bulan berjalan.
 - Riwayat absensi bulan berjalan lengkap dengan foto dan durasi kerja.
-- **Pengajuan lembur hari Minggu** (hari libur) yang harus disetujui admin sebelum bisa absen.
+- **Pengajuan lembur** yang harus disetujui admin (termasuk untuk kerja di hari Minggu bila ingin dihitung sebagai lembur).
+- **Hari Minggu kini tetap bisa absen** seperti hari biasa tanpa perlu pengajuan lembur lebih dulu.
+- **Menu Ijin** untuk mengajukan ijin, sakit, atau cuti beserta rentang tanggal dan keterangan; pengajuan harus disetujui admin dan hari yang disetujui ditandai pada dashboard.
 - Setelah pengajuan lembur disetujui, halaman **Lembur** menampilkan **hitung mundur** sesi lembur (langsung berjalan tanpa perlu memuat ulang halaman) beserta tombol **Akhiri Lembur**.
 - Mengakhiri lembur wajib menyertakan **foto bukti dari kamera**. Sesi berhenti otomatis saat batas waktu habis, dan durasi yang dibayar mengikuti waktu lembur benar-benar diakhiri.
 - Selama sesi lembur berjalan, tersedia form **Ambil Bukti Proses Lembur** untuk memotret kondisi pekerjaan langsung dari kamera perangkat (bisa berkali-kali) sebagai bukti proses.
@@ -26,6 +28,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - Monitoring absensi per bulan/per pegawai dengan pratinjau foto, plus **hapus massal**: centang beberapa baris (atau pilih semua pada halaman), lalu konfirmasi lewat **SweetAlert2** sebelum catatan absensi beserta fotonya dihapus.
 - Persetujuan/penolakan pengajuan lembur disertai catatan admin (langsung dari tabel). Setiap pengajuan juga dapat **diedit** (tanggal, alasan, batas jam lembur, catatan admin) atau **dihapus**; penghapusan sekaligus menghilangkan riwayat lembur pada halaman pegawai.
 - Foto **bukti lembur** yang diambil pegawai dari kamera ditampilkan pada tabel persetujuan lembur (bisa diperbesar).
+- **Persetujuan Ijin** (`/admin/izin`): setujui/tolak pengajuan ijin, sakit, dan cuti pegawai beserta catatan admin; pengajuan yang sudah diproses tidak dapat disetujui ulang.
 - **Rekap gaji bulanan** seluruh pegawai, rincian harian per pegawai, serta ekspor **Excel (.xlsx)** dan CSV. Berkas Excel memakai judul **“Rekap Gaji Pegawai Periode Bulan <Bulan> <Tahun>”** sesuai bulan yang dipilih.
 - **Halaman Pengaturan** (`/admin/pengaturan`):
   - Simpan repository, branch, dan **personal access token GitHub** (`github_pat_...`) — token tersimpan terenkripsi.
@@ -267,6 +270,8 @@ Autentikasi memakai **Laravel Sanctum bearer token**.
 | `GET` | `/api/attendance?month=YYYY-MM` | Riwayat absensi bulanan |
 | `GET` | `/api/recap?month=YYYY-MM` | Rekap kerja & upah bulanan |
 | `GET/POST` | `/api/overtime` | Daftar & pengajuan lembur |
+| `GET/POST` | `/api/leaves` | Daftar & pengajuan ijin/sakit/cuti |
+| `DELETE` | `/api/leaves/{id}` | Batalkan pengajuan ijin yang masih pending |
 | `DELETE` | `/api/overtime/{id}` | Batalkan pengajuan pending |
 | `POST` | `/api/overtime/{id}/finish` · `/progress-photo` | Akhiri sesi · foto bukti proses |
 
