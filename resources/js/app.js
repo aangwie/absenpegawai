@@ -7,6 +7,7 @@ import './csrf';
 import './update-terminal';
 import './lightbox';
 import './bulk-delete';
+import './geofence-map';
 
 /*
  * Progressive Web App

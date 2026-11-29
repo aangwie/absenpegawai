@@ -34,7 +34,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **Repository & branch bersifat tetap (readonly)** dan hanya **personal access token GitHub** (`github_pat_...`) yang perlu diisi — token tersimpan terenkripsi.
   - **Test koneksi** ke GitHub dan tombol **Update aplikasi** (unduh branch terbaru, timpa berkas aplikasi, opsi `composer install`, migrasi, dan clear cache).
   - **3 tombol utilitas hosting**: jalankan migrasi (`php artisan migrate --force`), clear cache (`php artisan optimize:clear`), dan buat symlink storage (`php artisan storage:link`), lengkap dengan output perintah terakhir.
-  - **Area absensi (geofence)**: titik pusat (latitude/longitude) + radius maksimal **30 km**; absen di luar radius ditolak.
+  - **Area absensi (geofence)**: pilih **checkpoint pada peta** (Leaflet + OpenStreetMap) — latitude & longitude terisi otomatis dan **readonly**; radius maksimal **30 km**; absen di luar radius ditolak.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
 
 ### Warna kartu
@@ -297,12 +297,25 @@ dan tombol kamera/kirim dinonaktifkan.
 ### Area absensi (geofence)
 
 Admin dapat membatasi area absensi pada **radius maksimal 30 km** dari titik
-pusat kantor (`/admin/pengaturan`). Bila aktif:
+pusat kantor (`/admin/pengaturan`):
+
+- Titik pusat ditentukan dengan **klik pada peta** (Leaflet + OpenStreetMap,
+  tanpa API key). Marker dapat digeser, dan tersedia tombol **Gunakan lokasi
+  saya** serta **Hapus titik**.
+- Latitude & longitude **terisi otomatis dan readonly** — tidak bisa diketik
+  manual, sehingga koordinat selalu konsisten dengan checkpoint yang dipilih.
+- Lingkaran radius langsung tergambar pada peta dan ikut berubah saat radius
+  diubah.
+
+Bila geofence aktif:
 
 - Server menolak absen di luar radius (HTTP 422) dengan menyebut jarak aktual.
 - Aplikasi Android menerima `geofence` dari `/api/dashboard` & `/api/overtime`,
   menampilkan **jarak ke titik pusat**, dan **mengunci kamera** bila di luar
   radius — sebelum request dikirim.
+
+> Peta membutuhkan koneksi internet untuk memuat tile OpenStreetMap. Untuk
+> trafik produksi yang tinggi, pertimbangkan penyedia tile sendiri/berbayar.
 
 ### Tanpa informasi gaji di Android
 

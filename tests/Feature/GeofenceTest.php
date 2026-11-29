@@ -246,6 +246,63 @@ class GeofenceTest extends TestCase
             ->assertSee('Simpan Area Absensi');
     }
 
+    /**
+     * Admin menentukan titik pusat lewat peta; latitude/longitude hanya
+     * terisi otomatis (readonly), bukan diketik manual.
+     */
+    public function test_geofence_form_provides_map_picker_with_readonly_coordinates(): void
+    {
+        $response = $this->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.pengaturan.index'));
+
+        $response->assertOk();
+
+        $html = $response->getContent();
+
+        // Kontainer peta + target input untuk diisi otomatis.
+        $this->assertStringContainsString('data-geofence-map', $html);
+        $this->assertStringContainsString('data-geofence-canvas', $html);
+        $this->assertStringContainsString('data-geofence-locate', $html);
+        $this->assertStringContainsString('data-geofence-reset', $html);
+        $this->assertStringContainsString('data-latitude-target="geofence_latitude"', $html);
+        $this->assertStringContainsString('data-longitude-target="geofence_longitude"', $html);
+
+        // Latitude & longitude wajib readonly.
+        $this->assertMatchesRegularExpression(
+            '/<input[^>]*id="geofence_latitude"[^>]*readonly/s',
+            $html,
+            'Input latitude harus readonly.'
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input[^>]*id="geofence_longitude"[^>]*readonly/s',
+            $html,
+            'Input longitude harus readonly.'
+        );
+
+        // Radius tetap dapat diubah admin.
+        $this->assertMatchesRegularExpression(
+            '/<input[^>]*id="geofence_radius_km"(?![^>]*readonly)/s',
+            $html,
+            'Input radius tidak boleh readonly.'
+        );
+    }
+
+    public function test_geofence_accepts_coordinates_produced_by_the_map(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        // Nilai persis seperti yang dihasilkan peta (7 desimal).
+        $this->actingAs($admin)->put(route('admin.pengaturan.geofence'), [
+            Geofence::KEY_ENABLED => '1',
+            Geofence::KEY_LATITUDE => '-6.2154161',
+            Geofence::KEY_LONGITUDE => '111.0927795',
+            Geofence::KEY_RADIUS_KM => '30',
+        ])->assertSessionHas('success');
+
+        $this->assertTrue(Geofence::isEnabled());
+        $this->assertSame(30.0, Geofence::radiusKm());
+    }
+
     public function test_employee_cannot_change_geofence(): void
     {
         $this->actingAs($this->employee())

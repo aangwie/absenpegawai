@@ -102,26 +102,71 @@
                         </span>
                     </label>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="{{ \App\Support\Geofence::KEY_LATITUDE }}" class="label">Latitude pusat</label>
-                            <input id="{{ \App\Support\Geofence::KEY_LATITUDE }}" name="{{ \App\Support\Geofence::KEY_LATITUDE }}"
-                                   type="number" step="any" inputmode="decimal" class="input font-mono"
-                                   value="{{ old(\App\Support\Geofence::KEY_LATITUDE, $geofence['latitude']) }}"
-                                   placeholder="-6.2154161">
-                            @error(\App\Support\Geofence::KEY_LATITUDE)
-                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Titik pusat (checkpoint)</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-geofence-locate
+                                        class="btn-secondary !px-3 !py-1.5 text-xs">
+                                    <x-icon name="map-pin" class="size-3.5" />
+                                    Gunakan lokasi saya
+                                </button>
+                                <button type="button" data-geofence-reset
+                                        class="btn-ghost !px-3 !py-1.5 text-xs">
+                                    <x-icon name="x-mark" class="size-3.5" />
+                                    Hapus titik
+                                </button>
+                            </div>
                         </div>
-                        <div>
-                            <label for="{{ \App\Support\Geofence::KEY_LONGITUDE }}" class="label">Longitude pusat</label>
-                            <input id="{{ \App\Support\Geofence::KEY_LONGITUDE }}" name="{{ \App\Support\Geofence::KEY_LONGITUDE }}"
-                                   type="number" step="any" inputmode="decimal" class="input font-mono"
-                                   value="{{ old(\App\Support\Geofence::KEY_LONGITUDE, $geofence['longitude']) }}"
-                                   placeholder="111.0927795">
-                            @error(\App\Support\Geofence::KEY_LONGITUDE)
-                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
+
+                        <div
+                            data-geofence-map
+                            data-latitude-target="{{ \App\Support\Geofence::KEY_LATITUDE }}"
+                            data-longitude-target="{{ \App\Support\Geofence::KEY_LONGITUDE }}"
+                            data-radius-target="{{ \App\Support\Geofence::KEY_RADIUS_KM }}"
+                            class="mt-2 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800"
+                        >
+                            <div data-geofence-canvas class="h-64 w-full sm:h-80" style="background: #e2e8f0;"></div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/50">
+                                <p class="font-mono text-[11px] text-slate-600 dark:text-slate-400" data-geofence-status>Memuat peta…</p>
+                                <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300" data-geofence-radius-label></p>
+                            </div>
+                        </div>
+
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            Klik peta untuk menandai titik pusat kantor. Latitude &amp; longitude terisi otomatis
+                            dan tidak dapat diubah manual.
+                        </p>
+
+                        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="{{ \App\Support\Geofence::KEY_LATITUDE }}" class="label">
+                                    Latitude pusat
+                                    <span class="badge ml-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-700">Terkunci</span>
+                                </label>
+                                <input id="{{ \App\Support\Geofence::KEY_LATITUDE }}" name="{{ \App\Support\Geofence::KEY_LATITUDE }}"
+                                       type="text" class="input cursor-not-allowed bg-slate-100 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                       value="{{ old(\App\Support\Geofence::KEY_LATITUDE, $geofence['latitude']) }}"
+                                       placeholder="Pilih checkpoint pada peta"
+                                       readonly aria-readonly="true" tabindex="-1" autocomplete="off">
+                                @error(\App\Support\Geofence::KEY_LATITUDE)
+                                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="{{ \App\Support\Geofence::KEY_LONGITUDE }}" class="label">
+                                    Longitude pusat
+                                    <span class="badge ml-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-700">Terkunci</span>
+                                </label>
+                                <input id="{{ \App\Support\Geofence::KEY_LONGITUDE }}" name="{{ \App\Support\Geofence::KEY_LONGITUDE }}"
+                                       type="text" class="input cursor-not-allowed bg-slate-100 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                       value="{{ old(\App\Support\Geofence::KEY_LONGITUDE, $geofence['longitude']) }}"
+                                       placeholder="Pilih checkpoint pada peta"
+                                       readonly aria-readonly="true" tabindex="-1" autocomplete="off">
+                                @error(\App\Support\Geofence::KEY_LONGITUDE)
+                                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
                     </div>
                     <div>
