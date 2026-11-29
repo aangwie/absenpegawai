@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\Geotag;
 use App\Models\SalarySetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -203,6 +205,53 @@ class AdminTest extends TestCase
         $this->actingAs($admin)->get(route('admin.absensi.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.lembur.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.pegawai.index'))->assertOk();
+    }
+
+    /**
+     * Lokasi absen (geotag) harus tampil sebagai tautan yang membuka Google Maps.
+     */
+    public function test_attendance_monitoring_shows_clickable_google_maps_location(): void
+    {
+        $employee = User::factory()->create();
+
+        $attendance = Attendance::create([
+            'user_id' => $employee->id,
+            'work_date' => '2026-11-02',
+            'check_in_at' => '2026-11-02 08:00:00',
+            'worked_minutes' => 0,
+        ]);
+
+        $attendance->geotags()->create([
+            'kind' => Geotag::KIND_CHECK_IN,
+            'latitude' => -6.2154161,
+            'longitude' => 111.0927795,
+            'accuracy' => 12.5,
+            'address' => 'Jl. Uji Lokasi Absen',
+            'captured_at' => '2026-11-02 08:00:00',
+        ]);
+
+        $response = $this->actingAs($this->admin())
+            ->get(route('admin.absensi.index', ['month' => '2026-11']));
+
+        $response->assertOk()
+            ->assertSee('https://www.google.com/maps?q=-6.2154161,111.0927795', false)
+            ->assertSee('Jl. Uji Lokasi Absen')
+            ->assertSee('Masuk: Jl. Uji Lokasi Absen')
+            ->assertSee('target="_blank"', false)
+            ->assertSee('buka di Google Maps');
+    }
+
+    /**
+     * Ikon harus selalu punya lebar/tinggi eksplisit agar tidak membesar
+     * memenuhi halaman ketika kelas CSS belum tersedia.
+     */
+    public function test_icon_component_always_renders_explicit_size(): void
+    {
+        $html = Blade::render('<x-icon name="map-pin" class="size-3" />');
+
+        $this->assertStringContainsString('width="12"', $html);
+        $this->assertStringContainsString('height="12"', $html);
+        $this->assertStringContainsString('viewBox="0 0 24 24"', $html);
     }
 
     public function test_employee_cannot_update_salary_settings(): void

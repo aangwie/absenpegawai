@@ -172,18 +172,23 @@
                                         ])->filter();
                                     @endphp
                                     @if ($geotagRows->isNotEmpty())
-                                        <div class="mt-1.5 space-y-1">
+                                        <div class="mt-2 space-y-1">
                                             @foreach ($geotagRows as $geotagLabel => $geotag)
+                                                @php
+                                                    $geotagText = $geotag->address ?: $geotag->coordinateLabel();
+                                                    $geotagTitle = $geotagLabel.' · '.$geotag->coordinateLabel()
+                                                        .($geotag->accuracyLabel() ? ' · '.$geotag->accuracyLabel() : '')
+                                                        .' — buka di Google Maps';
+                                                @endphp
                                                 <a href="{{ $geotag->mapsUrl() }}"
                                                    target="_blank"
                                                    rel="noopener noreferrer"
-                                                   class="inline-flex max-w-[190px] items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline dark:text-brand-300"
-                                                   title="{{ $geotag->coordinateLabel() }}{{ $geotag->accuracyLabel() ? ' · '.$geotag->accuracyLabel() : '' }}">
+                                                   class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 hover:text-brand-800 dark:bg-slate-800 dark:text-brand-300 dark:hover:bg-slate-700"
+                                                   style="max-width: 200px;"
+                                                   title="{{ $geotagTitle }}"
+                                                   aria-label="{{ $geotagTitle }}">
                                                     <x-icon name="map-pin" class="size-3 shrink-0" />
-                                                    <span class="truncate">
-                                                        {{ $geotagLabel }}:
-                                                        {{ $geotag->address ?: $geotag->coordinateLabel() }}
-                                                    </span>
+                                                    <span class="truncate" style="min-width: 0;">{{ $geotagLabel }}: {{ $geotagText }}</span>
                                                 </a>
                                             @endforeach
                                         </div>
