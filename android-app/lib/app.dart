@@ -79,22 +79,31 @@ class _SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const MedianetLogo(size: 96, gradient: LinearGradient(
-                colors: [Colors.white24, Colors.white10],
-              )),
-              const SizedBox(height: 24),
+              const MedianetLogo.letter(size: 92),
+              const SizedBox(height: 6),
+              Text(
+                'MEDIANET',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3.4,
+                ),
+              ),
+              const SizedBox(height: 30),
               const SizedBox(
-                width: 26,
-                height: 26,
+                width: 24,
+                height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.4,
                   valueColor: AlwaysStoppedAnimation(Colors.white),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Text(
                 'Menyiapkan sesi…',
                 style: TextStyle(
+                  fontSize: 12,
                   color: Colors.white.withValues(alpha: 0.9),
                   fontWeight: FontWeight.w600,
                 ),

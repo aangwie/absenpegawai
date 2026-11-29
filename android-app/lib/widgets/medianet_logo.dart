@@ -13,7 +13,15 @@ class MedianetLogo extends StatelessWidget {
     this.radius,
     this.showShadow = true,
     this.gradient = AppTheme.emeraldGradient,
+    this.bare = false,
   });
+
+  /// Huruf M putih tanpa kotak latar — dipakai di atas latar emerald.
+  const MedianetLogo.letter({super.key, this.size = 96})
+      : radius = null,
+        showShadow = false,
+        gradient = AppTheme.emeraldGradient,
+        bare = true;
 
   final double size;
 
@@ -23,8 +31,30 @@ class MedianetLogo extends StatelessWidget {
   final bool showShadow;
   final Gradient gradient;
 
+  /// Bila true, hanya huruf M yang digambar (tanpa kotak latar).
+  final bool bare;
+
   @override
   Widget build(BuildContext context) {
+    final letter = Text(
+      'M',
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: size * 0.56,
+        fontWeight: FontWeight.w900,
+        height: 1,
+        letterSpacing: -size * 0.02,
+      ),
+    );
+
+    if (bare) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(child: letter),
+      );
+    }
+
     final corner = radius ?? size * 0.26;
 
     return Container(
@@ -44,16 +74,7 @@ class MedianetLogo extends StatelessWidget {
             : null,
       ),
       alignment: Alignment.center,
-      child: Text(
-        'M',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: size * 0.56,
-          fontWeight: FontWeight.w900,
-          height: 1,
-          letterSpacing: -size * 0.02,
-        ),
-      ),
+      child: letter,
     );
   }
 }
