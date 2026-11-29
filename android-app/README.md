@@ -8,6 +8,9 @@ induk (`../`).
 
 **Unduh APK terbaru:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
+> Repository **private** (menyimpan kredensial Firebase), sehingga tautan APK
+> perlu login GitHub. Bagikan berkas APK-nya langsung ke pegawai.
+
 ## Fitur
 
 | Layar | Fungsi |

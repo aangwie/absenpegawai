@@ -213,6 +213,11 @@ yang berada di folder [`android-app/`](android-app/README.md).
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
+> Repository ini **private** (berisi kredensial Firebase). Tautan APK di atas
+> hanya bisa dibuka setelah login ke akun GitHub yang punya akses ke repo.
+> Untuk membagikan APK ke pegawai, unduh sekali lalu kirim berkasnya langsung
+> (WhatsApp/Google Drive/internal) atau sediakan di server sendiri.
+
 ### Menjalankan
 
 ```powershell
