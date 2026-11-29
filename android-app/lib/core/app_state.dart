@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../models/user.dart';
 import 'absen_service.dart';
 import 'api_client.dart';
+import 'api_exception.dart';
 import 'app_config.dart';
 import 'approval_watcher.dart';
 import 'fcm_service.dart';
@@ -14,6 +15,24 @@ import 'session_store.dart';
 
 /// Status sesi aplikasi: memuat, belum masuk, atau sudah masuk.
 enum AuthStatus { loading, unauthenticated, authenticated }
+
+/// Status pendaftaran notifikasi push (FCM) pada perangkat ini.
+enum PushStatus {
+  /// Belum dicek.
+  unknown,
+
+  /// Sedang mendaftarkan token ke server.
+  registering,
+
+  /// Token berhasil didapat & dikirim ke server.
+  registered,
+
+  /// Firebase tidak tersedia / token gagal didapat.
+  unavailable,
+
+  /// Token didapat, tetapi gagal dikirim ke server (mis. jaringan/API).
+  failed,
+}
 
 /// State global aplikasi (auth + service API + notifikasi).
 class AppState extends ChangeNotifier {
@@ -42,6 +61,20 @@ class AppState extends ChangeNotifier {
 
   StreamSubscription<String>? _tokenRefreshSubscription;
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
+
+  /// Status pendaftaran push (untuk ditampilkan di layar Profil).
+  PushStatus _pushStatus = PushStatus.unknown;
+
+  PushStatus get pushStatus => _pushStatus;
+
+  String? _pushError;
+
+  String? get pushError => _pushError;
+
+  String? _pushToken;
+
+  /// Token FCM perangkat (dipotong saat ditampilkan).
+  String? get pushToken => _pushToken;
 
   AuthStatus _status = AuthStatus.loading;
   AuthStatus get status => _status;
@@ -134,13 +167,11 @@ class AppState extends ChangeNotifier {
 
     await fcm.registerBackgroundHandler();
 
-    final token = await fcm.token();
+    await registerDeviceToken();
 
-    if (token != null) {
-      await _registerToken(token);
-    }
-
-    _tokenRefreshSubscription ??= fcm.onTokenRefresh.listen(_registerToken);
+    _tokenRefreshSubscription ??= fcm.onTokenRefresh.listen((token) {
+      unawaited(registerDeviceToken(token: token));
+    });
 
     _foregroundSubscription ??= fcm.onForegroundMessage.listen((message) {
       final notification = message.notification;
@@ -161,14 +192,56 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  Future<void> _registerToken(String token) async {
+  /// Daftarkan token FCM perangkat ke server (dipanggil otomatis & manual).
+  ///
+  /// Mengembalikan true bila server menerima token. Kegagalan disimpan pada
+  /// [pushError] agar dapat ditampilkan di layar Profil.
+  Future<bool> registerDeviceToken({String? token}) async {
+    if (_status != AuthStatus.authenticated) {
+      return false;
+    }
+
+    _pushStatus = PushStatus.registering;
+    _pushError = null;
+    notifyListeners();
+
+    final resolved = token ?? await fcm.token();
+
+    if (resolved == null || resolved.isEmpty) {
+      _pushStatus = PushStatus.unavailable;
+      _pushError = fcm.lastError ??
+          'Token FCM belum didapat. Pastikan Google Play Services aktif, '
+              'internet tersedia, dan APK yang dipasang versi terbaru.';
+      notifyListeners();
+
+      return false;
+    }
+
+    _pushToken = resolved;
+
     try {
       await _service.registerDeviceToken(
-        token: token,
+        token: resolved,
         deviceName: defaultTargetPlatform.name,
       );
-    } catch (_) {
-      // Abaikan: pendaftaran diulang saat aplikasi dibuka berikutnya.
+
+      _pushStatus = PushStatus.registered;
+      _pushError = null;
+      notifyListeners();
+
+      return true;
+    } on ApiException catch (error) {
+      _pushStatus = PushStatus.failed;
+      _pushError = error.message;
+      notifyListeners();
+
+      return false;
+    } catch (error) {
+      _pushStatus = PushStatus.failed;
+      _pushError = 'Gagal mengirim token ke server: $error';
+      notifyListeners();
+
+      return false;
     }
   }
 

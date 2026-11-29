@@ -44,12 +44,20 @@ class FcmService {
 
   String? _latestToken;
 
+  String? _lastError;
+
   StreamSubscription<String>? _registeredSubscription;
 
   final StreamController<String> _tokenController =
       StreamController<String>.broadcast();
 
   bool get isAvailable => _initialized;
+
+  /// Pesan kesalahan terakhir saat menyiapkan Firebase/token (untuk diagnosa).
+  String? get lastError => _lastError;
+
+  /// Token FCM yang sudah didapat (null bila belum).
+  String? get currentToken => _latestToken;
 
   /// Inisialisasi Firebase & minta izin notifikasi.
   Future<bool> init() async {
@@ -58,13 +66,17 @@ class FcmService {
     }
 
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      _lastError = 'FCM hanya tersedia pada perangkat Android.';
+
       return false;
     }
 
     try {
       await Firebase.initializeApp();
-    } catch (_) {
+    } catch (error) {
       // google-services.json belum ada / konfigurasi tidak valid.
+      _lastError = 'Firebase gagal diinisialisasi: $error';
+
       return false;
     }
 
@@ -89,13 +101,17 @@ class FcmService {
       _registeredSubscription ??=
           _messaging!.onRegistered.listen((token) {
         _latestToken = token;
+        _lastError = null;
         _tokenController.add(token);
       });
 
       _initialized = true;
+      _lastError = null;
 
       return true;
-    } catch (_) {
+    } catch (error) {
+      _lastError = 'Firebase Messaging gagal disiapkan: $error';
+
       return false;
     }
   }
@@ -121,8 +137,13 @@ class FcmService {
           .first
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
+      _lastError = 'Token FCM tidak diterima dalam 10 detik. '
+          'Pastikan Google Play Services aktif dan internet tersedia.';
+
       return _latestToken;
-    } catch (_) {
+    } catch (error) {
+      _lastError = 'Gagal mengambil token FCM: $error';
+
       return _latestToken;
     }
   }

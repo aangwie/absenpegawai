@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../app.dart';
 import '../core/app_config.dart';
+import '../core/app_state.dart';
 import '../core/app_theme.dart';
 import '../models/user.dart';
 import '../widgets/common.dart';
@@ -47,6 +48,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => _busy = false);
       }
     }
+  }
+
+  Future<void> _retryPushRegistration() async {
+    setState(() => _busy = true);
+
+    final state = AppScope.of(context);
+    final ok = await state.registerDeviceToken();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() => _busy = false);
+
+    showMessage(
+      context,
+      ok
+          ? 'Perangkat berhasil didaftarkan untuk notifikasi push.'
+          : (state.pushError ?? 'Gagal mendaftarkan perangkat.'),
+      error: !ok,
+    );
   }
 
   Future<void> _logout() async {
@@ -224,6 +246,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: _busy ? null : _enableNotifications,
               ),
               const Divider(height: 1),
+              _PushStatusTile(
+                status: state.pushStatus,
+                error: state.pushError,
+                token: state.pushToken,
+                busy: _busy,
+                onRetry: _retryPushRegistration,
+              ),
+              const Divider(height: 1),
               const ListTile(
                 leading: Icon(Icons.info_outline),
                 title: Text('Versi Aplikasi'),
@@ -316,3 +346,111 @@ class _InfoSection extends StatelessWidget {
     );
   }
 }
+
+/// Status pendaftaran notifikasi push (FCM) + tombol daftar ulang.
+class _PushStatusTile extends StatelessWidget {
+  const _PushStatusTile({
+    required this.status,
+    required this.error,
+    required this.token,
+    required this.busy,
+    required this.onRetry,
+  });
+
+  final PushStatus status;
+  final String? error;
+  final String? token;
+  final bool busy;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    final (IconData icon, Color color, String label) = switch (status) {
+      PushStatus.registered => (
+          Icons.cloud_done_outlined,
+          const Color(0xFF059669),
+          'Aktif',
+        ),
+      PushStatus.registering => (
+          Icons.cloud_sync_outlined,
+          const Color(0xFF0284C7),
+          'Mendaftarkan…',
+        ),
+      PushStatus.failed => (
+          Icons.cloud_off_outlined,
+          const Color(0xFFDC2626),
+          'Gagal terdaftar',
+        ),
+      PushStatus.unavailable => (
+          Icons.cloud_off_outlined,
+          const Color(0xFFD97706),
+          'Tidak tersedia',
+        ),
+      PushStatus.unknown => (
+          Icons.cloud_queue_outlined,
+          theme.colorScheme.outline,
+          'Belum dicek',
+        ),
+    };
+
+    final shortToken = token == null
+        ? null
+        : '${token!.substring(0, token!.length.clamp(0, 16))}…';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Notifikasi Push',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: busy ? null : () => onRetry(),
+                child: Text(busy ? 'Proses…' : 'Daftar Ulang'),
+              ),
+            ],
+          ),
+          if (shortToken != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Token: $shortToken',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ],
+          if (error != null && error!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              error!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+

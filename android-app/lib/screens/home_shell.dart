@@ -37,10 +37,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Setiap aplikasi kembali aktif, segarkan pengingat absensi & cek apakah
-    // ada pengajuan lembur/ijin yang sudah diproses admin.
+    // Setiap aplikasi kembali aktif, segarkan pengingat absensi, pastikan token
+    // push masih terdaftar, & cek apakah ada pengajuan yang sudah diproses admin.
     if (state == AppLifecycleState.resumed) {
-      unawaited(AppScope.of(context).syncNotifications());
+      final appState = AppScope.of(context);
+
+      unawaited(appState.registerDeviceToken());
+      unawaited(appState.syncNotifications());
     }
   }
 
