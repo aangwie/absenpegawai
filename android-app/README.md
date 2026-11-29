@@ -190,6 +190,38 @@ flutter build apk --release
 
 Setelah `google-services.json` ada, plugin Firebase otomatis aktif saat build.
 
+### 4. Verifikasi & diagnosa
+
+```bash
+# Cek apakah kredensial server terbaca
+php artisan fcm:test budi@absen.test
+
+# Lihat perangkat yang sudah terdaftar
+php artisan fcm:devices
+php artisan fcm:devices budi@absen.test
+```
+
+**Jika muncul "Pegawai belum memiliki token perangkat"**, artinya APK di HP
+belum berhasil mendaftarkan token (token dikirim oleh **aplikasi**, bukan
+server). Periksa berurutan:
+
+1. **APK di HP sudah versi terbaru?** APK lama tidak mengirim token. Uninstall
+   lalu install APK terbaru (package berubah menjadi `com.medianetkom.net`).
+2. **Sudah login ulang** setelah install APK baru?
+3. Buka aplikasi → tab **Profil** → kartu **Notifikasi Push**:
+   - **Aktif** → token sudah terkirim; jalankan `php artisan fcm:test` lagi.
+   - **Gagal terdaftar** → pesan error ditampilkan di bawahnya (jaringan/server).
+   - **Tidak tersedia** → Google Play Services nonaktif atau tanpa internet.
+   - Tekan **Daftar Ulang** untuk mengirim ulang token.
+4. Pastikan HP punya internet dan **Google Play Services** aktif (emulator
+   tanpa Play Store tidak bisa menerima FCM).
+5. Cek tabel: `php artisan fcm:devices` — bila tetap kosong, lihat
+   `storage/logs/laravel.log` pada server.
+
+> Token yang ditolak Google (mis. aplikasi sudah dicopot) otomatis dihapus dari
+> tabel `device_tokens`, lalu pegawai tinggal membuka aplikasi untuk mendaftar
+> ulang.
+
 ### Cara kerja
 
 | Bagian | Perilaku |
