@@ -261,7 +261,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="stat-icon size-9 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400"><x-icon name="sun" class="size-4" /></span>
-                        <span>Hari Minggu juga bisa absen seperti hari biasa. Jika Anda libur, ajukan <strong class="text-slate-900 dark:text-slate-100">Ijin</strong> lewat menu Ijin agar tercatat resmi.</span>
+                        <span>Hari Minggu diperlakukan sama seperti hari kerja lain (termasuk gaji pokok). Lembur baru dihitung setelah <strong class="text-slate-900 dark:text-slate-100">{{ (float) $setting->overtime_threshold_hours }} jam</strong>. Bila libur, ajukan <strong class="text-slate-900 dark:text-slate-100">Ijin</strong>.</span>
                     </li>
                     <li class="flex gap-3">
                         <span class="stat-icon size-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="camera" class="size-4" /></span>

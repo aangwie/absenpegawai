@@ -19,9 +19,10 @@ class PayrollService
      * - mingguan: (jumlah hari masuk / 4) x gaji mingguan
      * - harian: jumlah hari masuk x gaji harian
      *
-     * Hari dihitung masuk hanya jika absen masuk dan absen pulang sama-sama
-     * ada. Hari Minggu tidak dihitung sebagai hari gaji pokok karena seluruh
-     * jam kerjanya dibayar sebagai lembur (bila disetujui admin).
+     * Hari dihitung masuk jika absen masuk dan absen pulang sama-sama ada.
+     * **Hari Minggu diperlakukan sama seperti hari kerja lain**: ikut dihitung
+     * sebagai hari masuk dan mendapat gaji pokok. Lembur di hari Minggu baru
+     * dihitung setelah batas jam kerja normal, sama seperti hari lainnya.
      *
      * @return array{
      *     employee: User,
@@ -51,21 +52,19 @@ class PayrollService
             ->orderBy('work_date')
             ->get();
 
-        $paidDays = $attendances
-            ->filter(fn (Attendance $attendance) => ! $attendance->work_date->isSunday())
-            ->count();
+        // Seluruh hari kerja (termasuk Minggu) dihitung sebagai hari masuk.
+        $paidDays = $attendances->count();
 
         $rows = $attendances->map(function (Attendance $attendance) use ($setting, $approvedRequests) {
             $approvedRequest = $approvedRequests->get($attendance->work_date->toDateString());
             $overtimeMinutes = $attendance->overtimeMinutes($setting, $approvedRequest);
             $overtimePay = $setting->overtimePay($overtimeMinutes);
-            $isPaidDay = ! $attendance->work_date->isSunday();
-            $basePay = $isPaidDay ? $setting->basePayPerAttendanceDay() : 0.0;
+            $basePay = $setting->basePayPerAttendanceDay();
 
             return [
                 'attendance' => $attendance,
                 'approved_request' => $approvedRequest,
-                'is_paid_day' => $isPaidDay,
+                'is_paid_day' => true,
                 'normal_minutes' => $attendance->normalMinutes($setting),
                 'overtime_minutes' => $overtimeMinutes,
                 'base_pay' => $basePay,
@@ -81,7 +80,7 @@ class PayrollService
             'days' => $paidDays,
             'attendance_records' => $rows->count(),
             'worked_minutes' => (int) $rows->sum(fn (array $row) => $row['attendance']->worked_minutes),
-            'normal_minutes' => (int) $rows->sum(fn (array $row) => $row['is_paid_day'] ? $row['normal_minutes'] : 0),
+            'normal_minutes' => (int) $rows->sum('normal_minutes'),
             'overtime_minutes' => (int) $rows->sum('overtime_minutes'),
             'base_pay' => $basePay,
             'overtime_pay' => $overtimePay,

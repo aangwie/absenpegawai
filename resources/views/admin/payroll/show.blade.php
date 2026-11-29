@@ -126,11 +126,7 @@
                             <td class="table-td">{{ $attendance->check_out_at?->format('H:i') ?? '—' }}</td>
                             <td class="table-td">{{ duration_label($attendance->worked_minutes) }}</td>
                             <td class="table-td">
-                                @if ($row['is_paid_day'])
-                                    {{ duration_label($row['normal_minutes']) }}
-                                @else
-                                    <span class="text-xs text-amber-700 dark:text-amber-300">Libur</span>
-                                @endif
+                                {{ duration_label($row['normal_minutes']) }}
                             </td>
                             <td class="table-td">
                                 @if ($row['overtime_minutes'] > 0)
@@ -145,10 +141,8 @@
                             <td class="table-td">
                                 @if ($setting->pay_mode === \App\Models\SalarySetting::MODE_MONTHLY)
                                     <span class="text-slate-400 dark:text-slate-500">—</span>
-                                @elseif ($row['is_paid_day'])
-                                    {{ rupiah($row['base_pay']) }}
                                 @else
-                                    <span class="text-xs text-amber-700 dark:text-amber-300">Lembur</span>
+                                    {{ rupiah($row['base_pay']) }}
                                 @endif
                             </td>
                             <td class="table-td">{{ rupiah($row['overtime_pay']) }}</td>

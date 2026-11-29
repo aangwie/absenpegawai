@@ -80,14 +80,14 @@ Semua dropdown memakai komponen `<x-searchable-select>`: tombol dropdown dengan 
 | Komponen | Rumus |
 |---|---|
 | Jam kerja | `check_out_at - check_in_at` (menit) |
-| Hari masuk | Absensi dihitung bila `check_in_at` dan `check_out_at` sama-sama terisi (Minggu dikecualikan dari gaji pokok) |
+| Hari masuk | Absensi dihitung bila `check_in_at` dan `check_out_at` sama-sama terisi. **Hari Minggu diperlakukan sama seperti hari kerja lain** (ikut dihitung dan mendapat gaji pokok) |
 | Gaji pokok bulanan | `monthly_rate` (jumlah hari diabaikan) |
 | Gaji pokok mingguan | `(jumlah hari masuk / 4) × weekly_rate` |
 | Gaji pokok harian | `jumlah hari masuk × daily_rate` |
 | Lembur | `min(durasi sesi lembur, approved_hours × 60) / 60 × upah lembur per jam` |
 | Total | gaji pokok + upah lembur |
 
-Lembur hanya dihitung jika pengajuan pegawai sudah disetujui admin. Admin menentukan batas jam lembur (`approved_hours`); kelebihan jam setelah batas tersebut tidak dihitung. Pada hari kerja, sesi lembur dimulai setelah batas jam lembur (default 9 jam) atau saat persetujuan admin pada hari yang sama, mana yang lebih akhir. Pada hari Minggu, sesi dimulai saat absen masuk.
+Lembur hanya dihitung jika pengajuan pegawai sudah disetujui admin. Admin menentukan batas jam lembur (`approved_hours`); kelebihan jam setelah batas tersebut tidak dihitung. Sesi lembur selalu dimulai setelah batas jam kerja normal (default 9 jam) atau saat persetujuan admin pada hari yang sama, mana yang lebih akhir — **berlaku sama untuk hari kerja maupun hari Minggu**.
 
 Selama sesi berjalan, halaman **Lembur** pegawai menampilkan hitung mundur sisa waktu dan tombol **Akhiri Lembur**. Sesi berakhir pada waktu paling awal dari: tombol “Akhiri Lembur” ditekan, batas waktu (`approved_hours`) tercapai (otomatis), atau pegawai absen pulang. Upah lembur dihitung dari durasi sebenarnya tersebut, misalnya disetujui 5 jam tetapi diakhiri setelah 4 jam → dibayar 4 jam.
 

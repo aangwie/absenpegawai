@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OvertimeRequest;
+use App\Models\SalarySetting;
 use App\Rules\AttendancePhoto;
 use App\Support\PhotoStorage;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ class OvertimeRequestController extends Controller
             'requests' => $requests,
             'defaultDate' => Carbon::today(),
             'activeRequest' => $requests->first(fn (OvertimeRequest $overtime) => $overtime->isSessionActive()),
+            'setting' => $request->user()->salarySetting ?? SalarySetting::fallback(),
         ]);
     }
 

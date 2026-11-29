@@ -52,9 +52,9 @@
             <div class="flex items-start gap-3">
                 <x-icon name="sun" class="mt-0.5 size-5 shrink-0 text-sky-600 dark:text-sky-400" />
                 <div>
-                    <p class="text-sm font-semibold text-sky-900 dark:text-sky-100">Hari ini hari Minggu — absensi tetap dibuka</p>
+                    <p class="text-sm font-semibold text-sky-900 dark:text-sky-100">Hari ini hari Minggu — diperlakukan seperti hari kerja</p>
                     <p class="text-sm text-sky-700 dark:text-sky-300">
-                        Anda bisa absen masuk seperti hari biasa. Bila hari ini libur, ajukan ijin agar tercatat resmi.
+                        Absen seperti hari biasa dan tetap mendapat gaji pokok. Bila hari ini libur, ajukan ijin agar tercatat resmi.
                     </p>
                 </div>
             </div>

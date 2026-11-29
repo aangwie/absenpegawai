@@ -191,19 +191,44 @@ class PayrollTest extends TestCase
         $this->assertSame(180, $recap['totals']['overtime_minutes']);
     }
 
-    public function test_sunday_work_is_paid_as_overtime_not_as_a_base_day(): void
+    public function test_sunday_work_is_paid_like_any_other_workday(): void
     {
         $employee = $this->employee();
+
+        // 2026-11-01 adalah hari Minggu: 8 jam kerja (08:00 – 16:00).
         $this->attendance($employee, '2026-11-01', 480);
         $this->approveOvertime($employee, '2026-11-01', 8);
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        $this->assertSame(0, $recap['totals']['days']);
-        $this->assertSame(0.0, $recap['totals']['base_pay']);
-        $this->assertSame(480, $recap['totals']['overtime_minutes']);
-        $this->assertSame(240000.0, $recap['totals']['overtime_pay']);
-        $this->assertSame(240000.0, $recap['totals']['total_pay']);
+        // Minggu dihitung sebagai hari masuk dan mendapat gaji pokok harian.
+        $this->assertSame(1, $recap['totals']['days']);
+        $this->assertSame(200000.0, $recap['totals']['base_pay']);
+        $this->assertTrue($recap['rows']->first()['is_paid_day']);
+
+        // Lembur baru berjalan setelah batas 9 jam (17:00), sedangkan pegawai
+        // pulang 16:00, sehingga belum ada lembur yang dibayar.
+        $this->assertSame(0, $recap['totals']['overtime_minutes']);
+        $this->assertSame(200000.0, $recap['totals']['total_pay']);
+    }
+
+    public function test_sunday_overtime_starts_after_the_normal_work_hours(): void
+    {
+        $employee = $this->employee();
+
+        // 10 jam kerja (08:00 – 18:00) pada hari Minggu, lembur disetujui 2 jam.
+        $this->attendance($employee, '2026-11-01', 600);
+        $this->approveOvertime($employee, '2026-11-01', 2);
+
+        $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
+
+        $this->assertSame(1, $recap['totals']['days']);
+        $this->assertSame(200000.0, $recap['totals']['base_pay']);
+
+        // Sesi lembur 17:00 – 18:00 (pulang) = 60 menit.
+        $this->assertSame(60, $recap['totals']['overtime_minutes']);
+        $this->assertSame(30000.0, $recap['totals']['overtime_pay']);
+        $this->assertSame(230000.0, $recap['totals']['total_pay']);
     }
 
     public function test_overtime_threshold_is_configurable(): void

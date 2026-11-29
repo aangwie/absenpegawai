@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 import '../core/api_exception.dart';
+import '../core/format.dart';
 import '../models/attendance.dart';
 import '../models/geo_point.dart';
 import '../models/recap.dart';
@@ -19,6 +20,7 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   List<Attendance> _items = const [];
+  Map<String, RecapRow> _recapByDate = const {};
   Recap? _recap;
   String? _error;
   bool _loading = true;
@@ -50,6 +52,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       setState(() {
         _items = attendance.data;
         _recap = recap;
+        // Jam lembur per hari diambil dari rekap payroll (hanya hari yang
+        // pengajuan lemburnya disetujui admin).
+        _recapByDate = {
+          for (final row in recap.rows)
+            if (row.attendance.workDate.isNotEmpty)
+              row.attendance.workDate: row,
+        };
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -195,7 +204,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         itemCount: _items.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, index) => _AttendanceTile(item: _items[index]),
+        itemBuilder: (context, index) {
+          final item = _items[index];
+
+          return _AttendanceTile(
+            item: item,
+            recap: _recapByDate[item.workDate],
+          );
+        },
       ),
     );
   }
@@ -234,14 +250,17 @@ class _RecapPoint extends StatelessWidget {
 
 
 class _AttendanceTile extends StatelessWidget {
-  const _AttendanceTile({required this.item});
+  const _AttendanceTile({required this.item, this.recap});
 
   final Attendance item;
+
+  /// Baris rekap bulanan (berisi jam lembur yang dihitung payroll).
+  final RecapRow? recap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isSunday = item.isSunday;
+    final overtimeMinutes = recap?.overtimeMinutes ?? 0;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -330,11 +349,26 @@ class _AttendanceTile extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              if (isSunday)
-                Text(
-                  'Minggu',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.deepOrange,
+              if (overtimeMinutes > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '+${durationLabel(overtimeMinutes)} lembur',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFB45309),
+                      ),
+                    ),
                   ),
                 ),
             ],
