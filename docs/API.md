@@ -62,10 +62,53 @@ Accept: application/json
 - **Absen pulang** hanya setelah `jam masuk + work_hours_per_day` **dan**
   berada dalam jendela jam pulang (bawaan `16:00 – 23:59`).
 - **Foto** wajib dikirim sebagai file (JPG/PNG/WEBP, maks 5 MB).
+- **Lokasi (geotag) wajib** pada setiap foto absensi & foto lembur. Server
+  menolak (422) bila `latitude`/`longitude` tidak dikirim. Aplikasi Android
+  mengunci tombol kamera sampai GPS mengembalikan koordinat.
 - **Lembur** hanya dibayar jika pengajuan disetujui admin; durasi mengikuti
   sesi sebenarnya (absen masuk, batas jam kerja, tombol "Akhiri Lembur", atau
   absen pulang).
 - Absen pulang otomatis mengakhiri sesi lembur hari itu.
+
+## Field lokasi (geotag)
+
+Dikirim sebagai bagian `multipart/form-data` bersama foto:
+
+| Field | Wajib | Keterangan |
+|-------|-------|------------|
+| `latitude` | ✅ | -90 … 90 |
+| `longitude` | ✅ | -180 … 180 |
+| `accuracy` | — | akurasi GPS dalam meter |
+| `altitude` | — | ketinggian (meter) |
+| `address` | — | alamat hasil reverse-geocode (maks 255) |
+| `captured_at` | — | ISO-8601 waktu titik diambil (default: sekarang) |
+
+Geotag disimpan pada tabel `geotags` (polimorfik) dengan `kind`:
+`check_in`, `check_out`, `overtime_finish`, `overtime_progress`.
+
+Respons absensi menyertakan lokasi tersebut:
+
+```json
+{
+  "attendance": {
+    "check_in_time": "08:05",
+    "check_in_photo_url": "https://.../storage/attendance/2026/11/xxx.jpg",
+    "check_in_location": {
+      "latitude": -6.2,
+      "longitude": 106.8166667,
+      "accuracy": 12.5,
+      "accuracy_label": "±13 m",
+      "address": "Jl. Medan Merdeka Barat, Jakarta Pusat",
+      "coordinate_label": "-6.2000000, 106.8166667",
+      "maps_url": "https://www.google.com/maps?q=-6.2,106.8166667",
+      "captured_at": "2026-11-29T01:05:00+00:00"
+    },
+    "check_out_location": null
+  }
+}
+```
+
+Halaman **Admin → Absensi** menampilkan tautan peta untuk setiap geotag.
 
 ## Kode status
 
@@ -97,6 +140,13 @@ TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/login \
   | php -r 'echo json_decode(stream_get_contents(STDIN), true)["token"];')
 
 curl -s http://127.0.0.1:8000/api/dashboard -H "Authorization: Bearer $TOKEN"
+
+# Absen masuk: foto + koordinat lokasi wajib
 curl -s -X POST http://127.0.0.1:8000/api/attendance/check-in \
-  -H "Authorization: Bearer $TOKEN" -F "photo=@foto.jpg"
+  -H "Authorization: Bearer $TOKEN" \
+  -F "photo=@foto.jpg" \
+  -F "latitude=-6.2000000" \
+  -F "longitude=106.8166667" \
+  -F "accuracy=12.5" \
+  -F "address=Jl. Medan Merdeka Barat, Jakarta Pusat"
 ```

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -85,6 +86,24 @@ class OvertimeRequest extends Model
     public function progressPhotos(): HasMany
     {
         return $this->hasMany(OvertimeProgressPhoto::class)->orderBy('taken_at');
+    }
+
+    /**
+     * Titik lokasi foto bukti lembur (geotag dari aplikasi Android).
+     *
+     * @return MorphMany<Geotag, $this>
+     */
+    public function geotags(): MorphMany
+    {
+        return $this->morphMany(Geotag::class, 'geotaggable');
+    }
+
+    /**
+     * Geotag foto saat mengakhiri lembur.
+     */
+    public function finishGeotag(): ?Geotag
+    {
+        return $this->geotags->firstWhere('kind', Geotag::KIND_OVERTIME_FINISH);
     }
 
     /**

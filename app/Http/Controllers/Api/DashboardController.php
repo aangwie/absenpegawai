@@ -29,6 +29,10 @@ class DashboardController extends Controller
         $workHours = max(1, (int) $setting->work_hours_per_day);
 
         $todayAttendance = Attendance::findForToday($user);
+
+        if ($todayAttendance) {
+            $todayAttendance->load('geotags');
+        }
         $todayOvertimeRequest = $user->overtimeRequests()
             ->whereDate('requested_date', $today->toDateString())
             ->first();

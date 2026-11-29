@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\Geotag;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Models\User;
@@ -39,6 +40,31 @@ class ApiTest extends TestCase
     private function tokenFor(User $user, string $device = 'phpunit'): string
     {
         return $user->createToken($device)->plainTextToken;
+    }
+
+    /**
+     * Pengajuan lembur disetujui + absen masuk, sehingga sesi lembur berjalan.
+     */
+    private function runningOvertime(
+        User $employee,
+        float $hours,
+        string $date = '2026-11-23',
+    ): OvertimeRequest {
+        Attendance::create([
+            'user_id' => $employee->id,
+            'work_date' => $date,
+            'check_in_at' => $date.' 08:00:00',
+            'worked_minutes' => 0,
+        ]);
+
+        return OvertimeRequest::create([
+            'user_id' => $employee->id,
+            'requested_date' => $date,
+            'reason' => 'Menyelesaikan pekerjaan produksi',
+            'status' => OvertimeRequest::STATUS_APPROVED,
+            'approved_hours' => $hours,
+            'reviewed_at' => $date.' 07:00:00',
+        ]);
     }
 
     public function test_employee_can_login_and_receive_token(): void
@@ -121,15 +147,65 @@ class ApiTest extends TestCase
 
         $this->post('/api/attendance/check-in', [
             'photo' => UploadedFile::fake()->image('masuk.jpg', 300, 300),
+            'latitude' => -6.2000000,
+            'longitude' => 106.8166667,
+            'accuracy' => 12.5,
+            'address' => 'Jl. Medan Merdeka Barat, Jakarta Pusat',
         ], [
             'Authorization' => 'Bearer '.$this->tokenFor($employee),
             'Accept' => 'application/json',
         ])->assertCreated()
-            ->assertJsonPath('attendance.check_in_time', '08:05');
+            ->assertJsonPath('attendance.check_in_time', '08:05')
+            ->assertJsonPath('attendance.check_in_location.latitude', -6.2)
+            ->assertJsonPath('attendance.check_in_location.address', 'Jl. Medan Merdeka Barat, Jakarta Pusat');
 
         $attendance = Attendance::firstOrFail();
         $this->assertSame('2026-11-23', $attendance->work_date->toDateString());
         Storage::disk('public')->assertExists($attendance->check_in_photo);
+
+        $this->assertDatabaseHas('geotags', [
+            'geotaggable_type' => Attendance::class,
+            'geotaggable_id' => $attendance->id,
+            'kind' => Geotag::KIND_CHECK_IN,
+            'address' => 'Jl. Medan Merdeka Barat, Jakarta Pusat',
+        ]);
+    }
+
+    public function test_check_in_requires_location_coordinates(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 08:05:00'));
+        $employee = $this->employee();
+
+        $this->post('/api/attendance/check-in', [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['latitude', 'longitude']);
+
+        $this->assertDatabaseCount('attendances', 0);
+        $this->assertDatabaseCount('geotags', 0);
+    }
+
+    public function test_check_in_rejects_out_of_range_coordinates(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 08:05:00'));
+        $employee = $this->employee();
+
+        $this->post('/api/attendance/check-in', [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+            'latitude' => 200,
+            'longitude' => 500,
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['latitude', 'longitude']);
+
+        $this->assertDatabaseCount('attendances', 0);
     }
 
     public function test_check_in_requires_photo(): void
@@ -137,7 +213,10 @@ class ApiTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-23 08:05:00'));
         $employee = $this->employee();
 
-        $this->postJson('/api/attendance/check-in', [], [
+        $this->postJson('/api/attendance/check-in', [
+            'latitude' => -6.2,
+            'longitude' => 106.8,
+        ], [
             'Authorization' => 'Bearer '.$this->tokenFor($employee),
         ])->assertStatus(422)->assertJsonValidationErrors('photo');
     }
@@ -149,6 +228,8 @@ class ApiTest extends TestCase
 
         $this->post('/api/attendance/check-in', [
             'photo' => UploadedFile::fake()->image('masuk.jpg'),
+            'latitude' => -6.2,
+            'longitude' => 106.8,
         ], [
             'Authorization' => 'Bearer '.$this->tokenFor($employee),
             'Accept' => 'application/json',
@@ -169,6 +250,8 @@ class ApiTest extends TestCase
 
         $this->post('/api/attendance/check-in', [
             'photo' => UploadedFile::fake()->image('masuk.jpg'),
+            'latitude' => -6.2000000,
+            'longitude' => 106.8166667,
         ], $headers)->assertCreated();
 
         $this->travelTo(Carbon::parse('2026-11-23 16:30:00'));
@@ -176,14 +259,25 @@ class ApiTest extends TestCase
         $this->post('/api/attendance/check-out', [
             'photo' => UploadedFile::fake()->image('pulang.jpg'),
             'note' => 'Selesai tepat waktu',
+            'latitude' => -6.2100000,
+            'longitude' => 106.8200000,
+            'accuracy' => 8,
         ], $headers)->assertOk()
             ->assertJsonPath('attendance.check_out_time', '16:30')
-            ->assertJsonPath('attendance.worked_minutes', 510);
+            ->assertJsonPath('attendance.worked_minutes', 510)
+            ->assertJsonPath('attendance.check_out_location.latitude', -6.21);
 
         $this->assertDatabaseHas('attendances', [
             'user_id' => $employee->id,
             'worked_minutes' => 510,
             'note' => 'Selesai tepat waktu',
+        ]);
+
+        // Dua geotag: absen masuk & absen pulang.
+        $this->assertDatabaseCount('geotags', 2);
+        $this->assertDatabaseHas('geotags', [
+            'kind' => Geotag::KIND_CHECK_OUT,
+            'latitude' => -6.2100000,
         ]);
     }
 
@@ -270,5 +364,92 @@ class ApiTest extends TestCase
         $this->getJson('/api/dashboard', [
             'Authorization' => 'Bearer '.$this->tokenFor($admin),
         ])->assertForbidden();
+    }
+
+    public function test_finishing_overtime_stores_location_geotag(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 20:00:00'));
+        $employee = $this->employee();
+        $overtime = $this->runningOvertime($employee, 3);
+        $headers = [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ];
+
+        $this->post("/api/overtime/{$overtime->id}/finish", [
+            'photo' => UploadedFile::fake()->image('bukti.jpg'),
+            'latitude' => -6.1753924,
+            'longitude' => 106.8271528,
+            'accuracy' => 6.5,
+            'address' => 'Gambir, Jakarta Pusat',
+        ], $headers)->assertOk()
+            ->assertJsonPath('data.overtime_location.address', 'Gambir, Jakarta Pusat');
+
+        $this->assertDatabaseHas('geotags', [
+            'geotaggable_type' => OvertimeRequest::class,
+            'geotaggable_id' => $overtime->id,
+            'kind' => Geotag::KIND_OVERTIME_FINISH,
+            'address' => 'Gambir, Jakarta Pusat',
+        ]);
+    }
+
+    public function test_finishing_overtime_requires_location(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 20:00:00'));
+        $employee = $this->employee();
+        $overtime = $this->runningOvertime($employee, 3);
+
+        $this->post("/api/overtime/{$overtime->id}/finish", [
+            'photo' => UploadedFile::fake()->image('bukti.jpg'),
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['latitude', 'longitude']);
+
+        $this->assertDatabaseCount('geotags', 0);
+    }
+
+    public function test_progress_photo_stores_location_geotag(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 19:00:00'));
+        $employee = $this->employee();
+        $overtime = $this->runningOvertime($employee, 3);
+
+        $this->post("/api/overtime/{$overtime->id}/progress-photo", [
+            'progress_photo' => UploadedFile::fake()->image('proses.jpg'),
+            'latitude' => -6.2,
+            'longitude' => 106.8,
+            'accuracy' => 10,
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('geotags', [
+            'kind' => Geotag::KIND_OVERTIME_PROGRESS,
+            'latitude' => -6.2,
+        ]);
+    }
+
+    public function test_progress_photo_requires_location(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 19:00:00'));
+        $employee = $this->employee();
+        $overtime = $this->runningOvertime($employee, 3);
+
+        $this->post("/api/overtime/{$overtime->id}/progress-photo", [
+            'progress_photo' => UploadedFile::fake()->image('proses.jpg'),
+        ], [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['latitude', 'longitude']);
+
+        $this->assertDatabaseCount('geotags', 0);
     }
 }

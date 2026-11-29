@@ -3,6 +3,7 @@ import '../models/dashboard_data.dart';
 import '../models/overtime_request.dart';
 import '../models/recap.dart';
 import 'api_client.dart';
+import 'location_service.dart';
 
 /// Lapisan akses data ke API Laravel.
 class AbsenService {
@@ -64,11 +65,12 @@ class AbsenService {
     return (data: list, summary: summary);
   }
 
-  Future<Attendance> checkIn(String photoPath) async {
+  Future<Attendance> checkIn(String photoPath, DeviceLocation location) async {
     final payload = await _api.upload(
       '/attendance/check-in',
       fileField: 'photo',
       filePath: photoPath,
+      fields: location.toRequestFields(),
     );
 
     return Attendance.fromJson(
@@ -76,12 +78,17 @@ class AbsenService {
     );
   }
 
-  Future<Attendance> checkOut(String photoPath, {String? note}) async {
+  Future<Attendance> checkOut(
+    String photoPath,
+    DeviceLocation location, {
+    String? note,
+  }) async {
     final payload = await _api.upload(
       '/attendance/check-out',
       fileField: 'photo',
       filePath: photoPath,
       fields: {
+        ...location.toRequestFields(),
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       },
     );
@@ -137,11 +144,16 @@ class AbsenService {
 
   Future<void> cancelOvertime(int id) => _api.delete('/overtime/$id');
 
-  Future<OvertimeRequest> finishOvertime(int id, String photoPath) async {
+  Future<OvertimeRequest> finishOvertime(
+    int id,
+    String photoPath,
+    DeviceLocation location,
+  ) async {
     final payload = await _api.upload(
       '/overtime/$id/finish',
       fileField: 'photo',
       filePath: photoPath,
+      fields: location.toRequestFields(),
     );
 
     return OvertimeRequest.fromJson(
@@ -149,11 +161,16 @@ class AbsenService {
     );
   }
 
-  Future<String> uploadProgressPhoto(int id, String photoPath) async {
+  Future<String> uploadProgressPhoto(
+    int id,
+    String photoPath,
+    DeviceLocation location,
+  ) async {
     final payload = await _api.upload(
       '/overtime/$id/progress-photo',
       fileField: 'progress_photo',
       filePath: photoPath,
+      fields: location.toRequestFields(),
     );
 
     return '${payload['message'] ?? 'Foto tersimpan.'}';

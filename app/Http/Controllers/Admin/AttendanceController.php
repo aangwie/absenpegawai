@@ -27,7 +27,7 @@ class AttendanceController extends Controller
         $end = $month->copy()->endOfMonth();
 
         $filtered = Attendance::query()
-            ->with(['user', 'user.salarySetting'])
+            ->with(['user', 'user.salarySetting', 'geotags'])
             ->whereBetween('work_date', [
                 $start->copy()->startOfDay()->toDateTimeString(),
                 $end->copy()->endOfDay()->toDateTimeString(),

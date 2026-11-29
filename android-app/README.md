@@ -13,9 +13,10 @@ induk (`../`).
 | Layar | Fungsi |
 |-------|--------|
 | Login | Masuk dengan email & password pegawai, alamat API dapat diubah dan disimpan |
-| Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera), rekap bulan berjalan, riwayat 6 hari terakhir |
-| Riwayat | Daftar absensi per bulan + rekap upah bulanan |
-| Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti, akhiri sesi lembur |
+| Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan, riwayat 6 hari terakhir |
+| Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat** |
+| Riwayat | Daftar absensi per bulan + rekap upah bulanan + lokasi absen (bisa diketuk untuk buka peta) |
+| Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
 | Profil | Data kepegawaian, pengaturan gaji, ubah alamat server, keluar |
 
 ## Menjalankan
@@ -99,9 +100,25 @@ resmi penggantinya:
 
 - `android.permission.INTERNET`
 - `android.permission.CAMERA`
+- `android.permission.ACCESS_FINE_LOCATION` & `ACCESS_COARSE_LOCATION`
 - `android:networkSecurityConfig="@xml/network_security_config"` — produksi
   wajib HTTPS; cleartext hanya diizinkan untuk `10.0.2.2`, `localhost`, dan
   `127.0.0.1` agar emulator tetap bisa diuji.
+
+## Geotag foto absensi
+
+Setiap foto absensi/lembur wajib menyertakan titik lokasi:
+
+1. `LocationService` memeriksa GPS aktif dan izin lokasi (`geolocator`).
+2. Bila GPS mati atau izin ditolak, layar menampilkan panduan + tombol
+   **Coba Lagi** / **Buka Pengaturan**, dan **tombol kamera dinonaktifkan**.
+3. Setelah koordinat didapat, alamat di-resolve via `geocoding` (opsional;
+   bila gagal cukup koordinat).
+4. Foto diberi stempel lokasi pada pratinjau, lalu `latitude`, `longitude`,
+   `accuracy`, `altitude`, `address`, `captured_at` dikirim ke Laravel.
+
+> Uji di emulator: set lokasi lewat **Extended controls → Location**, lalu
+> kirim koordinat. Tanpa lokasi, tombol "Ambil Foto" tetap terkunci.
 
 Foto absensi wajib diambil langsung dari kamera (bukan galeri) sesuai aturan
 validasi `App\Rules\AttendancePhoto` di Laravel: JPG/PNG/WEBP, maksimal 5 MB.

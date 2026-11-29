@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -129,6 +130,32 @@ class Attendance extends Model
         }
 
         return $approvedRequest->paidOvertimeMinutes($this, $setting);
+    }
+
+    /**
+     * Titik lokasi foto absensi (geotag dari aplikasi Android).
+     *
+     * @return MorphMany<Geotag, $this>
+     */
+    public function geotags(): MorphMany
+    {
+        return $this->morphMany(Geotag::class, 'geotaggable');
+    }
+
+    /**
+     * Geotag foto absen masuk.
+     */
+    public function checkInGeotag(): ?Geotag
+    {
+        return $this->geotags->firstWhere('kind', Geotag::KIND_CHECK_IN);
+    }
+
+    /**
+     * Geotag foto absen pulang.
+     */
+    public function checkOutGeotag(): ?Geotag
+    {
+        return $this->geotags->firstWhere('kind', Geotag::KIND_CHECK_OUT);
     }
 
     public function getCheckInPhotoUrlAttribute(): ?string

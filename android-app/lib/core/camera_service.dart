@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
+
+export 'package:image_picker/image_picker.dart' show CameraDevice;
 
 /// Membuka kamera perangkat untuk memotret bukti absensi.
 ///
@@ -41,28 +42,4 @@ class CameraException implements Exception {
 
   @override
   String toString() => message;
-}
-
-/// Dialog bantuan singkat sebelum membuka kamera.
-Future<bool> confirmCamera(BuildContext context, {required String message}) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Ambil Foto'),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
-        ),
-        FilledButton.icon(
-          onPressed: () => Navigator.of(context).pop(true),
-          icon: const Icon(Icons.photo_camera_outlined),
-          label: const Text('Buka Kamera'),
-        ),
-      ],
-    ),
-  );
-
-  return result ?? false;
 }

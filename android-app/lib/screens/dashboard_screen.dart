@@ -10,6 +10,7 @@ import '../models/dashboard_data.dart';
 import '../models/overtime_request.dart';
 import '../models/user.dart';
 import '../widgets/common.dart';
+import 'capture_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -19,8 +20,6 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _camera = CameraService();
-
   DashboardData? _data;
   TodayAttendanceStatus? _today;
   String? _error;
@@ -84,30 +83,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  /// Ambil foto lewat kamera lalu kirim ke endpoint absen.
-  Future<void> _capture({
-    required String confirmation,
-    required Future<String> Function(String photoPath) submit,
-  }) async {
-    final approved = await confirmCamera(context, message: confirmation);
-    if (!approved || !mounted) {
-      return;
-    }
+  /// Buka layar kamera ber-geotag. Null bila pengguna membatalkan.
+  Future<CaptureResult?> _openCapture({
+    required String title,
+    required String instruction,
+    CameraDevice device = CameraDevice.front,
+    bool showNote = false,
+  }) {
+    return Navigator.of(context).push<CaptureResult>(
+      MaterialPageRoute(
+        builder: (_) => CaptureScreen(
+          title: title,
+          instruction: instruction,
+          preferredCameraDevice: device,
+          showNote: showNote,
+        ),
+      ),
+    );
+  }
 
+  /// Kirim foto + lokasi ke endpoint absen lalu segarkan data beranda.
+  Future<void> _submitCapture(
+    CaptureResult result,
+    Future<void> Function(CaptureResult result) send,
+    String successMessage,
+  ) async {
     setState(() => _busy = true);
 
     try {
-      final path = await _camera.capture(title: confirmation);
-
-      if (path != null) {
-        final message = await submit(path);
-        if (mounted) {
-          showMessage(context, message);
-        }
-      }
-    } on CameraException catch (error) {
+      await send(result);
       if (mounted) {
-        showMessage(context, error.message, error: true);
+        showMessage(context, successMessage);
       }
     } on ApiException catch (error) {
       if (mounted) {
@@ -115,7 +121,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     } catch (_) {
       if (mounted) {
-        showMessage(context, 'Gagal mengirim foto. Coba lagi.', error: true);
+        showMessage(context, 'Gagal mengirim data. Coba lagi.', error: true);
       }
     } finally {
       if (mounted) {
@@ -131,72 +137,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _checkIn() async {
     final service = AppScope.of(context).service;
 
-    await _capture(
-      confirmation:
-          'Foto wajah Anda diambil saat ini sebagai bukti absen masuk. '
-          'Pastikan pencahayaan cukup.',
-      submit: (path) async {
-        await service.checkIn(path);
-        return 'Absen masuk berhasil dicatat.';
-      },
+    final result = await _openCapture(
+      title: 'Absen Masuk',
+      instruction:
+          'Foto wajah Anda diambil sebagai bukti absen masuk. Titik lokasi '
+          'ikut dikirim agar kehadiran dapat diverifikasi admin.',
+    );
+
+    if (result == null || !mounted) {
+      return;
+    }
+
+    await _submitCapture(
+      result,
+      (result) => service.checkIn(result.photoPath, result.location),
+      'Absen masuk berhasil dicatat.',
     );
   }
 
   Future<void> _checkOut() async {
-    final noteController = TextEditingController();
-    final approved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Absen Pulang'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Ambil foto sebagai bukti absen pulang. Anda juga dapat '
-              'menambahkan catatan pekerjaan hari ini.',
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: noteController,
-              maxLength: 255,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Catatan (opsional)',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Buka Kamera'),
-          ),
-        ],
-      ),
+    final service = AppScope.of(context).service;
+
+    final result = await _openCapture(
+      title: 'Absen Pulang',
+      instruction:
+          'Foto diambil sebagai bukti absen pulang. Durasi kerja dihitung '
+          'otomatis dan lokasi foto ikut tersimpan.',
+      showNote: true,
     );
 
-    final note = noteController.text;
-    noteController.dispose();
-
-    if (approved != true || !mounted) {
+    if (result == null || !mounted) {
       return;
     }
 
-    final service = AppScope.of(context).service;
-
-    await _capture(
-      confirmation:
-          'Foto diambil sebagai bukti absen pulang dan durasi kerja Anda '
-          'akan dihitung otomatis.',
-      submit: (path) async {
-        await service.checkOut(path, note: note);
-        return 'Absen pulang berhasil dicatat.';
-      },
+    await _submitCapture(
+      result,
+      (result) => service.checkOut(
+        result.photoPath,
+        result.location,
+        note: result.note,
+      ),
+      'Absen pulang berhasil dicatat.',
     );
   }
 

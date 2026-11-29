@@ -1,3 +1,5 @@
+import 'geo_point.dart';
+
 /// Satu catatan absensi harian.
 class Attendance {
   const Attendance({
@@ -7,9 +9,11 @@ class Attendance {
     this.checkInAt,
     this.checkInTime,
     this.checkInPhotoUrl,
+    this.checkInLocation,
     this.checkOutAt,
     this.checkOutTime,
     this.checkOutPhotoUrl,
+    this.checkOutLocation,
     this.workedMinutes = 0,
     this.workedLabel = '0 mnt',
     this.note,
@@ -18,6 +22,9 @@ class Attendance {
   });
 
   factory Attendance.fromJson(Map<String, dynamic> json) {
+    final checkIn = json['check_in_location'];
+    final checkOut = json['check_out_location'];
+
     return Attendance(
       id: (json['id'] as num?)?.toInt() ?? 0,
       workDate: '${json['work_date'] ?? ''}',
@@ -25,9 +32,15 @@ class Attendance {
       checkInAt: json['check_in_at'] as String?,
       checkInTime: json['check_in_time'] as String?,
       checkInPhotoUrl: json['check_in_photo_url'] as String?,
+      checkInLocation: checkIn is Map<String, dynamic>
+          ? GeoPoint.fromJson(checkIn)
+          : null,
       checkOutAt: json['check_out_at'] as String?,
       checkOutTime: json['check_out_time'] as String?,
       checkOutPhotoUrl: json['check_out_photo_url'] as String?,
+      checkOutLocation: checkOut is Map<String, dynamic>
+          ? GeoPoint.fromJson(checkOut)
+          : null,
       workedMinutes: (json['worked_minutes'] as num?)?.toInt() ?? 0,
       workedLabel: '${json['worked_label'] ?? '0 mnt'}',
       note: json['note'] as String?,
@@ -42,9 +55,11 @@ class Attendance {
   final String? checkInAt;
   final String? checkInTime;
   final String? checkInPhotoUrl;
+  final GeoPoint? checkInLocation;
   final String? checkOutAt;
   final String? checkOutTime;
   final String? checkOutPhotoUrl;
+  final GeoPoint? checkOutLocation;
   final int workedMinutes;
   final String workedLabel;
   final String? note;

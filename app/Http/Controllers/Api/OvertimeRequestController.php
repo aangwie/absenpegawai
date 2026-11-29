@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OvertimeRequestResource;
+use App\Models\Geotag;
 use App\Models\OvertimeRequest;
 use App\Rules\AttendancePhoto;
+use App\Support\PhotoGeotag;
 use App\Support\PhotoStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ class OvertimeRequestController extends Controller
     {
         $requests = $request->user()->overtimeRequests()
             ->withCount('progressPhotos')
-            ->with('progressPhotos')
+            ->with(['geotags', 'progressPhotos.geotags'])
             ->orderByDesc('requested_date')
             ->get();
 
@@ -144,12 +146,12 @@ class OvertimeRequestController extends Controller
             ]);
         }
 
-        $request->validate([
+        $request->validate(array_merge([
             'progress_photo' => ['required', 'file', new AttendancePhoto('Foto bukti proses lembur')],
-        ], [
+        ], PhotoGeotag::rules()), array_merge([
             'progress_photo.required' => 'Foto bukti proses lembur wajib diambil dari kamera.',
             'progress_photo.file' => 'Foto bukti proses lembur gagal diunggah. Silakan ambil foto ulang.',
-        ]);
+        ], PhotoGeotag::messages('Lokasi foto proses lembur')));
 
         $takenAt = now();
         $path = PhotoStorage::store(
@@ -157,10 +159,13 @@ class OvertimeRequestController extends Controller
             'overtime/progress/'.$takenAt->format('Y/m')
         );
 
-        $overtimeRequest->progressPhotos()->create([
+        $progressPhoto = $overtimeRequest->progressPhotos()->create([
             'photo' => $path,
             'taken_at' => $takenAt,
         ]);
+
+        // Simpan geotag foto bukti proses.
+        PhotoGeotag::store($request, $progressPhoto, Geotag::KIND_OVERTIME_PROGRESS);
 
         return response()->json([
             'message' => sprintf('Foto bukti proses lembur tersimpan pukul %s.', $takenAt->format('H:i')),
@@ -193,12 +198,12 @@ class OvertimeRequestController extends Controller
             ]);
         }
 
-        $request->validate([
+        $request->validate(array_merge([
             'photo' => ['required', 'file', new AttendancePhoto('Foto bukti lembur')],
-        ], [
+        ], PhotoGeotag::rules()), array_merge([
             'photo.required' => 'Foto bukti lembur wajib diambil dari kamera.',
             'photo.file' => 'Foto bukti lembur gagal diunggah. Silakan ambil foto ulang.',
-        ]);
+        ], PhotoGeotag::messages('Lokasi foto bukti lembur')));
 
         $endedAt = now();
 
@@ -215,6 +220,11 @@ class OvertimeRequestController extends Controller
 
         $overtimeRequest->forceFill(['overtime_photo' => $photoPath])->save();
         $overtimeRequest->refresh();
+
+        // Simpan geotag foto bukti saat mengakhiri lembur.
+        PhotoGeotag::store($request, $overtimeRequest, Geotag::KIND_OVERTIME_FINISH);
+
+        $overtimeRequest->load(['geotags', 'progressPhotos.geotags']);
 
         return response()->json([
             'message' => sprintf(

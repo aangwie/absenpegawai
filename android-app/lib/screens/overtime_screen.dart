@@ -3,9 +3,10 @@ import 'package:intl/intl.dart';
 
 import '../app.dart';
 import '../core/api_exception.dart';
-import '../core/camera_service.dart';
+import '../core/camera_service.dart' show CameraDevice;
 import '../models/overtime_request.dart';
 import '../widgets/common.dart';
+import 'capture_screen.dart';
 
 class OvertimeScreen extends StatefulWidget {
   const OvertimeScreen({super.key});
@@ -15,8 +16,6 @@ class OvertimeScreen extends StatefulWidget {
 }
 
 class _OvertimeScreenState extends State<OvertimeScreen> {
-  final _camera = CameraService();
-
   List<OvertimeRequest> _items = const [];
   OvertimeRequest? _active;
   String? _error;
@@ -136,32 +135,32 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
   }
 
   Future<void> _finish(OvertimeRequest request) async {
-    final approved = await confirmCamera(
-      context,
-      message: 'Ambil foto bukti pekerjaan lembur sebelum mengakhiri sesi. '
-          'Durasi lembur dihitung sampai waktu ini.',
+    final result = await Navigator.of(context).push<CaptureResult>(
+      MaterialPageRoute(
+        builder: (_) => CaptureScreen(
+          title: 'Foto Bukti Lembur',
+          instruction:
+              'Ambil foto bukti pekerjaan lembur sebelum mengakhiri sesi. '
+              'Durasi lembur dihitung sampai waktu ini dan lokasi foto '
+              'ikut tersimpan.',
+          preferredCameraDevice: CameraDevice.rear,
+        ),
+      ),
     );
 
-    if (!approved || !mounted) {
+    if (result == null || !mounted) {
       return;
     }
 
     setState(() => _busy = true);
 
     try {
-      final service = AppScope.of(context).service;
-      final path = await _camera.capture(title: 'Foto bukti lembur');
+      await AppScope.of(context)
+          .service
+          .finishOvertime(request.id, result.photoPath, result.location);
 
-      if (path != null) {
-        await service.finishOvertime(request.id, path);
-
-        if (mounted) {
-          showMessage(context, 'Sesi lembur berhasil diakhiri.');
-        }
-      }
-    } on CameraException catch (error) {
       if (mounted) {
-        showMessage(context, error.message, error: true);
+        showMessage(context, 'Sesi lembur berhasil diakhiri.');
       }
     } on ApiException catch (error) {
       if (mounted) {

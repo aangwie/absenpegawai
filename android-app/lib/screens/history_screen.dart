@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 import '../core/api_exception.dart';
 import '../models/attendance.dart';
+import '../models/geo_point.dart';
 import '../models/recap.dart';
 import '../widgets/common.dart';
 
@@ -313,6 +315,19 @@ class _AttendanceTile extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (item.checkInLocation != null ||
+                    item.checkOutLocation != null) ...[
+                  const SizedBox(height: 6),
+                  _LocationLine(
+                    label: 'Masuk',
+                    point: item.checkInLocation,
+                  ),
+                  if (item.checkOutLocation != null)
+                    _LocationLine(
+                      label: 'Pulang',
+                      point: item.checkOutLocation,
+                    ),
+                ],
               ],
             ),
           ),
@@ -340,3 +355,67 @@ class _AttendanceTile extends StatelessWidget {
     );
   }
 }
+
+/// Baris lokasi (geotag) pada riwayat absensi; bisa diketuk untuk buka peta.
+class _LocationLine extends StatelessWidget {
+  const _LocationLine({required this.label, required this.point});
+
+  final String label;
+  final GeoPoint? point;
+
+  @override
+  Widget build(BuildContext context) {
+    final geo = point;
+
+    if (geo == null) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final url = geo.mapsUrl;
+
+    final content = Row(
+      children: [
+        Icon(
+          Icons.location_on_outlined,
+          size: 12,
+          color: theme.colorScheme.primary,
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            '$label: ${geo.label}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (geo.accuracyLabel != null)
+          Text(
+            geo.accuracyLabel!,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 9.5,
+              color: theme.colorScheme.outline,
+            ),
+          ),
+      ],
+    );
+
+    if (url == null || url.isEmpty) {
+      return content;
+    }
+
+    return InkWell(
+      onTap: () async {
+        final uri = Uri.tryParse(url);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
+      child: content,
+    );
+  }
+}
+

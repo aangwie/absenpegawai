@@ -163,6 +163,31 @@
                                             <span class="text-xs text-slate-400 dark:text-slate-500">Tidak ada</span>
                                         @endif
                                     </div>
+
+                                    {{-- Titik lokasi (geotag) foto absensi dari aplikasi Android. --}}
+                                    @php
+                                        $geotagRows = collect([
+                                            'Masuk' => $attendance->checkInGeotag(),
+                                            'Pulang' => $attendance->checkOutGeotag(),
+                                        ])->filter();
+                                    @endphp
+                                    @if ($geotagRows->isNotEmpty())
+                                        <div class="mt-1.5 space-y-1">
+                                            @foreach ($geotagRows as $geotagLabel => $geotag)
+                                                <a href="{{ $geotag->mapsUrl() }}"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="inline-flex max-w-[190px] items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline dark:text-brand-300"
+                                                   title="{{ $geotag->coordinateLabel() }}{{ $geotag->accuracyLabel() ? ' · '.$geotag->accuracyLabel() : '' }}">
+                                                    <x-icon name="map-pin" class="size-3 shrink-0" />
+                                                    <span class="truncate">
+                                                        {{ $geotagLabel }}:
+                                                        {{ $geotag->address ?: $geotag->coordinateLabel() }}
+                                                    </span>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

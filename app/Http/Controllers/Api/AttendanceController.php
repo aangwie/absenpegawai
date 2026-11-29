@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
 use App\Models\Attendance;
+use App\Models\Geotag;
 use App\Models\SalarySetting;
 use App\Rules\AttendancePhoto;
 use App\Support\AttendanceSchedule;
+use App\Support\PhotoGeotag;
 use App\Support\PhotoStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +33,7 @@ class AttendanceController extends Controller
 
         $attendances = $request->user()->attendances()
             ->forMonth($month)
+            ->with('geotags')
             ->orderByDesc('work_date')
             ->get();
 
@@ -59,6 +62,11 @@ class AttendanceController extends Controller
         $workHours = max(1, (int) $setting->work_hours_per_day);
 
         $attendance = Attendance::findForToday($user);
+
+        if ($attendance) {
+            $attendance->load('geotags');
+        }
+
         $approvedOvertime = $user->approvedOvertimeRequestFor($today);
 
         $checkOutAvailableAt = null;
@@ -102,16 +110,16 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Absen masuk dengan foto dari kamera perangkat.
+     * Absen masuk dengan foto + titik lokasi dari kamera perangkat.
      */
     public function checkIn(Request $request): JsonResponse
     {
-        $request->validate([
+        $request->validate(array_merge([
             'photo' => ['required', 'file', new AttendancePhoto('Foto absen masuk')],
-        ], [
+        ], PhotoGeotag::rules()), array_merge([
             'photo.required' => 'Foto absen masuk wajib diambil.',
             'photo.file' => 'Foto absen masuk gagal diunggah. Silakan ambil foto ulang.',
-        ]);
+        ], PhotoGeotag::messages('Lokasi absen masuk')));
 
         $user = $request->user();
         $today = Carbon::today();
@@ -144,9 +152,12 @@ class AttendanceController extends Controller
             'check_in_photo' => $photoPath,
         ]);
 
+        // Simpan geotag foto absen masuk.
+        PhotoGeotag::store($request, $attendance, Geotag::KIND_CHECK_IN);
+
         return response()->json([
             'message' => 'Absen masuk berhasil dicatat pada '.$now->format('H:i').'.',
-            'attendance' => new AttendanceResource($attendance),
+            'attendance' => new AttendanceResource($attendance->load('geotags')),
         ], 201);
     }
 
@@ -169,14 +180,14 @@ class AttendanceController extends Controller
             ]);
         }
 
-        $request->validate([
+        $request->validate(array_merge([
             'photo' => ['required', 'file', new AttendancePhoto('Foto absen pulang')],
             'note' => ['nullable', 'string', 'max:255'],
-        ], [
+        ], PhotoGeotag::rules()), array_merge([
             'photo.required' => 'Foto absen pulang wajib diambil.',
             'photo.file' => 'Foto absen pulang gagal diunggah. Silakan ambil foto ulang.',
             'note.max' => 'Catatan maksimal 255 karakter.',
-        ]);
+        ], PhotoGeotag::messages('Lokasi absen pulang')));
 
         $setting = $request->user()->salarySetting ?? SalarySetting::fallback();
         $workHours = max(1, (int) $setting->work_hours_per_day);
@@ -210,6 +221,9 @@ class AttendanceController extends Controller
             'note' => $request->input('note'),
         ]);
 
+        // Simpan geotag foto absen pulang.
+        PhotoGeotag::store($request, $attendance, Geotag::KIND_CHECK_OUT);
+
         // Sesi lembur yang masih berjalan ikut berakhir saat absen pulang.
         $overtimeRequest = $request->user()->approvedOvertimeRequestFor($attendance->work_date);
 
@@ -225,7 +239,7 @@ class AttendanceController extends Controller
                 duration_label($workedMinutes),
                 $overtimeMinutes > 0 ? ', lembur '.duration_label($overtimeMinutes) : ''
             ),
-            'attendance' => new AttendanceResource($attendance->refresh()),
+            'attendance' => new AttendanceResource($attendance->refresh()->load('geotags')),
         ]);
     }
 }

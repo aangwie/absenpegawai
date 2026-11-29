@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -35,6 +36,21 @@ class OvertimeProgressPhoto extends Model
     public function getPhotoUrlAttribute(): ?string
     {
         return $this->photo ? Storage::disk('public')->url($this->photo) : null;
+    }
+
+    /**
+     * Titik lokasi foto bukti proses (geotag dari aplikasi Android).
+     *
+     * @return MorphMany<Geotag, $this>
+     */
+    public function geotags(): MorphMany
+    {
+        return $this->morphMany(Geotag::class, 'geotaggable');
+    }
+
+    public function geotag(): ?Geotag
+    {
+        return $this->geotags->first();
     }
 
     public function timeLabel(): string

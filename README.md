@@ -262,7 +262,7 @@ Autentikasi memakai **Laravel Sanctum bearer token**.
 | `GET` | `/api/me` · `POST` `/api/logout` | Profil · keluar (token dihapus) |
 | `GET` | `/api/dashboard` | Ringkasan beranda pegawai |
 | `GET` | `/api/attendance/today` | Status absen & kelayakan tombol |
-| `POST` | `/api/attendance/check-in` · `/check-out` | Absen masuk/pulang (foto multipart) |
+| `POST` | `/api/attendance/check-in` · `/check-out` | Absen masuk/pulang (foto multipart + koordinat lokasi) |
 | `GET` | `/api/attendance?month=YYYY-MM` | Riwayat absensi bulanan |
 | `GET` | `/api/recap?month=YYYY-MM` | Rekap kerja & upah bulanan |
 | `GET/POST` | `/api/overtime` | Daftar & pengajuan lembur |
@@ -270,6 +270,17 @@ Autentikasi memakai **Laravel Sanctum bearer token**.
 | `POST` | `/api/overtime/{id}/finish` · `/progress-photo` | Akhiri sesi · foto bukti proses |
 
 Dokumentasi request/response lengkap ada di [`docs/API.md`](docs/API.md).
+
+### Geotag absensi
+
+Setiap foto absensi/lembur dari aplikasi Android wajib menyertakan titik
+lokasi (`latitude`, `longitude`, opsional `accuracy`/`altitude`/`address`).
+Aplikasi **mengunci tombol kamera** sampai GPS memberikan koordinat, sehingga
+foto tidak bisa dikirim tanpa lokasi. Server menyimpan geotag pada tabel
+`geotags` (polimorfik) dan menolak permintaan tanpa koordinat (HTTP 422).
+
+Lokasi dapat dilihat admin pada halaman **Admin → Absensi** (tautan peta) dan
+pada tab **Riwayat** di aplikasi Android.
 
 Semua aturan bisnis web (jendela jam absen, aturan hari Minggu, minimal 8 jam
 kerja sebelum absen pulang, lembur harus disetujui admin, foto wajib dari
