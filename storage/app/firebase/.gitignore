@@ -1,0 +1,9 @@
+# Kredensial Firebase (service account).
+#
+# CATATAN KEAMANAN: file ini berisi PRIVATE KEY Firebase Admin. Hanya aman
+# disimpan di repository PRIVATE. Jika repository dijadikan publik, segera
+# hapus file ini dari Git dan rotasi (buat ulang) service account di
+# Firebase Console.
+*.json
+!service-account.json
+!.gitignore
