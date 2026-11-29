@@ -56,8 +56,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
   DeviceLocation? _location;
   String? _locationError;
   bool _permissionDenied = false;
+  bool _mockLocation = false;
   bool _locating = true;
   bool _capturing = false;
+  bool _verifying = false;
   String? _photoPath;
 
   @override
@@ -77,6 +79,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       _locating = true;
       _locationError = null;
       _permissionDenied = false;
+      _mockLocation = false;
     });
 
     try {
@@ -99,6 +102,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         _location = null;
         _locationError = error.message;
         _permissionDenied = error.permissionDenied;
+        _mockLocation = error.mockLocation;
         _locating = false;
       });
     }
@@ -120,6 +124,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _capturing = true);
 
     try {
+      // Verifikasi ulang tepat sebelum kamera dibuka: menolak lokasi palsu
+      // yang mungkin baru diaktifkan setelah layar ini dibuka.
+      final fresh = await _locationService.current(withAddress: false);
+
+      if (!mounted) {
+        return;
+      }
+
       final path = await _camera.capture(
         title: widget.title,
         preferredCameraDevice: widget.preferredCameraDevice,
@@ -129,18 +141,31 @@ class _CaptureScreenState extends State<CaptureScreen> {
         return;
       }
 
-      // Tandai waktu foto diambil pada titik lokasi yang sama.
+      // Tandai waktu foto diambil pada titik lokasi yang sudah diverifikasi.
       setState(() {
         _photoPath = path;
         _location = DeviceLocation(
-          latitude: location.latitude,
-          longitude: location.longitude,
+          latitude: fresh.latitude,
+          longitude: fresh.longitude,
           capturedAt: DateTime.now(),
-          accuracy: location.accuracy,
-          altitude: location.altitude,
+          accuracy: fresh.accuracy,
+          altitude: fresh.altitude,
           address: location.address,
         );
       });
+    } on LocationException catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _location = null;
+        _locationError = error.message;
+        _permissionDenied = error.permissionDenied;
+        _mockLocation = error.mockLocation;
+      });
+
+      showMessage(context, error.message, error: true);
     } on CameraException catch (error) {
       if (mounted) {
         showMessage(context, error.message, error: true);
@@ -152,21 +177,54 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
-  void _submit() {
+  /// Kirim hasil foto. Sebelum data dikirim, lokasi diverifikasi **ulang**
+  /// agar absensi tetap ditolak bila mock location diaktifkan setelah foto
+  /// diambil.
+  Future<void> _submit() async {
     final location = _location;
     final path = _photoPath;
 
-    if (location == null || path == null) {
+    if (location == null || path == null || _verifying) {
       return;
     }
 
-    Navigator.of(context).pop(
-      CaptureResult(
-        photoPath: path,
-        location: location,
-        note: widget.showNote ? _noteController.text.trim() : null,
-      ),
-    );
+    setState(() => _verifying = true);
+
+    try {
+      final fresh = await _locationService.current(withAddress: false);
+
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).pop(
+        CaptureResult(
+          photoPath: path,
+          // Pertahankan alamat yang sudah di-resolve, tetapi pakai koordinat
+          // & waktu terbaru hasil verifikasi.
+          location: fresh.copyWith(address: location.address),
+          note: widget.showNote ? _noteController.text.trim() : null,
+        ),
+      );
+    } on LocationException catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      // Lokasi palsu / gagal verifikasi: batalkan pengiriman dan minta ulang.
+      setState(() {
+        _location = null;
+        _locationError = error.message;
+        _permissionDenied = error.permissionDenied;
+        _mockLocation = error.mockLocation;
+      });
+
+      showMessage(context, error.message, error: true);
+    } finally {
+      if (mounted) {
+        setState(() => _verifying = false);
+      }
+    }
   }
 
   Future<void> _openSettings() async {
@@ -200,6 +258,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
             locating: _locating,
             error: _locationError,
             permissionDenied: _permissionDenied,
+            mockLocation: _mockLocation,
             onRetry: _locate,
             onOpenSettings: _openSettings,
           ),
@@ -257,7 +316,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => setState(() => _photoPath = null),
+                        onPressed: _verifying
+                            ? null
+                            : () => setState(() => _photoPath = null),
                         icon: const Icon(Icons.refresh_rounded, size: 19),
                         label: const Text('Foto Ulang'),
                       ),
@@ -265,9 +326,21 @@ class _CaptureScreenState extends State<CaptureScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: _submit,
-                        icon: const Icon(Icons.check_rounded, size: 19),
-                        label: const Text('Gunakan Foto'),
+                        onPressed: _verifying ? null : _submit,
+                        icon: _verifying
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor:
+                                      AlwaysStoppedAnimation(Colors.white),
+                                ),
+                              )
+                            : const Icon(Icons.check_rounded, size: 19),
+                        label: Text(
+                          _verifying ? 'Memverifikasi…' : 'Gunakan Foto',
+                        ),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppTheme.emerald,
                         ),
@@ -308,6 +381,7 @@ class _LocationPanel extends StatelessWidget {
     required this.locating,
     required this.error,
     required this.permissionDenied,
+    required this.mockLocation,
     required this.onRetry,
     required this.onOpenSettings,
   });
@@ -316,6 +390,10 @@ class _LocationPanel extends StatelessWidget {
   final bool locating;
   final String? error;
   final bool permissionDenied;
+
+  /// True bila perangkat memakai lokasi palsu (mock location).
+  final bool mockLocation;
+
   final Future<void> Function() onRetry;
   final Future<void> Function() onOpenSettings;
 
@@ -354,6 +432,87 @@ class _LocationPanel extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (mockLocation) {
+      return _Panel(
+        color: const Color(0xFFDC2626).withValues(alpha: 0.10),
+        borderColor: const Color(0xFFDC2626).withValues(alpha: 0.45),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.gpp_bad_rounded,
+                  size: 22,
+                  color: Color(0xFFDC2626),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Lokasi palsu terdeteksi',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFFDC2626),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              error ?? LocationService.mockLocationMessage,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Cara mematikan lokasi palsu:',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '1. Buka Pengaturan → Opsi Pengembang (Developer options).\n'
+                    '2. Ketuk "Select mock location app" → pilih "Tidak ada / None".\n'
+                    '3. Tutup aplikasi lokasi palsu (mis. Fake GPS).\n'
+                    '4. Kembali ke sini lalu tekan Coba Lagi.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      height: 1.45,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => onRetry(),
+                  icon: const Icon(Icons.refresh_rounded, size: 17),
+                  label: const Text('Coba Lagi'),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () => onOpenSettings(),
+                  child: const Text('Buka Pengaturan'),
+                ),
+              ],
             ),
           ],
         ),

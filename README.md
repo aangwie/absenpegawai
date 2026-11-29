@@ -288,6 +288,11 @@ foto tidak bisa dikirim tanpa lokasi. Server menyimpan geotag pada tabel
 Lokasi dapat dilihat admin pada halaman **Admin → Absensi** (tautan peta) dan
 pada tab **Riwayat** di aplikasi Android.
 
+Aplikasi juga **menolak absensi bila lokasi palsu (mock location) aktif**:
+diperiksa saat layar kamera dibuka, tepat sebelum kamera dijalankan, dan tepat
+sebelum data dikirim (`Position.isMocked`). Bila terdeteksi, muncul peringatan
+dan tombol kamera/kirim dinonaktifkan.
+
 ### Tanpa informasi gaji di Android
 
 Aplikasi Android **tidak menampilkan** gaji pokok, tarif lembur, skema

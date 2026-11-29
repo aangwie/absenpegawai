@@ -14,7 +14,7 @@ induk (`../`).
 |-------|--------|
 | Login | Masuk dengan email & password pegawai (alamat server tersembunyi) |
 | Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan, riwayat 6 hari terakhir |
-| Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat** |
+| Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat atau lokasi palsu (mock location) terdeteksi** |
 | Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
 | Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
@@ -137,6 +137,27 @@ Setiap foto absensi/lembur wajib menyertakan titik lokasi:
 
 > Uji di emulator: set lokasi lewat **Extended controls → Location**, lalu
 > kirim koordinat. Tanpa lokasi, tombol "Ambil Foto" tetap terkunci.
+
+## Blokir lokasi palsu (mock location)
+
+Absensi **ditolak** bila perangkat memakai lokasi palsu. Pemeriksaan memakai
+`Position.isMocked` dari `geolocator` (Android: `Location.isMock()` pada API 31+
+atau `isFromMockProvider()` pada API 18+).
+
+Pemeriksaan dilakukan **tiga kali** agar tidak bisa diakali:
+
+| Kapan | Perilaku |
+|---|---|
+| Saat layar kamera dibuka | Lokasi palsu → panel merah "Lokasi palsu terdeteksi", tombol kamera terkunci |
+| Tepat sebelum kamera dibuka | Verifikasi ulang; bila palsu, kamera tidak dijalankan |
+| Tepat sebelum data dikirim ("Gunakan Foto") | Verifikasi ulang; bila palsu, pengiriman dibatalkan |
+
+Panel peringatan menampilkan langkah mematikan lokasi palsu
+(**Pengaturan → Opsi Pengembang → "Select mock location app" → None**) beserta
+tombol **Coba Lagi** dan **Buka Pengaturan**.
+
+Logika validasi dipisah ke `LocationService.fromPosition()` sehingga dapat
+diuji tanpa platform channel — lihat `test/location_service_test.dart`.
 
 Foto absensi wajib diambil langsung dari kamera (bukan galeri) sesuai aturan
 validasi `App\Rules\AttendancePhoto` di Laravel: JPG/PNG/WEBP, maksimal 5 MB.

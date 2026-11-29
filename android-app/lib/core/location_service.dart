@@ -55,12 +55,19 @@ class DeviceLocation {
 
 /// Kegagalan mendapatkan lokasi (izin ditolak, GPS mati, timeout, dll).
 class LocationException implements Exception {
-  LocationException(this.message, {this.permissionDenied = false});
+  LocationException(
+    this.message, {
+    this.permissionDenied = false,
+    this.mockLocation = false,
+  });
 
   final String message;
 
   /// True bila penyebabnya izin lokasi belum diberikan.
   final bool permissionDenied;
+
+  /// True bila perangkat memakai **lokasi palsu** (mock location).
+  final bool mockLocation;
 
   @override
   String toString() => message;
@@ -68,12 +75,42 @@ class LocationException implements Exception {
 
 /// Layanan lokasi perangkat.
 ///
-/// Absensi wajib menyertakan titik lokasi, sehingga foto tidak boleh diambil
-/// sebelum layanan ini berhasil mengembalikan koordinat.
+/// Absensi wajib menyertakan titik lokasi yang **asli**, sehingga:
+/// - foto tidak boleh diambil sebelum koordinat didapatkan, dan
+/// - absensi ditolak bila perangkat memakai lokasi palsu (mock location).
 class LocationService {
   LocationService({this.timeout = const Duration(seconds: 30)});
 
   final Duration timeout;
+
+  /// Pesan yang ditampilkan saat lokasi palsu terdeteksi.
+  static const String mockLocationMessage =
+      'Lokasi palsu (mock location) terdeteksi. Matikan aplikasi lokasi palsu '
+      'dan opsi "Select mock location app" di Opsi Pengembang, lalu coba lagi.';
+
+  /// Ubah [Position] dari platform menjadi [DeviceLocation].
+  ///
+  /// Melempar [LocationException] bila posisi berasal dari penyedia lokasi
+  /// palsu ([Position.isMocked]) sehingga absensi tidak dapat dilakukan.
+  static DeviceLocation fromPosition(
+    Position position, {
+    DateTime? capturedAt,
+  }) {
+    if (position.isMocked) {
+      throw LocationException(
+        mockLocationMessage,
+        mockLocation: true,
+      );
+    }
+
+    return DeviceLocation(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracy: position.accuracy,
+      altitude: position.altitude,
+      capturedAt: capturedAt ?? DateTime.now(),
+    );
+  }
 
   /// Pastikan GPS aktif dan izin lokasi sudah diberikan.
   Future<void> ensurePermission() async {
@@ -107,8 +144,12 @@ class LocationService {
     }
   }
 
-  /// Ambil posisi terkini. Melempar [LocationException] bila gagal.
-  Future<DeviceLocation> current() async {
+  /// Ambil posisi terkini. Melempar [LocationException] bila gagal atau bila
+  /// posisi berasal dari lokasi palsu.
+  ///
+  /// [withAddress] = false dipakai saat verifikasi ulang sebelum data dikirim
+  /// agar tidak menunggu proses reverse-geocode.
+  Future<DeviceLocation> current({bool withAddress = true}) async {
     await ensurePermission();
 
     try {
@@ -119,13 +160,11 @@ class LocationService {
         ),
       ).timeout(timeout);
 
-      final location = DeviceLocation(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        accuracy: position.accuracy,
-        altitude: position.altitude,
-        capturedAt: DateTime.now(),
-      );
+      final location = fromPosition(position);
+
+      if (!withAddress) {
+        return location;
+      }
 
       return location.copyWith(address: await _reverseGeocode(location));
     } on TimeoutException {
