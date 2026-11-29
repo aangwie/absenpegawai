@@ -222,6 +222,19 @@ server). Periksa berurutan:
 > tabel `device_tokens`, lalu pegawai tinggal membuka aplikasi untuk mendaftar
 > ulang.
 
+**Kesalahan umum di manifest.** `firebase_messaging` 17.x membutuhkan
+meta-data berikut pada `<application>` di `AndroidManifest.xml`. Tanpa ini,
+pengambilan token gagal dengan
+`java.lang.IllegalStateException: API disabled`:
+
+```xml
+<meta-data
+    android:name="firebase_messaging_installation_id_enabled"
+    android:value="true" />
+```
+
+Meta-data tersebut dijaga oleh `test/android_manifest_test.dart`.
+
 ### Cara kerja
 
 | Bagian | Perilaku |
