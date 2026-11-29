@@ -31,7 +31,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Persetujuan Ijin** (`/admin/izin`): setujui/tolak pengajuan ijin, sakit, dan cuti pegawai beserta catatan admin; pengajuan yang sudah diproses tidak dapat disetujui ulang.
 - **Rekap gaji bulanan** seluruh pegawai, rincian harian per pegawai, serta ekspor **Excel (.xlsx)** dan CSV. Berkas Excel memakai judul **“Rekap Gaji Pegawai Periode Bulan <Bulan> <Tahun>”** sesuai bulan yang dipilih.
 - **Halaman Pengaturan** (`/admin/pengaturan`):
-  - Simpan repository, branch, dan **personal access token GitHub** (`github_pat_...`) — token tersimpan terenkripsi.
+  - **Repository & branch bersifat tetap (readonly)** dan hanya **personal access token GitHub** (`github_pat_...`) yang perlu diisi — token tersimpan terenkripsi.
   - **Test koneksi** ke GitHub dan tombol **Update aplikasi** (unduh branch terbaru, timpa berkas aplikasi, opsi `composer install`, migrasi, dan clear cache).
   - **3 tombol utilitas hosting**: jalankan migrasi (`php artisan migrate --force`), clear cache (`php artisan optimize:clear`), dan buat symlink storage (`php artisan storage:link`), lengkap dengan output perintah terakhir.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
@@ -180,8 +180,8 @@ public/
 Buka **Admin → Pengaturan** (`/admin/pengaturan`).
 
 1. **Koneksi GitHub**
-   - Isi `owner/repository` (mis. `akun/absenpegawai`) dan branch (default `main`).
-   - Tempel personal access token `github_pat_...` (fine-grained token dengan izin **Contents: Read**).
+   - Repository (`aangwie/absenpegawai`) dan branch (`main`) sudah ditetapkan dan **readonly** — tidak dapat diubah dari halaman.
+   - Cukup tempel personal access token `github_pat_...` (fine-grained token dengan izin **Contents: Read**).
    - Token disimpan **terenkripsi** memakai `APP_KEY` pada tabel `settings`, dan tidak pernah ditampilkan kembali di halaman.
    - Tombol **Test Koneksi** memanggil GitHub API dan menampilkan commit terbaru.
 2. **Update aplikasi**

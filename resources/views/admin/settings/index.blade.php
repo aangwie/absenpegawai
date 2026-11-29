@@ -78,7 +78,7 @@
                         <span class="stat-icon bg-slate-900 text-white dark:bg-slate-700"><x-icon name="cloud-arrow-down" /></span>
                         <div>
                             <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Koneksi GitHub</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Simpan repository, branch, dan personal access token untuk fitur update.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Simpan personal access token untuk fitur update dari repository yang sudah ditetapkan.</p>
                         </div>
                     </div>
                     @if ($configured)
@@ -96,15 +96,24 @@
                         <div>
                             <label for="github_repository" class="label">
                                 Repository
-                                <span class="badge ml-1 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Otomatis</span>
+                                <span class="badge ml-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-700">Terkunci</span>
                             </label>
-                            <input id="github_repository" name="github_repository" type="text" class="input" value="{{ old('github_repository', $repository) }}" placeholder="owner/repository">
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Sudah terisi otomatis (<span class="font-mono">{{ \App\Services\GithubUpdater::DEFAULT_REPOSITORY }}</span>). Anda cukup mengisi token.</p>
+                            <input id="github_repository" name="github_repository" type="text"
+                                   class="input cursor-not-allowed bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                   value="{{ old('github_repository', $repository) }}" placeholder="owner/repository"
+                                   readonly aria-readonly="true" tabindex="-1">
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Repository sudah ditetapkan (<span class="font-mono">{{ \App\Services\GithubUpdater::DEFAULT_REPOSITORY }}</span>) dan tidak dapat diubah.</p>
                         </div>
                         <div>
-                            <label for="github_branch" class="label">Branch</label>
-                            <input id="github_branch" name="github_branch" type="text" class="input" value="{{ old('github_branch', $branch) }}" placeholder="main">
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Branch yang diambil saat update (default <span class="font-mono">main</span>).</p>
+                            <label for="github_branch" class="label">
+                                Branch
+                                <span class="badge ml-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-700">Terkunci</span>
+                            </label>
+                            <input id="github_branch" name="github_branch" type="text"
+                                   class="input cursor-not-allowed bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                   value="{{ old('github_branch', $branch) }}" placeholder="main"
+                                   readonly aria-readonly="true" tabindex="-1">
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Branch update sudah ditetapkan (default <span class="font-mono">main</span>) dan tidak dapat diubah.</p>
                         </div>
                     </div>
 
@@ -115,7 +124,7 @@
                             <input id="github_token" name="github_token" type="password" class="input pl-9 font-mono" autocomplete="new-password" placeholder="github_pat_xxxxxxxxxxxxxxxxxxxx">
                         </div>
                         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            Token disimpan terenkripsi. Gunakan fine-grained token dengan izin <strong>Contents: Read and write</strong> pada repository tersebut agar update dan push dapat berjalan.
+                            Token disimpan terenkripsi. Gunakan fine-grained token dengan izin <strong>Contents: Read and write</strong> pada repository tersebut agar update dapat berjalan.
                             @if ($hasToken)
                                 <span class="ml-1 font-semibold text-emerald-700 dark:text-emerald-300">Token sudah tersimpan.</span>
                             @endif
@@ -155,7 +164,7 @@
                     </form>
                 </div>
 
-                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
                         <dt class="text-xs text-slate-500 dark:text-slate-400">Update terakhir</dt>
                         <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ $lastUpdateAt ? \Illuminate\Support\Carbon::parse($lastUpdateAt)->translatedFormat('d F Y H:i') : 'Belum pernah' }}</dd>
@@ -163,10 +172,6 @@
                     <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
                         <dt class="text-xs text-slate-500 dark:text-slate-400">Commit terakhir</dt>
                         <dd class="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $lastCommit ?: '—' }}</dd>
-                    </div>
-                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-                        <dt class="text-xs text-slate-500 dark:text-slate-400">Push terakhir</dt>
-                        <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ $lastPushAt ? \Illuminate\Support\Carbon::parse($lastPushAt)->translatedFormat('d F Y H:i') : 'Belum pernah' }}</dd>
                     </div>
                 </dl>
 
@@ -219,64 +224,6 @@
                     @endunless
                 </form>
 
-            </div>
-
-            <div class="card card-soft-emerald card-body">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                        <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="cloud-arrow-down" class="rotate-180" /></span>
-                        <div>
-                            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Push perubahan ke GitHub</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Commit semua perubahan lokal lalu kirim ke <span class="font-mono">{{ $git['remote'] }}</span>.</p>
-                        </div>
-                    </div>
-                    @if ($git['changes'] > 0)
-                        <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">{{ $git['changes'] }} berkas berubah</span>
-                    @else
-                        <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700">Tidak ada perubahan</span>
-                    @endif
-                </div>
-
-                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-                        <dt class="text-xs text-slate-500 dark:text-slate-400">Branch tujuan</dt>
-                        <dd class="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $git['branch'] }}</dd>
-                    </div>
-                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-                        <dt class="text-xs text-slate-500 dark:text-slate-400">Commit lokal terakhir</dt>
-                        <dd class="mt-1 truncate font-mono text-sm font-semibold text-slate-900 dark:text-slate-100" title="{{ $git['last_commit'] }}">{{ $git['last_commit'] ?: 'Belum ada commit' }}</dd>
-                    </div>
-                </dl>
-
-                <form method="POST" action="{{ route('admin.pengaturan.github.push') }}" class="mt-4 space-y-3" onsubmit="return confirm('Commit dan push semua perubahan lokal ke GitHub sekarang?')">
-                    @csrf
-
-                    <div>
-                        <label for="commit_message" class="label">Pesan commit</label>
-                        <input id="commit_message" name="commit_message" type="text" class="input" maxlength="200" placeholder="Update aplikasi {{ now()->format('d/m/Y H:i') }}">
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Kosongkan untuk memakai pesan otomatis. Semua perubahan akan di-commit dengan <span class="font-mono">git add -A</span>.</p>
-                    </div>
-
-                    <div class="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
-                        <p class="flex items-center gap-1.5 font-semibold"><x-icon name="warning" class="size-4" /> Perizinan token</p>
-                        <p class="mt-1">Push membutuhkan token dengan izin <strong>Contents: Read and write</strong>. Token hanya dipakai saat perintah push berjalan dan tidak ditulis ke log.</p>
-                        @unless ($git['available'])
-                            <p class="mt-1 font-semibold">Fungsi <span class="font-mono">proc_open</span> nonaktif, push tidak dapat dijalankan di server ini.</p>
-                        @endunless
-                    </div>
-
-                    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <a href="{{ route('admin.pengaturan.index') }}" class="btn-secondary">Muat Ulang</a>
-                        <button type="submit" class="btn-primary" @disabled(! $configured || ! $git['available'])>
-                            <x-icon name="cloud-arrow-down" class="size-4 rotate-180" />
-                            Commit &amp; Push
-                        </button>
-                    </div>
-
-                    @unless ($configured)
-                        <p class="text-right text-xs text-slate-500 dark:text-slate-400">Simpan token GitHub terlebih dahulu untuk mengaktifkan tombol push.</p>
-                    @endunless
-                </form>
             </div>
 
             <div class="card card-soft-amber card-body">
@@ -337,7 +284,7 @@
                 </div>
             </div>
 
-            <div class="card card-soft-violet overflow-hidden" data-update-terminal data-log-url="{{ route('admin.pengaturan.log') }}" data-empty-text="Belum ada log. Jalankan update, migrasi, atau push untuk melihat hasilnya di sini.">
+            <div class="card card-soft-violet overflow-hidden" data-update-terminal data-log-url="{{ route('admin.pengaturan.log') }}" data-empty-text="Belum ada log. Jalankan update, migrasi, atau perintah artisan untuk melihat hasilnya di sini.">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 py-3">
                     <div class="flex items-center gap-2.5">
                         <span class="flex items-center gap-1">
@@ -347,7 +294,7 @@
                         </span>
                         <div>
                             <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Terminal log update</h3>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Riwayat update, push, dan perintah artisan terbaru.</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Riwayat update dan perintah artisan terbaru.</p>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -368,7 +315,7 @@
                         </form>
                     </div>
                 </div>
-                <pre data-terminal-output class="max-h-80 min-h-40 overflow-auto whitespace-pre-wrap break-words bg-slate-950 p-4 font-mono text-[11.5px] leading-relaxed text-emerald-300">{{ $log !== '' ? $log : 'Belum ada log. Jalankan update, migrasi, atau push untuk melihat hasilnya di sini.' }}</pre>
+                <pre data-terminal-output class="max-h-80 min-h-40 overflow-auto whitespace-pre-wrap break-words bg-slate-950 p-4 font-mono text-[11.5px] leading-relaxed text-emerald-300">{{ $log !== '' ? $log : 'Belum ada log. Jalankan update, migrasi, atau perintah artisan untuk melihat hasilnya di sini.' }}</pre>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-4 py-2 text-[11px] text-slate-400 dark:text-slate-500">
                     <span class="truncate font-mono">{{ $logPath }}</span>
                     <span data-terminal-updated>{{ $logUpdatedAt ? 'Diperbarui '.\Illuminate\Support\Carbon::parse($logUpdatedAt)->translatedFormat('d M Y H:i:s') : 'Belum ada log' }}</span>
@@ -485,7 +432,7 @@
                 <p class="font-semibold text-slate-700 dark:text-slate-300">Cara membuat token GitHub</p>
                 <ol class="mt-1 list-inside list-decimal space-y-1">
                     <li>Buka GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens.</li>
-                    <li>Pilih repository aplikasi ini, lalu aktifkan izin <strong>Contents: Read and write</strong> (dibutuhkan untuk update dan push).</li>
+                    <li>Pilih repository aplikasi ini, lalu aktifkan izin <strong>Contents: Read and write</strong> (dibutuhkan untuk update).</li>
                     <li>Generate token, salin nilai <span class="font-mono">github_pat_...</span>, lalu tempel di form di samping.</li>
                 </ol>
             </div>

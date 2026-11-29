@@ -31,7 +31,6 @@ class SettingController extends Controller
             'branch' => $github->branch(),
             'hasToken' => $github->hasToken(),
             'lastUpdateAt' => Setting::get('github_last_update_at'),
-            'lastPushAt' => Setting::get('github_last_push_at'),
             'lastCommit' => Setting::get('github_last_commit'),
             'configured' => $github->isConfigured(),
             'system' => $this->systemInfo(),
@@ -153,21 +152,6 @@ class SettingController extends Controller
             $request->boolean('run_migrations'),
             $request->boolean('clear_cache'),
         );
-
-        return back()
-            ->with($result['success'] ? 'success' : 'error', $result['message'])
-            ->with('command_output', implode(PHP_EOL, $result['messages']));
-    }
-
-    public function pushGithub(Request $request, GithubUpdater $github): RedirectResponse
-    {
-        @set_time_limit(300);
-
-        $data = $request->validate([
-            'commit_message' => ['nullable', 'string', 'max:200'],
-        ]);
-
-        $result = $github->push((string) ($data['commit_message'] ?? ''));
 
         return back()
             ->with($result['success'] ? 'success' : 'error', $result['message'])

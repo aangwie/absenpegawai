@@ -8,6 +8,7 @@ use App\Services\UpdateLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class SettingsTest extends TestCase
@@ -40,7 +41,6 @@ class SettingsTest extends TestCase
         $this->actingAs($employee)->post(route('admin.pengaturan.migrate'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.cache'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.symlink'))->assertForbidden();
-        $this->actingAs($employee)->post(route('admin.pengaturan.github.push'))->assertForbidden();
         $this->actingAs($employee)->get(route('admin.pengaturan.log'))->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.log.clear'))->assertForbidden();
     }
@@ -56,7 +56,8 @@ class SettingsTest extends TestCase
             ->assertSee('github_pat_')
             ->assertSee('aangwie/absenpegawai')
             ->assertSee('Terminal log update')
-            ->assertSee('Push perubahan ke GitHub')
+            ->assertDontSee('Push perubahan ke GitHub')
+            ->assertDontSee('Commit &amp; Push', false)
             ->assertSee('Migrasi database')
             ->assertSee('Clear cache')
             ->assertSee('Symlink storage')
@@ -222,15 +223,30 @@ class SettingsTest extends TestCase
         $this->assertStringContainsString('Token GitHub belum diisi', (string) session('error'));
     }
 
-    public function test_github_push_requires_token(): void
+    public function test_github_repository_and_branch_inputs_are_readonly(): void
     {
-        $response = $this->actingAs($this->admin())->post(route('admin.pengaturan.github.push'), [
-            'commit_message' => 'Tes push',
-        ]);
+        $response = $this->actingAs($this->admin())->get(route('admin.pengaturan.index'));
 
-        $response->assertRedirect();
-        $response->assertSessionHas('error');
-        $this->assertStringContainsString('Token GitHub belum diisi', (string) session('error'));
+        $response->assertOk();
+
+        $html = $response->getContent();
+
+        // Input repository & branch harus memakai atribut readonly.
+        $this->assertMatchesRegularExpression(
+            '/<input[^>]*id="github_repository"[^>]*readonly/s',
+            $html,
+            'Input repository harus readonly.'
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input[^>]*id="github_branch"[^>]*readonly/s',
+            $html,
+            'Input branch harus readonly.'
+        );
+    }
+
+    public function test_github_push_route_no_longer_exists(): void
+    {
+        $this->assertFalse(Route::has('admin.pengaturan.github.push'));
     }
 
     public function test_admin_can_fetch_update_log_as_json(): void
