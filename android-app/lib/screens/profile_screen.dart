@@ -257,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const ListTile(
                 leading: Icon(Icons.info_outline),
                 title: Text('Versi Aplikasi'),
-                subtitle: Text('1.0.0 — ${AppConfig.appName}'),
+                subtitle: Text('${AppConfig.appVersion} — ${AppConfig.appName}'),
               ),
             ],
           ),

@@ -16,7 +16,7 @@ induk (`../`).
 | Layar | Fungsi |
 |-------|--------|
 | Login | Masuk dengan email & password pegawai (alamat server tersembunyi) |
-| Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan, riwayat 6 hari terakhir |
+| Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan (hari masuk, jam kerja, lembur, **jumlah ijin**), riwayat 6 hari terakhir |
 | Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat, lokasi palsu (mock location) terdeteksi, atau berada di luar radius area absensi** |
 | Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
 | Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
@@ -185,8 +185,20 @@ php artisan fcm:test budi@absen.test
 cd android-app
 flutter clean
 flutter pub get
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
+
+`--split-per-abi` menghasilkan **satu APK per arsitektur CPU** sehingga ukuran
+berkas jauh lebih kecil daripada APK universal:
+
+| Berkas (di `build/app/outputs/flutter-apk/`) | Perangkat |
+|---|---|
+| `app-arm64-v8a-release.apk` | Ponsel 64-bit modern (mayoritas — pakai ini) |
+| `app-armeabi-v7a-release.apk` | Ponsel 32-bit lama |
+| `app-x86_64-release.apk` | Emulator |
+
+Tanpa `--split-per-abi`, Flutter menghasilkan satu `app-release.apk` universal
+yang memuat ketiga arsitektur sekaligus sehingga ukurannya jauh lebih besar.
 
 Setelah `google-services.json` ada, plugin Firebase otomatis aktif saat build.
 

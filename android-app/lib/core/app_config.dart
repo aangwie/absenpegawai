@@ -11,4 +11,8 @@ class AppConfig {
   static const String defaultBaseUrl = 'https://absensipegawai.medianetkom.net/api';
 
   static const String appName = 'Absen Pegawai';
+
+  /// Versi yang ditampilkan di layar Profil. Samakan dengan `version` pada
+  /// `pubspec.yaml` saat merilis APK baru.
+  static const String appVersion = 'V26.12.1';
 }

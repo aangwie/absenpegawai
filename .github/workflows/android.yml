@@ -43,19 +43,27 @@ jobs:
 
       - name: Build release APK
         working-directory: android-app
-        run: flutter build apk --release
+        run: flutter build apk --release --split-per-abi
 
+      # --split-per-abi menghasilkan satu APK per arsitektur CPU sehingga ukuran
+      # berkas jauh lebih kecil. arm64-v8a dipakai mayoritas ponsel saat ini dan
+      # tetap disalin sebagai absen-pegawai.apk agar tautan unduhan lama berlaku.
       - name: Rename APK
         run: |
           mkdir -p dist
-          cp android-app/build/app/outputs/flutter-apk/app-release.apk \
+          for apk in android-app/build/app/outputs/flutter-apk/app-*-release.apk; do
+            abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
+            cp "$apk" "dist/absen-pegawai-${abi}.apk"
+          done
+          cp android-app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
              dist/absen-pegawai.apk
+          ls -lh dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: absen-pegawai-apk
-          path: dist/absen-pegawai.apk
+          path: dist/*.apk
           retention-days: 30
 
       # Aset rilis agar APK bisa diunduh langsung tanpa login GitHub.
@@ -68,5 +76,11 @@ jobs:
             APK terbaru, dibangun otomatis dari commit ${{ github.sha }}.
 
             Server API: https://absensipegawai.medianetkom.net/api
-          files: dist/absen-pegawai.apk
+
+            APK dipisah per arsitektur agar ukuran berkas lebih kecil:
+            - `absen-pegawai.apk` — arm64-v8a (mayoritas ponsel, gunakan ini)
+            - `absen-pegawai-arm64-v8a.apk` — ponsel 64-bit modern
+            - `absen-pegawai-armeabi-v7a.apk` — ponsel 32-bit lama
+            - `absen-pegawai-x86_64.apk` — emulator
+          files: dist/*.apk
           make_latest: true

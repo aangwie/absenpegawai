@@ -684,6 +684,14 @@ class _MonthSummarySection extends StatelessWidget {
           icon: Icons.more_time_outlined,
           accent: const Color(0xFFD97706),
         ),
+        StatCard(
+          label: recap.leavePending > 0
+              ? 'Ijin • ${recap.leavePending} menunggu'
+              : 'Ijin bulan ini',
+          value: '${recap.leaveDays} hari',
+          icon: Icons.event_note_outlined,
+          accent: const Color(0xFF0284C7),
+        ),
       ],
     );
   }

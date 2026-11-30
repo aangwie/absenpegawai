@@ -135,9 +135,56 @@ class ApiTest extends TestCase
                 'today',
                 'today_label',
                 'schedule' => ['check_in_window', 'check_out_window'],
-                'month_recap' => ['days', 'worked_label', 'overtime_label'],
+                'month_recap' => ['days', 'worked_label', 'overtime_label', 'leave_days', 'leave_pending'],
                 'last_six_days',
             ]);
+    }
+
+    /**
+     * Kartu "Ijin" pada beranda Android memakai hitungan hari ijin disetujui
+     * pada bulan berjalan (dipotong pada batas bulan) + jumlah pengajuan yang
+     * masih menunggu persetujuan.
+     */
+    public function test_dashboard_reports_leave_days_for_the_current_month(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-23 10:00:00'));
+        $employee = $this->employee();
+
+        LeaveRequest::create([
+            'user_id' => $employee->id,
+            'type' => LeaveRequest::TYPE_IZIN,
+            'start_date' => '2026-11-20',
+            'end_date' => '2026-11-21',
+            'reason' => 'Keperluan keluarga di luar kota',
+            'status' => LeaveRequest::STATUS_APPROVED,
+        ]);
+
+        // Ijin lintas bulan: hanya 1 & 2 November yang dihitung.
+        LeaveRequest::create([
+            'user_id' => $employee->id,
+            'type' => LeaveRequest::TYPE_CUTI,
+            'start_date' => '2026-10-30',
+            'end_date' => '2026-11-02',
+            'reason' => 'Cuti tahunan bersama keluarga',
+            'status' => LeaveRequest::STATUS_APPROVED,
+        ]);
+
+        // Pengajuan yang belum disetujui tidak menambah hari ijin.
+        LeaveRequest::create([
+            'user_id' => $employee->id,
+            'type' => LeaveRequest::TYPE_SAKIT,
+            'start_date' => '2026-11-26',
+            'end_date' => '2026-11-27',
+            'reason' => 'Demam dan harus istirahat di rumah',
+            'status' => LeaveRequest::STATUS_PENDING,
+        ]);
+
+        $this->getJson('/api/dashboard', [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+        ])->assertOk()
+            ->assertJsonPath('month_recap.leave_days', 4)
+            ->assertJsonPath('month_recap.leave_pending', 1)
+            ->assertJsonPath('pending_leaves', 1);
     }
 
     public function test_employee_can_check_in_from_android(): void

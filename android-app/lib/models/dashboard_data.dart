@@ -87,6 +87,8 @@ class MonthRecapSummary {
     this.workedLabel = '0 mnt',
     this.overtimeMinutes = 0,
     this.overtimeLabel = '0 mnt',
+    this.leaveDays = 0,
+    this.leavePending = 0,
   });
 
   factory MonthRecapSummary.fromJson(Map<String, dynamic>? json) {
@@ -100,6 +102,8 @@ class MonthRecapSummary {
       workedLabel: '${json['worked_label'] ?? '0 mnt'}',
       overtimeMinutes: (json['overtime_minutes'] as num?)?.toInt() ?? 0,
       overtimeLabel: '${json['overtime_label'] ?? '0 mnt'}',
+      leaveDays: (json['leave_days'] as num?)?.toInt() ?? 0,
+      leavePending: (json['leave_pending'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -110,6 +114,12 @@ class MonthRecapSummary {
   final String workedLabel;
   final int overtimeMinutes;
   final String overtimeLabel;
+
+  /// Hari ijin/sakit/cuti yang sudah disetujui pada bulan berjalan.
+  final int leaveDays;
+
+  /// Pengajuan ijin yang masih menunggu persetujuan admin.
+  final int leavePending;
 }
 
 /// Data beranda aplikasi Android.

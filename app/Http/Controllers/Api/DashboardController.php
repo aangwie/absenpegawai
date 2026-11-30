@@ -77,6 +77,35 @@ class DashboardController extends Controller
             ];
         })->values();
 
+        // Jumlah ijin pegawai untuk kartu beranda Android: hari ijin/sakit/cuti
+        // yang sudah disetujui pada bulan berjalan + pengajuan yang masih
+        // menunggu persetujuan admin.
+        $monthStart = $today->copy()->startOfMonth()->startOfDay();
+        $monthEnd = $today->copy()->endOfMonth()->startOfDay();
+
+        $leaveDays = $user->leaveRequests()
+            ->approved()
+            ->overlapping($monthStart, $monthEnd)
+            ->get()
+            ->sum(function (LeaveRequest $leave) use ($monthStart, $monthEnd): int {
+                $start = $leave->start_date->copy()->startOfDay();
+                $end = $leave->end_date->copy()->startOfDay();
+
+                // Ijin yang melewati batas bulan hanya dihitung pada hari yang
+                // jatuh di bulan berjalan agar tidak terhitung ganda.
+                if ($start->lessThan($monthStart)) {
+                    $start = $monthStart->copy();
+                }
+
+                if ($end->greaterThan($monthEnd)) {
+                    $end = $monthEnd->copy();
+                }
+
+                return $start->greaterThan($end) ? 0 : (int) $start->diffInDays($end) + 1;
+            });
+
+        $pendingLeaves = $user->leaveRequests()->pending()->count();
+
         $recap = $payrollService->recap($user, $today->copy()->startOfMonth());
 
         return response()->json([
@@ -101,7 +130,7 @@ class DashboardController extends Controller
             'six_day_overtime_minutes' => (int) $lastSixDays->sum('overtime_minutes'),
             'six_day_overtime_label' => duration_label($lastSixDays->sum('overtime_minutes')),
             'pending_requests' => $user->overtimeRequests()->pending()->count(),
-            'pending_leaves' => $user->leaveRequests()->pending()->count(),
+            'pending_leaves' => $pendingLeaves,
             'month_recap' => [
                 'month' => $recap['month']->format('Y-m'),
                 'month_label' => tanggal_indonesia($recap['month'], 'F Y'),
@@ -110,6 +139,8 @@ class DashboardController extends Controller
                 'worked_label' => duration_label($recap['totals']['worked_minutes']),
                 'overtime_minutes' => $recap['totals']['overtime_minutes'],
                 'overtime_label' => duration_label($recap['totals']['overtime_minutes']),
+                'leave_days' => (int) $leaveDays,
+                'leave_pending' => $pendingLeaves,
                 // Nominal upah sengaja tidak dikirim: pegawai tidak boleh
                 // melihat estimasi upah dari aplikasi Android.
             ],

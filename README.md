@@ -213,6 +213,17 @@ yang berada di folder [`android-app/`](android-app/README.md).
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
+**Versi:** `V26.12.1` (versionCode `261201`). APK dibangun dengan
+`flutter build apk --release --split-per-abi` sehingga ukuran berkas lebih
+kecil; tiap arsitektur CPU punya APK sendiri:
+
+| Berkas rilis | Perangkat |
+|---|---|
+| `absen-pegawai.apk` | arm64-v8a (mayoritas ponsel — gunakan tautan di atas) |
+| `absen-pegawai-arm64-v8a.apk` | ponsel 64-bit modern |
+| `absen-pegawai-armeabi-v7a.apk` | ponsel 32-bit lama |
+| `absen-pegawai-x86_64.apk` | emulator |
+
 > Repository ini **private** (berisi kredensial Firebase). Tautan APK di atas
 > hanya bisa dibuka setelah login ke akun GitHub yang punya akses ke repo.
 > Untuk membagikan APK ke pegawai, unduh sekali lalu kirim berkasnya langsung
