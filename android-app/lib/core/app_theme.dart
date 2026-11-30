@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Palet & tema aplikasi (emerald Medianet).
+/// Palet & tema aplikasi (emerald untuk aksi, merah gelap untuk logo).
 class AppTheme {
   const AppTheme._();
 
-  /// Emerald utama (logo & aksi).
+  /// Emerald utama (aksi & aksen).
   static const Color emerald = Color(0xFF10B981);
 
   /// Emerald gelap untuk gradien.
@@ -13,7 +13,7 @@ class AppTheme {
   /// Emerald sangat muda untuk latar lembut.
   static const Color emeraldSoft = Color(0xFFECFDF5);
 
-  /// Gradien logo & header.
+  /// Gradien header kartu beranda & profil.
   static const LinearGradient emeraldGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
