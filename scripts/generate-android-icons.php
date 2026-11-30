@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Generator ikon launcher & splash "Medianet" (huruf M putih, latar emerald).
+ * Generator ikon launcher & splash "Medianet" (huruf M putih, latar merah gelap).
  * Jalankan: php scripts/generate-android-icons.php
  */
 $res = __DIR__.'/../android-app/android/app/src/main/res';
@@ -13,11 +13,11 @@ if (! is_file($font)) {
     exit(1);
 }
 
-/** Warna emerald gradien (atas -> bawah). */
-function emeraldGradient(int $height): array
+/** Warna merah gelap gradien (atas -> bawah). */
+function brandGradient(int $height): array
 {
-    $top = [16, 185, 129];    // #10B981 emerald-500
-    $bottom = [4, 120, 87];   // #047857 emerald-700
+    $top = [185, 28, 28];     // #B91C1C red-700
+    $bottom = [127, 29, 29];  // #7F1D1D red-900
     $rows = [];
 
     for ($y = 0; $y < $height; $y++) {
@@ -33,11 +33,11 @@ function emeraldGradient(int $height): array
 }
 
 /**
- * Gambar persegi membulat dengan gradien emerald.
+ * Gambar persegi membulat dengan gradien merah gelap.
  */
 function drawRoundedBackground($image, int $size, float $radiusRatio = 0.22): void
 {
-    $gradient = emeraldGradient($size);
+    $gradient = brandGradient($size);
     $radius = (int) round($size * $radiusRatio);
 
     for ($y = 0; $y < $size; $y++) {
@@ -158,7 +158,7 @@ foreach ($launcherSizes as $folder => $size) {
     echo "launcher {$folder} ({$size}px)\n";
 }
 
-// Logo splash: huruf M putih transparan (latar emerald dari launch_background).
+// Logo splash: huruf M putih transparan (latar merah gelap dari launch_background).
 $splashSizes = [
     'drawable-mdpi' => 96,
     'drawable-hdpi' => 144,

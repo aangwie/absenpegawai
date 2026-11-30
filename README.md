@@ -214,8 +214,10 @@ yang berada di folder [`android-app/`](android-app/README.md).
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
 **Versi:** `V26.12.1` (versionCode `261201`). APK dibangun dengan
-`flutter build apk --release --split-per-abi` sehingga ukuran berkas lebih
-kecil; tiap arsitektur CPU punya APK sendiri:
+`flutter build apk --release --split-per-abi --obfuscate --split-debug-info=./debug-info`
+sehingga ukuran berkas lebih kecil dan nama kelas/fungsi Dart tersamarkan
+(melindungi kode dari *reverse-engineering*); tiap arsitektur CPU punya APK
+sendiri:
 
 | Berkas rilis | Perangkat |
 |---|---|

@@ -170,13 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // mengubah alamat server (tidak ditampilkan ke pegawai).
                         GestureDetector(
                           onLongPress: _openServerDialog,
-                          child: const MedianetLogo(
-                            size: 52,
-                            radius: 15,
-                            gradient: LinearGradient(
-                              colors: [Colors.white, Color(0xFFE6FBF3)],
-                            ),
-                          ),
+                          child: const MedianetLogo(size: 52, radius: 15),
                         ),
                         const SizedBox(width: 12),
                         Expanded(

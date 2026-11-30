@@ -20,6 +20,20 @@ class AppTheme {
     colors: [Color(0xFF34D399), emerald, emeraldDark],
   );
 
+  /// Merah gelap utama untuk logo aplikasi.
+  static const Color crimson = Color(0xFFB91C1C);
+
+  /// Merah sangat gelap untuk gradien logo.
+  static const Color crimsonDark = Color(0xFF7F1D1D);
+
+  /// Gradien logo aplikasi (huruf M putih di atas merah gelap), sama dengan
+  /// ikon launcher & splash Android — lihat `scripts/generate-android-icons.php`.
+  static const LinearGradient crimsonGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFDC2626), crimson, crimsonDark],
+  );
+
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
       seedColor: emerald,

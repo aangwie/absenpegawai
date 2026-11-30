@@ -43,11 +43,15 @@ jobs:
 
       - name: Build release APK
         working-directory: android-app
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=./debug-info
 
       # --split-per-abi menghasilkan satu APK per arsitektur CPU sehingga ukuran
       # berkas jauh lebih kecil. arm64-v8a dipakai mayoritas ponsel saat ini dan
       # tetap disalin sebagai absen-pegawai.apk agar tautan unduhan lama berlaku.
+      #
+      # --obfuscate + --split-debug-info menyamarkan nama kelas/fungsi Dart
+      # (melindungi kode dari reverse-engineering) dan menyimpan tabel simbol di
+      # android-app/debug-info/ untuk membaca stack trace (sengaja tidak di-commit).
       - name: Rename APK
         run: |
           mkdir -p dist
@@ -64,6 +68,15 @@ jobs:
         with:
           name: absen-pegawai-apk
           path: dist/*.apk
+          retention-days: 30
+
+      # Tabel simbol obfuscation: dibutuhkan untuk membaca stack trace APK release
+      # (`flutter symbolize -i <file> -d debug-info/app.android-arm64.symbols`).
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: absen-pegawai-debug-info
+          path: android-app/debug-info/
           retention-days: 30
 
       # Aset rilis agar APK bisa diunduh langsung tanpa login GitHub.

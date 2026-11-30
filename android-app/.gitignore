@@ -39,6 +39,10 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Tabel simbol hasil `--obfuscate --split-debug-info=./debug-info`.
+# Simpan sebagai artifact rilis (bukan di-commit) untuk membaca stack trace.
+debug-info/
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile

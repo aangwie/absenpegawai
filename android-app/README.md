@@ -23,6 +23,24 @@ induk (`../`).
 | Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
 | Profil | Data kepegawaian, versi aplikasi, **aktifkan notifikasi**, keluar (**tanpa** informasi gaji/upah) |
 
+## Ikon & splash
+
+Ikon launcher, ikon bulat, logo splash, dan logo di dalam aplikasi memakai
+**huruf M putih di atas latar merah gelap** (`#B91C1C → #7F1D1D`).
+
+Aset gambar dibuat ulang dengan (memerlukan ekstensi PHP **GD**):
+
+```powershell
+php scripts/generate-android-icons.php
+```
+
+Skrip tersebut menulis `ic_launcher.png`, `ic_launcher_round.png`
+(`android/app/src/main/res/mipmap-*`) dan `splash_logo.png`
+(`android/app/src/main/res/drawable-*`). Warna latar splash diatur di
+`res/drawable/launch_background.xml` & `res/drawable-v21/launch_background.xml`,
+sedangkan logo dalam aplikasi memakai `AppTheme.crimsonGradient`
+(`lib/core/app_theme.dart`) melalui widget `MedianetLogo`.
+
 ## Menjalankan
 
 ```powershell
@@ -185,7 +203,7 @@ php artisan fcm:test budi@absen.test
 cd android-app
 flutter clean
 flutter pub get
-flutter build apk --release --split-per-abi
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=./debug-info
 ```
 
 `--split-per-abi` menghasilkan **satu APK per arsitektur CPU** sehingga ukuran
@@ -199,6 +217,15 @@ berkas jauh lebih kecil daripada APK universal:
 
 Tanpa `--split-per-abi`, Flutter menghasilkan satu `app-release.apk` universal
 yang memuat ketiga arsitektur sekaligus sehingga ukurannya jauh lebih besar.
+
+`--obfuscate --split-debug-info=./debug-info` menyamarkan **nama kelas & fungsi**
+Dart di dalam APK (melindungi kode dari *reverse-engineering*) dan menyimpan
+tabel simbol ke `android-app/debug-info/` (di-*ignore* git, diunggah sebagai
+artifact CI). Simpan folder tersebut untuk membaca stack trace APK release:
+
+```powershell
+flutter symbolize -i crash.txt -d debug-info/app.android-arm64.symbols
+```
 
 Setelah `google-services.json` ada, plugin Firebase otomatis aktif saat build.
 

@@ -37,4 +37,32 @@ void main() {
       expect(manifest, contains('android:networkSecurityConfig="@xml/network_security_config"'));
     });
   });
+
+  /// Splash screen harus memakai latar merah gelap agar serasi dengan ikon
+  /// launcher (huruf M putih) hasil `scripts/generate-android-icons.php`.
+  group('Splash screen', () {
+    test('latar merah gelap pada launch_background', () {
+      for (final path in [
+        'android/app/src/main/res/drawable/launch_background.xml',
+        'android/app/src/main/res/drawable-v21/launch_background.xml',
+      ]) {
+        final xml = File(path).readAsStringSync();
+
+        expect(xml, contains('#B91C1C'), reason: '$path harus memakai merah gelap.');
+        expect(xml, contains('#7F1D1D'), reason: '$path harus memakai merah sangat gelap.');
+        expect(xml, isNot(contains('#10B981')), reason: '$path masih memakai emerald lama.');
+      }
+    });
+
+    test('aset ikon launcher & splash tersedia', () {
+      for (final path in [
+        'android/app/src/main/res/mipmap-mdpi/ic_launcher.png',
+        'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+        'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png',
+        'android/app/src/main/res/drawable-xxxhdpi/splash_logo.png',
+      ]) {
+        expect(File(path).existsSync(), isTrue, reason: '$path tidak ditemukan.');
+      }
+    });
+  });
 }

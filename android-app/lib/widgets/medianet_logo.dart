@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
 
-/// Logo Medianet: huruf **M** putih pada kotak emerald bergradien.
+/// Logo Medianet: huruf **M** putih pada kotak merah gelap bergradien.
 ///
 /// Bentuknya meniru ikon launcher aplikasi (lihat
 /// `scripts/generate-android-icons.php`) agar tampilan konsisten.
@@ -12,15 +12,15 @@ class MedianetLogo extends StatelessWidget {
     this.size = 72,
     this.radius,
     this.showShadow = true,
-    this.gradient = AppTheme.emeraldGradient,
+    this.gradient = AppTheme.crimsonGradient,
     this.bare = false,
   });
 
-  /// Huruf M putih tanpa kotak latar — dipakai di atas latar emerald.
+  /// Huruf M putih tanpa kotak latar — dipakai di atas latar merah gelap.
   const MedianetLogo.letter({super.key, this.size = 96})
       : radius = null,
         showShadow = false,
-        gradient = AppTheme.emeraldGradient,
+        gradient = AppTheme.crimsonGradient,
         bare = true;
 
   final double size;
@@ -66,7 +66,7 @@ class MedianetLogo extends StatelessWidget {
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: AppTheme.emerald.withValues(alpha: 0.35),
+                  color: AppTheme.crimson.withValues(alpha: 0.35),
                   blurRadius: size * 0.22,
                   offset: Offset(0, size * 0.08),
                 ),

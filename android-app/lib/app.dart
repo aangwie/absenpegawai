@@ -74,7 +74,7 @@ class _SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppTheme.emeraldGradient),
+        decoration: const BoxDecoration(gradient: AppTheme.crimsonGradient),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

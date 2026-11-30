@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash screen: latar emerald dengan logo huruf M putih (Medianet). -->
+<!-- Splash screen: latar merah gelap dengan logo huruf M putih (Medianet). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#10B981"
-                android:endColor="#047857" />
+                android:startColor="#B91C1C"
+                android:endColor="#7F1D1D" />
         </shape>
     </item>
 
