@@ -142,7 +142,7 @@
                 </ul>
             </div>
 
-            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 p-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 <p class="font-semibold text-slate-700 dark:text-slate-300">Catatan</p>
                 <p class="mt-1">Hari yang tercatat ijin tidak dihitung sebagai hari masuk pada rekap gaji.</p>
             </div>

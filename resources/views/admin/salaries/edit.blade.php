@@ -126,7 +126,7 @@
                 </ul>
             </div>
 
-            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 p-4 text-xs text-slate-500 dark:text-slate-400">
+            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-4 text-xs text-slate-500 dark:text-slate-400">
                 <p class="font-semibold text-slate-700 dark:text-slate-300">Contoh</p>
                 <p class="mt-1">Gaji harian Rp 200.000, masuk 5 hari, lembur disetujui 2 jam dengan upah Rp 30.000/jam: (5 × Rp 200.000) + (2 × Rp 30.000) = <strong>Rp 1.060.000</strong>.</p>
             </div>

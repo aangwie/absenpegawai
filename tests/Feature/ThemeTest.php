@@ -119,4 +119,38 @@ class ThemeTest extends TestCase
             ->assertSee('dark:bg-slate-900', false)
             ->assertSee('dark:text-slate-100', false);
     }
+
+    /**
+     * Kotak keterangan bergaris putus-putus (tips, catatan, contoh) harus punya
+     * latar mode gelap. Tanpa `dark:bg-*`, latar tetap terang sementara teksnya
+     * memakai `dark:text-slate-*` sehingga tulisan tidak terbaca.
+     */
+    public function test_dashed_hint_panels_have_a_dark_mode_background(): void
+    {
+        $views = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views'))
+        );
+
+        $missing = [];
+
+        foreach ($views as $file) {
+            if (! $file->isFile() || ! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+
+            $content = file_get_contents($file->getPathname());
+
+            if (! preg_match_all('/class="([^"]*border-dashed[^"]*)"/', $content, $matches)) {
+                continue;
+            }
+
+            foreach ($matches[1] as $classes) {
+                if (! str_contains($classes, 'dark:bg-')) {
+                    $missing[] = $file->getFilename().' → '.$classes;
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, 'Kotak bergaris putus-putus harus punya latar mode gelap: '.implode(' | ', $missing));
+    }
 }

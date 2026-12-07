@@ -184,7 +184,7 @@
         @endif
     </x-data-table>
 
-    <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 p-4 text-xs text-slate-500 dark:text-slate-400">
+    <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-4 text-xs text-slate-500 dark:text-slate-400">
         <p class="font-semibold text-slate-700 dark:text-slate-300">Cara membaca rekap</p>
         <p class="mt-1">Hari masuk dihitung jika absen masuk dan absen pulang lengkap. Gaji pokok: bulanan memakai gaji tetap (hari diabaikan), mingguan memakai (hari masuk ÷ 4) × gaji mingguan, harian memakai hari masuk × gaji harian. Upah lembur = menit lembur ÷ 60 × upah lembur per jam. Lembur hanya dihitung jika pengajuan disetujui admin, dimulai setelah {{ (float) $setting->overtime_threshold_hours }} jam kerja, dan maksimal sesuai jam yang disetujui.</p>
     </div>
