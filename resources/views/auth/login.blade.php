@@ -41,13 +41,4 @@
             </button>
         </form>
     </div>
-
-    <div class="mt-4 rounded-2xl border border-dashed border-slate-300/80 bg-white/70 p-4 text-xs text-slate-500 backdrop-blur dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
-        <p class="font-semibold text-slate-700 dark:text-slate-300">Akun demo</p>
-        <div class="mt-1 grid gap-1 sm:grid-cols-2">
-            <p>Admin: <span class="font-mono text-slate-700 dark:text-slate-300">admin@absen.test</span></p>
-            <p>Pegawai: <span class="font-mono text-slate-700 dark:text-slate-300">budi@absen.test</span></p>
-        </div>
-        <p class="mt-1">Password semua akun: <span class="font-mono text-slate-700 dark:text-slate-300">password</span></p>
-    </div>
 @endsection
