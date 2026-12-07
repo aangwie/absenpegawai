@@ -99,4 +99,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/pengaturan/migrate', [Admin\SettingController::class, 'migrate'])->name('pengaturan.migrate');
         Route::post('/pengaturan/cache', [Admin\SettingController::class, 'clearCache'])->name('pengaturan.cache');
         Route::post('/pengaturan/symlink', [Admin\SettingController::class, 'storageLink'])->name('pengaturan.symlink');
+
+        // Menu User: ganti username (nama & email login) dan password admin yang sedang aktif.
+        Route::get('/user', [Admin\UserController::class, 'edit'])->name('user.index');
+        Route::put('/user', [Admin\UserController::class, 'update'])->name('user.update');
+        Route::put('/user/password', [Admin\UserController::class, 'updatePassword'])->name('user.password');
     });

@@ -36,6 +36,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **3 tombol utilitas hosting**: jalankan migrasi (`php artisan migrate --force`), clear cache (`php artisan optimize:clear`), dan buat symlink storage (`php artisan storage:link`), lengkap dengan output perintah terakhir.
   - **Area absensi (geofence)**: pilih **checkpoint pada peta** (Leaflet + OpenStreetMap) — latitude & longitude terisi otomatis dan **readonly**; radius maksimal **30 km**; absen di luar radius ditolak.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
+- **Menu User** (`/admin/user`): ganti **username** admin (nama tampilan + email yang dipakai login) dan **password**. Ganti password wajib mengisi **password saat ini**, minimal 8 karakter, dan dikonfirmasi. Menu ini juga tersedia lewat dropdown profil di navbar.
 
 ### Warna kartu
 Setiap halaman memakai **kartu berwarna berbeda** agar tiap bagian mudah dibedakan:

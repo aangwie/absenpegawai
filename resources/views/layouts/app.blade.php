@@ -23,6 +23,7 @@
         ['route' => 'admin.gaji.index', 'label' => 'Pengaturan Gaji', 'icon' => 'cash', 'active' => 'admin.gaji.*'],
         ['route' => 'admin.payroll.index', 'label' => 'Rekap Gaji', 'icon' => 'chart', 'active' => 'admin.payroll.*'],
         ['route' => 'admin.pengaturan.index', 'label' => 'Pengaturan', 'icon' => 'cog-6-tooth', 'active' => 'admin.pengaturan.*'],
+        ['route' => 'admin.user.index', 'label' => 'User', 'icon' => 'user', 'active' => 'admin.user.*'],
     ];
 
     $navItems = $isAdmin ? $adminNav : $employeeNav;
@@ -137,6 +138,12 @@
                                         <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Kode: {{ $user->employee_code }}</p>
                                     @endif
                                 </div>
+                                @if ($isAdmin)
+                                    <a href="{{ route('admin.user.index') }}" class="nav-link">
+                                        <x-icon name="user" class="size-5" />
+                                        User
+                                    </a>
+                                @endif
                                 <button type="button" data-pwa-install class="nav-link hidden w-full">
                                     <x-icon name="download" class="size-5" />
                                     Install Aplikasi

@@ -52,6 +52,7 @@ class SidebarLayoutTest extends TestCase
             'Pengaturan Gaji',
             'Rekap Gaji',
             'Pengaturan',
+            'User',
         ] as $label) {
             $response->assertSee($label);
         }
@@ -101,6 +102,7 @@ class SidebarLayoutTest extends TestCase
             route('admin.gaji.index'),
             route('admin.payroll.index'),
             route('admin.pengaturan.index'),
+            route('admin.user.index'),
         ] as $url) {
             $this->actingAs($admin)
                 ->get($url)

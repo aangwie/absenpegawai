@@ -15,6 +15,7 @@ return [
     'in' => ':attribute yang dipilih tidak valid.',
     'string' => ':attribute harus berupa teks.',
     'exists' => ':attribute yang dipilih tidak valid.',
+    'current_password' => 'Password saat ini salah.',
 
     'min' => [
         'string' => ':attribute minimal :min karakter.',
@@ -46,6 +47,7 @@ return [
         'email' => 'email',
         'password' => 'password',
         'password_confirmation' => 'konfirmasi password',
+        'current_password' => 'password saat ini',
         'employee_code' => 'kode pegawai',
         'phone' => 'nomor telepon',
         'position' => 'jabatan',
