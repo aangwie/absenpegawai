@@ -124,6 +124,51 @@
         </div>
 
         <div class="space-y-6">
+            <div class="card card-soft-indigo card-body">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="stat-icon bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"><x-icon name="chat-bubble-left-right" /></span>
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Notifikasi pengajuan</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Admin memakai dua nomor berbeda: pengirim &amp; penerima.</p>
+                        </div>
+                    </div>
+                    @if ($notificationsReady)
+                        <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Aktif</span>
+                    @else
+                        <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">Belum lengkap</span>
+                    @endif
+                </div>
+
+                <dl class="mt-4 space-y-3 text-sm">
+                    <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
+                        <dt class="text-xs text-slate-500 dark:text-slate-400">Nomor pengirim</dt>
+                        <dd class="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $adminSender ?: '—' }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
+                        <dt class="text-xs text-slate-500 dark:text-slate-400">Nomor penerima</dt>
+                        <dd class="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $adminRecipient ?: '—' }}</dd>
+                    </div>
+                </dl>
+
+                @if (! $notificationsReady)
+                    <p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                        Isi <span class="font-semibold">dua nomor berbeda</span> pada menu User agar notifikasi lembur &amp; ijin terkirim ke admin.
+                    </p>
+                @endif
+
+                @if ($senderMismatch)
+                    <p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                        Nomor pengirim berbeda dengan nomor yang tertaut pada QR. Pesan tetap terkirim dari nomor yang tertaut, jadi samakan nomor pengirim dengan nomor pada QR.
+                    </p>
+                @endif
+
+                <a href="{{ route('admin.user.index') }}" class="btn-secondary mt-4 w-full !px-3 !py-1.5 text-xs">
+                    <x-icon name="user" class="size-3.5" />
+                    Atur nomor di menu User
+                </a>
+            </div>
+
             <div class="card card-soft-violet card-body">
                 <div class="flex items-start gap-3">
                     <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="phone" /></span>

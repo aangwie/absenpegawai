@@ -38,6 +38,8 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **Area absensi (geofence)**: pilih **checkpoint pada peta** (Leaflet + OpenStreetMap) — latitude & longitude terisi otomatis dan **readonly**; radius maksimal **30 km**; absen di luar radius ditolak.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
 - **Menu User** (`/admin/user`): ganti **username** admin (nama tampilan + email yang dipakai login) dan **password**. Ganti password wajib mengisi **password saat ini**, minimal 8 karakter, dan dikonfirmasi. Menu ini juga tersedia lewat dropdown profil di navbar.
+- **Nomor WhatsApp notifikasi** (di menu User): admin memakai **dua nomor berbeda** — satu **nomor pengirim** (akun WhatsApp yang ditautkan lewat QR) dan satu **nomor penerima** notifikasi. Nomor pengirim dan penerima **tidak boleh sama**, termasuk bila ditulis dengan format berbeda (mis. `0812…` vs `+62 812…`); sistem menormalkan keduanya ke format `62…` sebelum membandingkan.
+- **Notifikasi pengajuan ke admin**: setiap kali pegawai **mengajukan lembur** atau **ijin/sakit/cuti** (termasuk pengajuan ulang setelah ditolak), admin menerima pesan WhatsApp berisi nama & kode pegawai, tanggal, alasan/keterangan, dan tautan halaman persetujuan. Notifikasi hanya dikirim bila kedua nomor admin terisi & berbeda; bila gateway gagal, pengajuan pegawai tetap tersimpan (kegagalan dicatat di log).
 - **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan**, tombol **Muat ulang QR** & **Putuskan sesi**, serta pengaturan **base URL** dan **device ID** gateway.
   - Base URL bawaan `https://gateway.billnesia.com`; boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
   - Tombol **WA** pada daftar Data Pegawai mengirim tautan reset password ke nomor pegawai tersebut (tombol nonaktif bila nomor belum diisi).
@@ -170,6 +172,7 @@ app/
 ├─ Models/                                # User, Attendance, OvertimeRequest, SalarySetting, Setting
 ├─ Services/PayrollService.php            # perhitungan & rekap gaji
 ├─ Services/WhatsAppGateway.php           # gateway WhatsApp (QR, kirim pesan, status)
+├─ Services/AdminWhatsAppNotifier.php     # notifikasi lembur/ijin baru ke WhatsApp admin
 ├─ Services/GithubUpdater.php             # update aplikasi dari GitHub
 └─ Support/helpers.php                    # rupiah(), duration_label(), decimal_hours()
 resources/

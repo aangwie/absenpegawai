@@ -157,9 +157,13 @@ class WhatsAppGateway
     /**
      * Kirim pesan teks ke satu nomor WhatsApp.
      *
+     * `$sender` adalah nomor pengirim (akun WhatsApp admin yang ditautkan).
+     * Gateway memakai `device_id` untuk memilih sesi, dan `nomor_pengirim`
+     * untuk mencocokkan nomor pengirim pada sesi tersebut.
+     *
      * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
      */
-    public function send(?string $phone, string $message): array
+    public function send(?string $phone, string $message, ?string $sender = null): array
     {
         $number = $this->normalizePhone($phone);
 
@@ -171,12 +175,20 @@ class WhatsAppGateway
             return $this->result(false, self::STATUS_ERROR, 'Isi pesan tidak boleh kosong.', $number);
         }
 
+        $payload = [
+            'device_id' => $this->deviceId(),
+            'nomor_penerima' => $number,
+            'pesan' => $message,
+        ];
+
+        $senderNumber = $this->normalizePhone($sender);
+
+        if ($senderNumber !== '') {
+            $payload['nomor_pengirim'] = $senderNumber;
+        }
+
         try {
-            $response = $this->client()->post($this->endpoint('/send'), [
-                'device_id' => $this->deviceId(),
-                'nomor_penerima' => $number,
-                'pesan' => $message,
-            ]);
+            $response = $this->client()->post($this->endpoint('/send'), $payload);
         } catch (Throwable $error) {
             return $this->connectionError($error);
         }
@@ -284,7 +296,7 @@ class WhatsAppGateway
     /**
      * Nomor Indonesia: `0812...`, `+62 812...`, `812...` → `62812...`.
      */
-    public function normalizePhone(?string $phone): string
+    public static function normalizePhone(?string $phone): string
     {
         $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
 

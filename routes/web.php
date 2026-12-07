@@ -125,4 +125,5 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/user', [Admin\UserController::class, 'edit'])->name('user.index');
         Route::put('/user', [Admin\UserController::class, 'update'])->name('user.update');
         Route::put('/user/password', [Admin\UserController::class, 'updatePassword'])->name('user.password');
+        Route::put('/user/whatsapp', [Admin\UserController::class, 'updateWhatsApp'])->name('user.whatsapp');
     });

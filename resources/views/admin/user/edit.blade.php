@@ -108,5 +108,62 @@
                 </div>
             </form>
         </div>
+
+        <div class="card card-soft-emerald card-body lg:col-span-2">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="chat-bubble-left-right" /></span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Nomor WhatsApp notifikasi</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Admin memakai <span class="font-semibold">dua nomor berbeda</span>: satu sebagai pengirim, satu sebagai penerima notifikasi pengajuan pegawai.</p>
+                    </div>
+                </div>
+
+                @if ($user->hasWhatsAppNotificationNumbers())
+                    <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Siap kirim notifikasi</span>
+                @else
+                    <span class="badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30">Belum lengkap</span>
+                @endif
+            </div>
+
+            <form method="POST" action="{{ route('admin.user.whatsapp') }}" class="mt-5 space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="whatsapp_sender" class="label">Nomor pengirim <span class="text-rose-500">*</span></label>
+                        <input id="whatsapp_sender" name="whatsapp_sender" type="text" class="input"
+                               value="{{ old('whatsapp_sender', $user->whatsapp_sender) }}" placeholder="081211112222" required>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Nomor WhatsApp admin yang ditautkan lewat QR pada menu WhatsApp.</p>
+                        @error('whatsapp_sender')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="whatsapp_recipient" class="label">Nomor penerima <span class="text-rose-500">*</span></label>
+                        <input id="whatsapp_recipient" name="whatsapp_recipient" type="text" class="input"
+                               value="{{ old('whatsapp_recipient', $user->whatsapp_recipient) }}" placeholder="081233334444" required>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Nomor yang menerima notifikasi saat pegawai mengajukan lembur atau ijin.</p>
+                        @error('whatsapp_recipient')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <p class="flex items-start gap-1.5 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                    <x-icon name="warning" class="mt-0.5 size-3.5 shrink-0" />
+                    Nomor pengirim dan penerima <span class="font-semibold">tidak boleh sama</span> — termasuk bila ditulis dengan format berbeda (mis. 0812… dan +62 812…). Notifikasi hanya terkirim bila kedua nomor terisi dan berbeda.
+                </p>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-primary">
+                        <x-icon name="check" class="size-4" />
+                        Simpan Nomor WhatsApp
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 @endsection

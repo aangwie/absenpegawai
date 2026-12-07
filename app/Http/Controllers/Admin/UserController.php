@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\WhatsAppGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator as ValidatorContract;
 use Illuminate\View\View;
 
 /**
@@ -48,6 +51,57 @@ class UserController extends Controller
         return redirect()
             ->route('admin.user.index')
             ->with('success', 'Username berhasil diperbarui. Gunakan email baru saat login berikutnya.');
+    }
+
+    /**
+     * Simpan dua nomor WhatsApp admin: pengirim notifikasi & penerima notifikasi.
+     *
+     * Nomor pengirim dan penerima **wajib berbeda** — admin tidak boleh memakai
+     * satu nomor untuk keduanya, termasuk bila ditulis dengan format berbeda
+     * (mis. `0812…` dan `+62 812…` dianggap nomor yang sama).
+     */
+    public function updateWhatsApp(Request $request, WhatsAppGateway $gateway): RedirectResponse
+    {
+        $rules = [
+            'whatsapp_sender' => ['required', 'string', 'max:25', 'regex:/^[0-9+()\-\s]+$/'],
+            'whatsapp_recipient' => ['required', 'string', 'max:25', 'regex:/^[0-9+()\-\s]+$/'],
+        ];
+
+        $messages = [
+            'whatsapp_sender.required' => 'Nomor pengirim notifikasi wajib diisi.',
+            'whatsapp_sender.regex' => 'Nomor pengirim hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
+            'whatsapp_recipient.required' => 'Nomor penerima notifikasi wajib diisi.',
+            'whatsapp_recipient.regex' => 'Nomor penerima hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
+        ];
+
+        $validator = Validator::make($request->all(), $rules, $messages);
+
+        $validator->after(function (ValidatorContract $validator) use ($request, $gateway): void {
+            $sender = $gateway->normalizePhone((string) $request->input('whatsapp_sender'));
+            $recipient = $gateway->normalizePhone((string) $request->input('whatsapp_recipient'));
+
+            if ($sender === '' || $recipient === '') {
+                return;
+            }
+
+            if ($sender === $recipient) {
+                $validator->errors()->add(
+                    'whatsapp_recipient',
+                    'Nomor pengirim dan nomor penerima tidak boleh sama. Gunakan dua nomor WhatsApp yang berbeda.'
+                );
+            }
+        });
+
+        $data = $validator->validate();
+
+        $request->user()->update([
+            'whatsapp_sender' => (string) $data['whatsapp_sender'],
+            'whatsapp_recipient' => (string) $data['whatsapp_recipient'],
+        ]);
+
+        return redirect()
+            ->route('admin.user.index')
+            ->with('success', 'Nomor WhatsApp notifikasi disimpan. Notifikasi pengajuan pegawai akan dikirim dari '.$gateway->normalizePhone($data['whatsapp_sender']).' ke '.$gateway->normalizePhone($data['whatsapp_recipient']).'.');
     }
 
     /**

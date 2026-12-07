@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LeaveRequest;
+use App\Services\AdminWhatsAppNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -31,7 +32,7 @@ class LeaveRequestController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminWhatsAppNotifier $notifier): RedirectResponse
     {
         $data = $request->validate([
             'type' => ['required', 'in:'.implode(',', array_keys(LeaveRequest::typeOptions()))],
@@ -69,13 +70,16 @@ class LeaveRequestController extends Controller
             ]);
         }
 
-        $request->user()->leaveRequests()->create([
+        $leaveRequest = $request->user()->leaveRequests()->create([
             'type' => $data['type'],
             'start_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
             'reason' => $data['reason'],
             'status' => LeaveRequest::STATUS_PENDING,
         ]);
+
+        // Beri tahu admin lewat WhatsApp bahwa ada pengajuan ijin baru.
+        $notifier->leaveSubmitted($leaveRequest->setRelation('user', $request->user()));
 
         return redirect()->route('pegawai.izin')
             ->with('success', 'Pengajuan ijin terkirim. Menunggu persetujuan admin.');

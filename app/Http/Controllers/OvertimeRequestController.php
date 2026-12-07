@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Rules\AttendancePhoto;
+use App\Services\AdminWhatsAppNotifier;
 use App\Support\PhotoStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class OvertimeRequestController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminWhatsAppNotifier $notifier): RedirectResponse
     {
         // Pengajuan baru ditahan selama sesi lembur sebelumnya belum selesai.
         $active = $request->user()->overtimeRequests()
@@ -78,13 +79,18 @@ class OvertimeRequestController extends Controller
                 'reviewed_by' => null,
                 'reviewed_at' => null,
             ]);
+
+            $overtimeRequest = $existing;
         } else {
-            $request->user()->overtimeRequests()->create([
+            $overtimeRequest = $request->user()->overtimeRequests()->create([
                 'requested_date' => $date->toDateString(),
                 'reason' => $data['reason'],
                 'status' => OvertimeRequest::STATUS_PENDING,
             ]);
         }
+
+        // Beri tahu admin lewat WhatsApp bahwa ada pengajuan lembur baru.
+        $notifier->overtimeSubmitted($overtimeRequest->setRelation('user', $request->user()));
 
         return redirect()->route('pegawai.lembur')->with('success', 'Pengajuan lembur terkirim. Menunggu persetujuan admin.');
     }

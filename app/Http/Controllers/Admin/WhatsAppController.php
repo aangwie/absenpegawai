@@ -17,7 +17,7 @@ use Illuminate\View\View;
  */
 class WhatsAppController extends Controller
 {
-    public function index(WhatsAppGateway $gateway): View
+    public function index(Request $request, WhatsAppGateway $gateway): View
     {
         $status = $gateway->status();
         $health = $gateway->health();
@@ -32,6 +32,8 @@ class WhatsAppController extends Controller
             ? $gateway->qr()
             : null;
 
+        $admin = $request->user();
+
         return view('admin.whatsapp.index', [
             'status' => $status,
             'stateLabel' => $gateway->statusLabel($status['status']),
@@ -42,6 +44,11 @@ class WhatsAppController extends Controller
             'defaultBaseUrl' => WhatsAppGateway::DEFAULT_BASE_URL,
             'defaultDeviceId' => WhatsAppGateway::DEFAULT_DEVICE_ID,
             'employeesWithoutPhone' => $this->employeesWithoutPhone(),
+            'adminSender' => $admin?->whatsappSenderNumber(),
+            'adminRecipient' => $admin?->whatsappRecipientNumber(),
+            'notificationsReady' => (bool) $admin?->hasWhatsAppNotificationNumbers(),
+            // Nomor pengirim sebaiknya sama dengan nomor yang tertaut pada QR.
+            'senderMismatch' => $this->senderMismatch($gateway, $status, $admin),
         ]);
     }
 
@@ -131,6 +138,24 @@ class WhatsAppController extends Controller
         return response()
             ->json($result)
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+
+    /**
+     * Apakah nomor pengirim admin berbeda dengan nomor yang tertaut pada QR.
+     * Bila berbeda, notifikasi tetap terkirim tetapi dari nomor yang tertaut.
+     *
+     * @param  array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}  $status
+     */
+    private function senderMismatch(WhatsAppGateway $gateway, array $status, ?User $admin): bool
+    {
+        $paired = $status['phone_number'];
+        $sender = $admin?->whatsappSenderNumber();
+
+        if ($paired === null || $sender === null) {
+            return false;
+        }
+
+        return $gateway->normalizePhone($paired) !== $gateway->normalizePhone($sender);
     }
 
     /**

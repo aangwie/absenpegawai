@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\WhatsAppGateway;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,8 @@ class User extends Authenticatable
         'role',
         'employee_code',
         'phone',
+        'whatsapp_sender',
+        'whatsapp_recipient',
         'position',
         'is_active',
         'joined_at',
@@ -77,6 +80,42 @@ class User extends Authenticatable
     public function homeRouteName(): string
     {
         return $this->isAdmin() ? 'admin.dashboard' : 'pegawai.dashboard';
+    }
+
+    /**
+     * Nomor WhatsApp pengirim notifikasi (akun yang ditautkan ke gateway).
+     */
+    public function whatsappSenderNumber(): ?string
+    {
+        $number = trim((string) $this->whatsapp_sender);
+
+        return $number !== '' ? $number : null;
+    }
+
+    /**
+     * Nomor WhatsApp penerima notifikasi pengajuan pegawai.
+     */
+    public function whatsappRecipientNumber(): ?string
+    {
+        $number = trim((string) $this->whatsapp_recipient);
+
+        return $number !== '' ? $number : null;
+    }
+
+    /**
+     * Notifikasi WhatsApp hanya bisa dikirim bila kedua nomor admin terisi
+     * dan **berbeda** (pengirim tidak boleh sekaligus menjadi penerima).
+     */
+    public function hasWhatsAppNotificationNumbers(): bool
+    {
+        $sender = $this->whatsappSenderNumber();
+        $recipient = $this->whatsappRecipientNumber();
+
+        if ($sender === null || $recipient === null) {
+            return false;
+        }
+
+        return WhatsAppGateway::normalizePhone($sender) !== WhatsAppGateway::normalizePhone($recipient);
     }
 
     /**
