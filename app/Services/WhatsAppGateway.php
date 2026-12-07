@@ -1,0 +1,372 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Klien gateway WhatsApp (Baileys) pada `gateway.billnesia.com`.
+ *
+ * Endpoint gateway yang dipakai (lihat `server.js` pada gateway):
+ * - GET  /health                 → status server
+ * - GET  /status/{deviceId}      → connected | pending | connecting | disconnected
+ * - GET  /qr/{deviceId}          → QR berupa data URL (siap untuk atribut src <img>)
+ * - POST /send                   → { device_id, nomor_penerima, pesan }
+ * - POST /disconnect/{deviceId}  → putuskan sesi perangkat
+ *
+ * Catatan: endpoint berada di **akar host**. Bila admin mengisi URL skrip
+ * (mis. `https://gateway.billnesia.com/server.js`), base URL dinormalisasi
+ * menjadi `https://gateway.billnesia.com` agar permintaan tidak berakhir 404.
+ *
+ * Seluruh metode mengembalikan array hasil (tidak melempar exception) supaya
+ * halaman admin tetap dapat menampilkan pesan kesalahan koneksi.
+ */
+class WhatsAppGateway
+{
+    public const DEFAULT_BASE_URL = 'https://gateway.billnesia.com';
+
+    public const DEFAULT_DEVICE_ID = 'absenpegawai';
+
+    public const KEY_BASE_URL = 'whatsapp_base_url';
+
+    public const KEY_DEVICE_ID = 'whatsapp_device_id';
+
+    public const STATUS_CONNECTED = 'connected';
+
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_CONNECTING = 'connecting';
+
+    public const STATUS_INITIALIZING = 'initializing';
+
+    public const STATUS_DISCONNECTED = 'disconnected';
+
+    public const STATUS_ERROR = 'error';
+
+    /**
+     * Base URL gateway tanpa nama berkas & tanpa garis miring di akhir.
+     */
+    public function baseUrl(): string
+    {
+        return self::normalizeBaseUrl((string) Setting::get(
+            self::KEY_BASE_URL,
+            config('services.whatsapp.base_url', self::DEFAULT_BASE_URL)
+        ));
+    }
+
+    /**
+     * Ubah input admin menjadi root URL gateway yang valid.
+     *
+     * Contoh: `https://gateway.billnesia.com/server.js/` → `https://gateway.billnesia.com`.
+     */
+    public static function normalizeBaseUrl(?string $url): string
+    {
+        $url = trim((string) $url);
+
+        if ($url === '') {
+            return self::DEFAULT_BASE_URL;
+        }
+
+        if (! preg_match('#^https?://#i', $url)) {
+            $url = 'https://'.ltrim($url, '/');
+        }
+
+        $url = rtrim($url, '/');
+
+        // Buang nama berkas skrip gateway (server.js, index.mjs, dsb.).
+        if (preg_match('#^(.*?)/[^/]+\.(js|mjs|cjs)$#i', $url, $matches)) {
+            $url = $matches[1];
+        }
+
+        return rtrim($url, '/');
+    }
+
+    public function deviceId(): string
+    {
+        $device = trim((string) Setting::get(
+            self::KEY_DEVICE_ID,
+            config('services.whatsapp.device_id', self::DEFAULT_DEVICE_ID)
+        ));
+
+        return $device !== '' ? $device : self::DEFAULT_DEVICE_ID;
+    }
+
+    /**
+     * Status koneksi perangkat pada gateway.
+     *
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    public function status(): array
+    {
+        try {
+            $response = $this->client()->get($this->endpoint('/status/'.rawurlencode($this->deviceId())));
+        } catch (Throwable $error) {
+            return $this->connectionError($error);
+        }
+
+        if (! $response->successful()) {
+            return $this->result(false, self::STATUS_ERROR, $this->describeFailure($response));
+        }
+
+        $status = (string) $response->json('status', self::STATUS_DISCONNECTED);
+
+        return $this->result(
+            true,
+            $status,
+            $this->statusLabel($status),
+            $this->stringOrNull($response->json('phone_number'))
+        );
+    }
+
+    /**
+     * Ambil QR pairing (data URL) dari gateway.
+     *
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    public function qr(bool $force = false): array
+    {
+        $url = $this->endpoint('/qr/'.rawurlencode($this->deviceId()).($force ? '?force=true' : ''));
+
+        try {
+            $response = $this->client()->get($url);
+        } catch (Throwable $error) {
+            return $this->connectionError($error);
+        }
+
+        if (! $response->successful()) {
+            return $this->result(false, self::STATUS_ERROR, $this->describeFailure($response));
+        }
+
+        $status = (string) $response->json('status', self::STATUS_DISCONNECTED);
+        $qr = $this->stringOrNull($response->json('qr'));
+        $phoneNumber = $this->stringOrNull($response->json('phone_number'));
+
+        $message = $qr !== null
+            ? 'Pindai QR dari WhatsApp di HP: Perangkat tertaut → Tautkan perangkat.'
+            : ($this->stringOrNull($response->json('message')) ?? $this->statusLabel($status));
+
+        return $this->result(true, $status, $message, $phoneNumber, $qr);
+    }
+
+    /**
+     * Kirim pesan teks ke satu nomor WhatsApp.
+     *
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    public function send(?string $phone, string $message): array
+    {
+        $number = $this->normalizePhone($phone);
+
+        if ($number === '') {
+            return $this->result(false, self::STATUS_ERROR, 'Nomor WhatsApp tidak valid atau belum diisi.');
+        }
+
+        if (trim($message) === '') {
+            return $this->result(false, self::STATUS_ERROR, 'Isi pesan tidak boleh kosong.', $number);
+        }
+
+        try {
+            $response = $this->client()->post($this->endpoint('/send'), [
+                'device_id' => $this->deviceId(),
+                'nomor_penerima' => $number,
+                'pesan' => $message,
+            ]);
+        } catch (Throwable $error) {
+            return $this->connectionError($error);
+        }
+
+        $payload = (array) $response->json();
+
+        if ($response->successful() && ($payload['success'] ?? false) === true) {
+            return $this->result(true, self::STATUS_CONNECTED, 'Pesan terkirim ke '.$number.'.', $number);
+        }
+
+        return $this->result(
+            false,
+            self::STATUS_ERROR,
+            $this->stringOrNull($payload['error'] ?? null) ?? $this->describeFailure($response),
+            $number
+        );
+    }
+
+    /**
+     * Putuskan sesi perangkat (perlu pindai QR ulang).
+     *
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    public function disconnect(): array
+    {
+        try {
+            $response = $this->client()->post($this->endpoint('/disconnect/'.rawurlencode($this->deviceId())));
+        } catch (Throwable $error) {
+            return $this->connectionError($error);
+        }
+
+        if (! $response->successful()) {
+            return $this->result(false, self::STATUS_ERROR, $this->describeFailure($response));
+        }
+
+        return $this->result(true, self::STATUS_DISCONNECTED, 'Sesi WhatsApp diputus. Pindai QR kembali untuk menautkan perangkat.');
+    }
+
+    /**
+     * Status server gateway (tanpa memeriksa sesi perangkat).
+     *
+     * @return array{success: bool, message: string, engine: ?string, dns: ?string, active_sessions: ?int}
+     */
+    public function health(): array
+    {
+        try {
+            $response = $this->client()->get($this->endpoint('/health'));
+        } catch (Throwable $error) {
+            Log::warning('Gateway WhatsApp tidak dapat dihubungi: '.$error->getMessage());
+
+            return [
+                'success' => false,
+                'message' => 'Gateway tidak dapat dihubungi: '.$error->getMessage(),
+                'engine' => null,
+                'dns' => null,
+                'active_sessions' => null,
+            ];
+        }
+
+        if (! $response->successful()) {
+            return [
+                'success' => false,
+                'message' => $this->describeFailure($response),
+                'engine' => null,
+                'dns' => null,
+                'active_sessions' => null,
+            ];
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Gateway aktif.',
+            'engine' => $this->stringOrNull($response->json('engine')),
+            'dns' => $this->stringOrNull($response->json('dns')),
+            'active_sessions' => is_numeric($response->json('activeSessions')) ? (int) $response->json('activeSessions') : null,
+        ];
+    }
+
+    /**
+     * Kirim tautan pembuatan password baru ke WhatsApp pengguna.
+     *
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    public function sendPasswordReset(User $user, string $url): array
+    {
+        return $this->send($user->phone, $this->passwordResetMessage($user, $url));
+    }
+
+    public function passwordResetMessage(User $user, string $url): string
+    {
+        $minutes = (int) config('auth.passwords.users.expire', 60);
+
+        return implode("\n", [
+            'Halo '.$user->name.',',
+            '',
+            'Kami menerima permintaan reset password akun *'.config('app.name').'*.',
+            'Buka tautan berikut untuk membuat password baru:',
+            $url,
+            '',
+            'Tautan berlaku '.$minutes.' menit dan hanya dapat dipakai satu kali.',
+            'Abaikan pesan ini bila Anda tidak merasa meminta reset password.',
+        ]);
+    }
+
+    /**
+     * Nomor Indonesia: `0812...`, `+62 812...`, `812...` → `62812...`.
+     */
+    public function normalizePhone(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        if (str_starts_with($digits, '620')) {
+            $digits = '62'.substr($digits, 3);
+        } elseif (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62'.$digits;
+        }
+
+        return $digits;
+    }
+
+    public function statusLabel(string $status): string
+    {
+        return match ($status) {
+            self::STATUS_CONNECTED => 'Terhubung',
+            self::STATUS_PENDING => 'Menunggu pindai QR',
+            self::STATUS_CONNECTING, self::STATUS_INITIALIZING => 'Menghubungkan…',
+            self::STATUS_DISCONNECTED => 'Belum terhubung',
+            self::STATUS_ERROR => 'Gagal terhubung',
+            default => ucfirst($status),
+        };
+    }
+
+    private function endpoint(string $path): string
+    {
+        return $this->baseUrl().$path;
+    }
+
+    private function client(): PendingRequest
+    {
+        return Http::acceptJson()->connectTimeout(10)->timeout(20);
+    }
+
+    /**
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    private function result(bool $success, string $status, string $message, ?string $phoneNumber = null, ?string $qr = null): array
+    {
+        return [
+            'success' => $success,
+            'status' => $status,
+            'phone_number' => $phoneNumber,
+            'qr' => $qr,
+            'message' => $message,
+        ];
+    }
+
+    /**
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    private function connectionError(Throwable $error): array
+    {
+        Log::warning('Gateway WhatsApp tidak dapat dihubungi: '.$error->getMessage());
+
+        return $this->result(false, self::STATUS_ERROR, 'Gateway tidak dapat dihubungi: '.$error->getMessage());
+    }
+
+    private function describeFailure(Response $response): string
+    {
+        return $this->stringOrNull($response->json('error'))
+            ?? 'Gateway menolak permintaan (HTTP '.$response->status().').';
+    }
+
+    private function stringOrNull(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value !== '' ? $value : null;
+    }
+}

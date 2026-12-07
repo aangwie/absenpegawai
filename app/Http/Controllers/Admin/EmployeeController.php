@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\SalarySetting;
 use App\Models\User;
 use App\Services\EmployeeDataPurger;
+use App\Services\WhatsAppGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -118,6 +120,36 @@ class EmployeeController extends Controller
                 $counts['leave_requests'],
                 $counts['photos'],
             ));
+    }
+
+    /**
+     * Kirim tautan pembuatan password baru ke nomor WhatsApp pegawai.
+     */
+    public function sendPasswordResetLink(User $employee, WhatsAppGateway $gateway): RedirectResponse
+    {
+        $this->ensureEmployee($employee);
+
+        if (blank($employee->phone)) {
+            return redirect()
+                ->route('admin.pegawai.index')
+                ->with('error', 'Pegawai '.$employee->name.' belum punya nomor WhatsApp. Lengkapi nomornya lewat tombol Edit.');
+        }
+
+        $token = Password::broker()->createToken($employee);
+
+        $result = $gateway->sendPasswordReset($employee, route('password.reset', [
+            'token' => $token,
+            'email' => $employee->email,
+        ]));
+
+        return redirect()
+            ->route('admin.pegawai.index')
+            ->with(
+                $result['success'] ? 'success' : 'error',
+                $result['success']
+                    ? 'Tautan reset password dikirim ke WhatsApp '.$employee->name.' ('.$result['phone_number'].').'
+                    : 'Gagal mengirim tautan reset ke '.$employee->name.': '.$result['message']
+            );
     }
 
     /**

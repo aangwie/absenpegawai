@@ -98,6 +98,16 @@
                             </td>
                             <td class="table-td">
                                 <div class="flex justify-end gap-1">
+                                    <form method="POST" action="{{ route('admin.pegawai.reset-link', $employee) }}"
+                                          onsubmit="return confirm('Kirim tautan reset password ke WhatsApp {{ $employee->name }}?');">
+                                        @csrf
+                                        <button type="submit" class="btn-ghost !px-2 !py-1.5 text-xs text-emerald-700 dark:text-emerald-300"
+                                                title="{{ $employee->phone ? 'Kirim tautan reset password via WhatsApp ke '.$employee->phone : 'Nomor WhatsApp belum diisi' }}"
+                                                @disabled(blank($employee->phone))>
+                                            <x-icon name="chat-bubble-left-right" class="size-4" />
+                                            WA
+                                        </button>
+                                    </form>
                                     <a href="{{ route('admin.pegawai.gaji.edit', $employee) }}" class="btn-ghost !px-2 !py-1.5 text-xs" title="Atur gaji">
                                         <x-icon name="cash" class="size-4" />
                                         Gaji

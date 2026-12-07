@@ -35,6 +35,11 @@
                 <span class="text-xs text-slate-400 dark:text-slate-500">Tetap masuk meski browser ditutup</span>
             </div>
 
+            <a href="{{ route('password.request') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
+                <x-icon name="chat-bubble-left-right" class="size-3.5" />
+                Lupa password? Kirim tautan reset ke WhatsApp
+            </a>
+
             <button type="submit" class="btn-primary w-full">
                 <x-icon name="logout" class="size-4 rotate-180" />
                 Masuk

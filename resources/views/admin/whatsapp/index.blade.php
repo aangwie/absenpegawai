@@ -1,0 +1,302 @@
+@extends('layouts.app')
+
+@section('title', 'WhatsApp')
+
+@section('content')
+    @php
+        $state = $status['status'];
+        $stateTone = match (true) {
+            $state === 'connected' => 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30',
+            in_array($state, ['pending', 'connecting', 'initializing'], true) => 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30',
+            $state === 'error' => 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-rose-600/20 dark:ring-rose-500/30',
+            default => 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700',
+        };
+        $qrImage = $qr['qr'] ?? null;
+    @endphp
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Gateway WhatsApp</h1>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Tautkan nomor WhatsApp admin sekali saja, lalu tautan reset password pegawai dikirim otomatis lewat WhatsApp.</p>
+        </div>
+        <span class="badge bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-brand-600/20 dark:ring-brand-500/30">
+            <x-icon name="shield-check" class="size-3.5" />
+            Hanya admin
+        </span>
+    </div>
+
+    <div
+        data-wa-panel
+        data-status-url="{{ route('admin.whatsapp.status') }}"
+        data-qr-url="{{ route('admin.whatsapp.qr') }}"
+        class="grid gap-6 lg:grid-cols-3"
+    >
+        <div class="space-y-6 lg:col-span-2">
+            <div class="card card-soft-emerald card-body">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="chat-bubble-left-right" /></span>
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Status koneksi</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Sesi perangkat <span class="font-mono">{{ $deviceId }}</span> pada gateway.</p>
+                        </div>
+                    </div>
+                    <span class="badge {{ $stateTone }}" data-wa-badge>{{ $stateLabel }}</span>
+                </div>
+
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
+                        <dt class="text-xs text-slate-500 dark:text-slate-400">Nomor tertaut</dt>
+                        <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100" data-wa-number>{{ $status['phone_number'] ? '+'.$status['phone_number'] : '—' }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
+                        <dt class="text-xs text-slate-500 dark:text-slate-400">Server gateway</dt>
+                        <dd class="mt-1 truncate font-mono text-xs font-semibold text-slate-900 dark:text-slate-100" title="{{ $baseUrl }}">{{ $baseUrl }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
+                        <dt class="text-xs text-slate-500 dark:text-slate-400">Mesin</dt>
+                        <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ $health['engine'] ?: '—' }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
+                        <dt class="text-xs text-slate-500 dark:text-slate-400">DNS web.whatsapp.com</dt>
+                        <dd class="mt-1 font-semibold text-slate-900 dark:text-slate-100">{{ $health['dns'] ?: '—' }}</dd>
+                    </div>
+                </dl>
+
+                @unless ($health['success'])
+                    <p class="mt-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                        {{ $health['message'] }}
+                    </p>
+                @endunless
+
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <button type="button" data-wa-refresh class="btn-secondary !px-3 !py-1.5 text-xs">
+                        <x-icon name="arrow-path" class="size-3.5" />
+                        Periksa status
+                    </button>
+
+                    <form method="POST" action="{{ route('admin.whatsapp.qr.reset') }}">
+                        @csrf
+                        <button type="submit" class="btn-secondary !px-3 !py-1.5 text-xs" title="Buat sesi baru agar QR dapat dipindai ulang">
+                            <x-icon name="arrow-path" class="size-3.5" />
+                            Muat ulang QR
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ route('admin.whatsapp.disconnect') }}"
+                          onsubmit="return confirm('Putuskan sesi WhatsApp? Nomor harus ditautkan ulang dengan memindai QR.');">
+                        @csrf
+                        <button type="submit" class="btn-ghost !px-3 !py-1.5 text-xs text-rose-600 dark:text-rose-400">
+                            <x-icon name="x-circle" class="size-3.5" />
+                            Putuskan sesi
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card card-soft-sky card-body">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400"><x-icon name="photo" /></span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">QR pairing</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Pindai lewat WhatsApp di HP: <span class="font-semibold">Perangkat tertaut → Tautkan perangkat</span>.</p>
+                    </div>
+                </div>
+
+                <div class="mt-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-4 text-center">
+                    <img
+                        data-wa-qr
+                        src="{{ $qrImage ?: '' }}"
+                        alt="QR WhatsApp"
+                        style="width: 16rem; height: 16rem;"
+                        class="mx-auto rounded-xl bg-white p-2 shadow-sm {{ $qrImage ? '' : 'hidden' }}"
+                    >
+
+                    <p class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400" data-wa-message>
+                        {{ $qr['message'] ?? $status['message'] }}
+                    </p>
+
+                    <p class="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                        QR diperbarui otomatis setiap beberapa detik. Bila QR tidak muncul, tekan <span class="font-semibold">Muat ulang QR</span>.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="card card-soft-violet card-body">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="phone" /></span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Uji kirim pesan</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Pastikan nomor sudah tertaut sebelum mengirim.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('admin.whatsapp.test') }}" class="mt-4 space-y-3">
+                    @csrf
+                    <div>
+                        <label for="whatsapp_number" class="label">Nomor tujuan</label>
+                        <input id="whatsapp_number" name="whatsapp_number" type="text" class="input" value="{{ old('whatsapp_number') }}" placeholder="081234567890" required>
+                    </div>
+                    <div>
+                        <label for="whatsapp_message" class="label">Pesan</label>
+                        <textarea id="whatsapp_message" name="whatsapp_message" rows="4" class="input" required placeholder="Tes koneksi gateway WhatsApp.">{{ old('whatsapp_message', 'Tes koneksi gateway WhatsApp dari '.config('app.name').'.') }}</textarea>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">
+                        <x-icon name="arrow-right" class="size-4" />
+                        Kirim Pesan
+                    </button>
+                </form>
+            </div>
+
+            <div class="card card-soft-amber card-body">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="cog-6-tooth" /></span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengaturan gateway</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Boleh diisi URL skrip (<span class="font-mono">.../server.js</span>); sistem otomatis memakai alamat utamanya.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('admin.whatsapp.update') }}" class="mt-4 space-y-3">
+                    @csrf
+                    @method('PUT')
+                    <div>
+                        <label for="whatsapp_base_url" class="label">Base URL gateway</label>
+                        <input id="whatsapp_base_url" name="whatsapp_base_url" type="text" class="input" value="{{ old('whatsapp_base_url', $baseUrl) }}" placeholder="{{ $defaultBaseUrl }}" required>
+                        @error('whatsapp_base_url')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label for="whatsapp_device_id" class="label">Device ID</label>
+                        <input id="whatsapp_device_id" name="whatsapp_device_id" type="text" class="input" value="{{ old('whatsapp_device_id', $deviceId) }}" placeholder="{{ $defaultDeviceId }}" required>
+                        @error('whatsapp_device_id')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="btn-primary w-full">
+                        <x-icon name="check" class="size-4" />
+                        Simpan Pengaturan
+                    </button>
+                </form>
+
+                @if ($employeesWithoutPhone > 0)
+                    <p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                        {{ $employeesWithoutPhone }} pegawai aktif belum punya nomor WhatsApp sehingga tidak dapat menerima tautan reset password. Lengkapi nomornya di menu Data Pegawai.
+                    </p>
+                @endif
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+    <script>
+        // Polling status + QR gateway WhatsApp (tanpa library tambahan).
+        (function () {
+            var panel = document.querySelector('[data-wa-panel]');
+            if (!panel) return;
+
+            var statusUrl = panel.dataset.statusUrl;
+            var qrUrl = panel.dataset.qrUrl;
+            var image = panel.querySelector('[data-wa-qr]');
+            var message = panel.querySelector('[data-wa-message]');
+            var badge = panel.querySelector('[data-wa-badge]');
+            var number = panel.querySelector('[data-wa-number]');
+            var refreshButton = panel.querySelector('[data-wa-refresh]');
+
+            var labels = {
+                connected: 'Terhubung',
+                pending: 'Menunggu pindai QR',
+                connecting: 'Menghubungkan…',
+                initializing: 'Menyiapkan QR…',
+                disconnected: 'Belum terhubung',
+                error: 'Gagal terhubung'
+            };
+
+            var tones = {
+                connected: 'badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30',
+                pending: 'badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30',
+                connecting: 'badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30',
+                initializing: 'badge bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-amber-600/20 dark:ring-amber-500/30',
+                error: 'badge bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-rose-600/20 dark:ring-rose-500/30',
+                disconnected: 'badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700'
+            };
+
+            function paint(status, phone) {
+                if (badge) {
+                    badge.className = tones[status] || tones.disconnected;
+                    badge.textContent = labels[status] || status;
+                }
+
+                if (number) {
+                    number.textContent = phone ? '+' + phone : '—';
+                }
+            }
+
+            function showQr(dataUrl, text) {
+                if (image && dataUrl) {
+                    image.src = dataUrl;
+                    image.classList.remove('hidden');
+                }
+
+                if (message && text) {
+                    message.textContent = text;
+                }
+            }
+
+            function hideQr(text) {
+                if (image) {
+                    image.removeAttribute('src');
+                    image.classList.add('hidden');
+                }
+
+                if (message && text) {
+                    message.textContent = text;
+                }
+            }
+
+            function getJson(url) {
+                return fetch(url, {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin'
+                }).then(function (response) {
+                    return response.json();
+                });
+            }
+
+            function poll() {
+                return getJson(statusUrl).then(function (state) {
+                    paint(state.status, state.phone_number);
+
+                    if (state.status === 'connected') {
+                        hideQr('Nomor sudah tertaut. Tautan reset password siap dikirim lewat WhatsApp.');
+                        return;
+                    }
+
+                    return getJson(qrUrl).then(function (qr) {
+                        paint(qr.status, qr.phone_number);
+
+                        if (qr.qr) {
+                            showQr(qr.qr, qr.message);
+                        } else {
+                            hideQr(qr.message);
+                        }
+                    });
+                }).catch(function () {
+                    paint('error', null);
+                    hideQr('Tidak dapat memuat status gateway. Periksa base URL pada pengaturan.');
+                });
+            }
+
+            if (refreshButton) {
+                refreshButton.addEventListener('click', poll);
+            }
+
+            poll();
+            setInterval(poll, 6000);
+        })();
+    </script>
+@endpush

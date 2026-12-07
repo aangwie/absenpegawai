@@ -8,6 +8,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - Login dengan email & password; akun nonaktif otomatis diblokir.
 - **Toggle lihat password** (ikon mata) pada form login.
 - **"Ingat saya di perangkat ini"** berfungsi penuh: cookie pengingat (`remember_token`) membuat sesi tetap aktif walau browser ditutup.
+- **Lupa password**: dari halaman login pilih **Lupa password?**, masukkan email, lalu tautan pembuatan password baru dikirim ke **nomor WhatsApp** pegawai (berlaku 60 menit dan sekali pakai).
 - **Absen masuk & pulang wajib menyertakan foto yang diambil langsung dari kamera** (tanpa unggah dari galeri; foto dikompres di browser sebelum diunggah).
 - Dashboard berisi jam kerja & lembur **6 hari terakhir**, status absensi hari ini, serta estimasi gaji bulan berjalan.
 - Riwayat absensi bulan berjalan lengkap dengan foto dan durasi kerja.
@@ -37,6 +38,9 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **Area absensi (geofence)**: pilih **checkpoint pada peta** (Leaflet + OpenStreetMap) — latitude & longitude terisi otomatis dan **readonly**; radius maksimal **30 km**; absen di luar radius ditolak.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
 - **Menu User** (`/admin/user`): ganti **username** admin (nama tampilan + email yang dipakai login) dan **password**. Ganti password wajib mengisi **password saat ini**, minimal 8 karakter, dan dikonfirmasi. Menu ini juga tersedia lewat dropdown profil di navbar.
+- **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan**, tombol **Muat ulang QR** & **Putuskan sesi**, serta pengaturan **base URL** dan **device ID** gateway.
+  - Base URL bawaan `https://gateway.billnesia.com`; boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
+  - Tombol **WA** pada daftar Data Pegawai mengirim tautan reset password ke nomor pegawai tersebut (tombol nonaktif bila nomor belum diisi).
 
 ### Warna kartu
 Setiap halaman memakai **kartu berwarna berbeda** agar tiap bagian mudah dibedakan:
@@ -125,6 +129,18 @@ Aset hasil build (`public/build`) **ikut disimpan di repository**, sehingga serv
 
 Untuk mode pengembangan: `composer run dev` (server, queue, log, dan Vite sekaligus).
 
+### Konfigurasi WhatsApp gateway (opsional)
+
+Nilai bawaan sudah menunjuk ke gateway billnesia, jadi menu WhatsApp langsung bisa dibuka. Untuk mengganti lewat `.env`:
+
+```env
+WHATSAPP_GATEWAY_URL=https://gateway.billnesia.com
+WHATSAPP_DEVICE_ID=absenpegawai
+```
+
+Nilai yang disimpan dari halaman **/admin/whatsapp** (tabel `settings`) selalu menang atas `.env`. Endpoint gateway yang dipakai: `GET /health`, `GET /status/{deviceId}`, `GET /qr/{deviceId}`, `POST /send`, `POST /disconnect/{deviceId}`.
+
+
 ### Akun demo (hasil seeder)
 
 | Peran | Email | Password |
@@ -144,6 +160,8 @@ app/
 │  ├─ Auth/LoginController.php
 │  ├─ Concerns/InteractsWithTables.php    # search + slice data (per_page)
 │  ├─ Concerns/ResolvesMonth.php          # filter bulan
+│  ├─ Auth/LoginController.php            # login/logout
+│  ├─ Auth/PasswordResetController.php    # lupa password via tautan WhatsApp
 │  ├─ DashboardController.php             # dashboard pegawai
 │  ├─ AttendanceController.php            # absen masuk/pulang + foto
 │  ├─ OvertimeRequestController.php       # pengajuan lembur pegawai
@@ -151,6 +169,7 @@ app/
 ├─ Http/Middleware/EnsureUserHasRole.php  # middleware role:admin / role:pegawai
 ├─ Models/                                # User, Attendance, OvertimeRequest, SalarySetting, Setting
 ├─ Services/PayrollService.php            # perhitungan & rekap gaji
+├─ Services/WhatsAppGateway.php           # gateway WhatsApp (QR, kirim pesan, status)
 ├─ Services/GithubUpdater.php             # update aplikasi dari GitHub
 └─ Support/helpers.php                    # rupiah(), duration_label(), decimal_hours()
 resources/
@@ -169,6 +188,7 @@ resources/
    ├─ vendor/pagination/tailwind.blade.php
    ├─ layouts/ · pegawai/* · admin/*
    ├─ admin/salaries/index.blade.php      # daftar gaji pokok & upah lembur
+   ├─ admin/whatsapp/index.blade.php      # QR pairing + status gateway WhatsApp
    └─ admin/settings/index.blade.php      # pengaturan, update GitHub, utilitas hosting
 public/
 ├─ manifest.webmanifest                   # manifest PWA

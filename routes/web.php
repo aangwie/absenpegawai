@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\OvertimeRequestController;
@@ -28,6 +29,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('login.store');
+
+    // Lupa password: tautan pembuatan password baru dikirim ke WhatsApp pengguna.
+    Route::get('/lupa-password', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('/lupa-password', [PasswordResetController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('password.update');
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
@@ -65,6 +76,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/pegawai/{employee}/edit', [Admin\EmployeeController::class, 'edit'])->name('pegawai.edit');
         Route::put('/pegawai/{employee}', [Admin\EmployeeController::class, 'update'])->name('pegawai.update');
         Route::delete('/pegawai/{employee}', [Admin\EmployeeController::class, 'destroy'])->name('pegawai.destroy');
+        Route::post('/pegawai/{employee}/reset-link', [Admin\EmployeeController::class, 'sendPasswordResetLink'])->name('pegawai.reset-link');
 
         Route::get('/gaji', [Admin\SalarySettingController::class, 'index'])->name('gaji.index');
         Route::get('/pegawai/{employee}/gaji', [Admin\SalarySettingController::class, 'edit'])->name('pegawai.gaji.edit');
@@ -99,6 +111,15 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/pengaturan/migrate', [Admin\SettingController::class, 'migrate'])->name('pengaturan.migrate');
         Route::post('/pengaturan/cache', [Admin\SettingController::class, 'clearCache'])->name('pengaturan.cache');
         Route::post('/pengaturan/symlink', [Admin\SettingController::class, 'storageLink'])->name('pengaturan.symlink');
+
+        // Menu WhatsApp: status gateway, QR pairing, dan uji kirim pesan.
+        Route::get('/whatsapp', [Admin\WhatsAppController::class, 'index'])->name('whatsapp.index');
+        Route::get('/whatsapp/status', [Admin\WhatsAppController::class, 'status'])->name('whatsapp.status');
+        Route::get('/whatsapp/qr', [Admin\WhatsAppController::class, 'qr'])->name('whatsapp.qr');
+        Route::post('/whatsapp/qr/reset', [Admin\WhatsAppController::class, 'resetQr'])->name('whatsapp.qr.reset');
+        Route::post('/whatsapp/test', [Admin\WhatsAppController::class, 'test'])->name('whatsapp.test');
+        Route::post('/whatsapp/disconnect', [Admin\WhatsAppController::class, 'disconnect'])->name('whatsapp.disconnect');
+        Route::put('/whatsapp', [Admin\WhatsAppController::class, 'update'])->name('whatsapp.update');
 
         // Menu User: ganti username (nama & email login) dan password admin yang sedang aktif.
         Route::get('/user', [Admin\UserController::class, 'edit'])->name('user.index');

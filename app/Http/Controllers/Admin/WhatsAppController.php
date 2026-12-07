@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\WhatsAppGateway;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Menu WhatsApp: status koneksi gateway, QR pairing, uji kirim pesan,
+ * dan pengaturan base URL / device ID gateway.
+ */
+class WhatsAppController extends Controller
+{
+    public function index(WhatsAppGateway $gateway): View
+    {
+        $status = $gateway->status();
+        $health = $gateway->health();
+
+        // QR hanya diminta saat sesi memang menunggu pindai; bila sudah
+        // terhubung gateway tidak lagi menyimpan QR.
+        $qr = in_array($status['status'], [
+            WhatsAppGateway::STATUS_PENDING,
+            WhatsAppGateway::STATUS_CONNECTING,
+            WhatsAppGateway::STATUS_INITIALIZING,
+        ], true)
+            ? $gateway->qr()
+            : null;
+
+        return view('admin.whatsapp.index', [
+            'status' => $status,
+            'stateLabel' => $gateway->statusLabel($status['status']),
+            'health' => $health,
+            'qr' => $qr,
+            'baseUrl' => $gateway->baseUrl(),
+            'deviceId' => $gateway->deviceId(),
+            'defaultBaseUrl' => WhatsAppGateway::DEFAULT_BASE_URL,
+            'defaultDeviceId' => WhatsAppGateway::DEFAULT_DEVICE_ID,
+            'employeesWithoutPhone' => $this->employeesWithoutPhone(),
+        ]);
+    }
+
+    /**
+     * Endpoint JSON untuk polling status + QR pada halaman WhatsApp.
+     */
+    public function qr(WhatsAppGateway $gateway): JsonResponse
+    {
+        return $this->json($gateway->qr());
+    }
+
+    public function status(WhatsAppGateway $gateway): JsonResponse
+    {
+        return $this->json($gateway->status());
+    }
+
+    /**
+     * Paksa sesi baru agar QR dapat dipindai ulang.
+     */
+    public function resetQr(WhatsAppGateway $gateway): RedirectResponse
+    {
+        $result = $gateway->qr(force: true);
+
+        return redirect()
+            ->route('admin.whatsapp.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function test(Request $request, WhatsAppGateway $gateway): RedirectResponse
+    {
+        $data = $request->validate([
+            'whatsapp_number' => ['required', 'string', 'max:25', 'regex:/^[0-9+()\-\s]+$/'],
+            'whatsapp_message' => ['required', 'string', 'max:1000'],
+        ], [
+            'whatsapp_number.required' => 'Nomor tujuan wajib diisi.',
+            'whatsapp_number.regex' => 'Nomor tujuan hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
+            'whatsapp_message.required' => 'Isi pesan wajib diisi.',
+            'whatsapp_message.max' => 'Isi pesan maksimal 1000 karakter.',
+        ]);
+
+        $result = $gateway->send($data['whatsapp_number'], $data['whatsapp_message']);
+
+        return back()
+            ->with($result['success'] ? 'success' : 'error', $result['message'])
+            ->withInput($request->only('whatsapp_number', 'whatsapp_message'));
+    }
+
+    public function disconnect(WhatsAppGateway $gateway): RedirectResponse
+    {
+        $result = $gateway->disconnect();
+
+        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    /**
+     * Simpan base URL & device ID gateway.
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'whatsapp_base_url' => [
+                'nullable', 'string', 'max:190',
+                'regex:#^(https?://)?[A-Za-z0-9.\-]+(:\d+)?(/[A-Za-z0-9._\-/]*)?$#',
+            ],
+            'whatsapp_device_id' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]+$/'],
+        ], [
+            'whatsapp_base_url.regex' => 'Format base URL tidak valid, contoh: https://gateway.billnesia.com',
+            'whatsapp_device_id.required' => 'Device ID wajib diisi.',
+            'whatsapp_device_id.regex' => 'Device ID hanya boleh berisi huruf, angka, garis bawah, atau tanda hubung.',
+        ]);
+
+        $baseUrl = WhatsAppGateway::normalizeBaseUrl($data['whatsapp_base_url'] ?? '');
+
+        Setting::put(WhatsAppGateway::KEY_BASE_URL, $baseUrl);
+        Setting::put(WhatsAppGateway::KEY_DEVICE_ID, (string) $data['whatsapp_device_id']);
+
+        return redirect()
+            ->route('admin.whatsapp.index')
+            ->with('success', 'Pengaturan gateway WhatsApp disimpan ('.$baseUrl.', device: '.$data['whatsapp_device_id'].').');
+    }
+
+    /**
+     * @param  array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}  $result
+     */
+    private function json(array $result): JsonResponse
+    {
+        return response()
+            ->json($result)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+
+    /**
+     * Pegawai aktif yang belum punya nomor WhatsApp, sehingga tidak dapat
+     * menerima tautan reset password.
+     */
+    private function employeesWithoutPhone(): int
+    {
+        return User::query()
+            ->employees()
+            ->active()
+            ->where(function ($query) {
+                $query->whereNull('phone')->orWhere('phone', '');
+            })
+            ->count();
+    }
+}

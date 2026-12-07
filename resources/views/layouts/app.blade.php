@@ -23,6 +23,7 @@
         ['route' => 'admin.gaji.index', 'label' => 'Pengaturan Gaji', 'icon' => 'cash', 'active' => 'admin.gaji.*'],
         ['route' => 'admin.payroll.index', 'label' => 'Rekap Gaji', 'icon' => 'chart', 'active' => 'admin.payroll.*'],
         ['route' => 'admin.pengaturan.index', 'label' => 'Pengaturan', 'icon' => 'cog-6-tooth', 'active' => 'admin.pengaturan.*'],
+        ['route' => 'admin.whatsapp.index', 'label' => 'WhatsApp', 'icon' => 'chat-bubble-left-right', 'active' => 'admin.whatsapp.*'],
         ['route' => 'admin.user.index', 'label' => 'User', 'icon' => 'user', 'active' => 'admin.user.*'],
     ];
 
