@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Kartu ringkasan sederhana (judul kecil + nilai besar).
 class StatCard extends StatelessWidget {
@@ -157,4 +158,19 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
         behavior: SnackBarBehavior.floating,
       ),
     );
+}
+
+/// Buka URL di browser eksternal (mis. halaman lupa password).
+///
+/// Mengembalikan `false` bila tidak ada aplikasi yang dapat membuka URL
+/// tersebut, sehingga pemanggil bisa menampilkan pesan kesalahan.
+Future<bool> openExternalUrl(String url) async {
+  try {
+    return await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    return false;
+  }
 }

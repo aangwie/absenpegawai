@@ -85,6 +85,13 @@ class _LeaveScreenState extends State<LeaveScreen> {
 
     if (submitted == true) {
       await _load();
+
+      if (mounted) {
+        showMessage(
+          context,
+          'Pengajuan ijin terkirim. Admin sudah diberi tahu lewat WhatsApp.',
+        );
+      }
     }
   }
 

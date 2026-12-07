@@ -233,6 +233,12 @@ Buka **Admin → Pengaturan** (`/admin/pengaturan`).
 Selain web, pegawai dapat mengakses absensi melalui aplikasi Android (Flutter)
 yang berada di folder [`android-app/`](android-app/README.md).
 
+Aplikasi Android juga mendukung **lupa password via WhatsApp** (tombol
+*Lupa password?* di layar Login dan *Lupa Password* di tab Profil membuka
+halaman web `/lupa-password` di browser), serta **menotifikasi admin lewat
+WhatsApp** setiap kali pegawai mengajukan lembur atau ijin — sama seperti
+pengajuan dari web.
+
 **Server API produksi:** `https://absensipegawai.medianetkom.net/api`
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>

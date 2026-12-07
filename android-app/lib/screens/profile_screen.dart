@@ -71,6 +71,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Buka halaman web "lupa password" di browser.
+  ///
+  /// Halaman web tersebut mengirim tautan pembuatan password baru ke nomor
+  /// WhatsApp pegawai, jadi proses reset tidak memakai email.
+  Future<void> _openForgotPassword() async {
+    final state = AppScope.of(context);
+    final url = AppConfig.forgotPasswordUrl(state.baseUrl);
+    final phone = state.user?.phone?.trim() ?? '';
+
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset Password'),
+        content: Text(
+          phone.isEmpty
+              ? 'Nomor WhatsApp Anda belum diisi admin, sehingga tautan reset '
+                  'password belum bisa dikirim. Hubungi admin untuk melengkapi '
+                  'nomor Anda.\n\nTetap buka halaman reset password?'
+              : 'Tautan untuk membuat password baru akan dikirim ke nomor '
+                  'WhatsApp $phone. Lanjutkan?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: const Text('Buka Halaman'),
+          ),
+        ],
+      ),
+    );
+
+    if (proceed != true || !mounted) {
+      return;
+    }
+
+    final opened = await openExternalUrl(url);
+
+    if (!opened && mounted) {
+      showMessage(
+        context,
+        'Tidak dapat membuka browser. Buka manual: $url',
+        error: true,
+      );
+    }
+  }
+
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -252,6 +302,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 token: state.pushToken,
                 busy: _busy,
                 onRetry: _retryPushRegistration,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.lock_reset_outlined),
+                title: const Text('Lupa Password'),
+                subtitle: Text(
+                  (user?.phone ?? '').trim().isEmpty
+                      ? 'Nomor WhatsApp belum diisi admin — tautan reset belum bisa dikirim'
+                      : 'Tautan reset password dikirim ke WhatsApp ${user!.phone}',
+                ),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: _busy ? null : _openForgotPassword,
               ),
               const Divider(height: 1),
               const ListTile(

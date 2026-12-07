@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LeaveRequestResource;
 use App\Models\LeaveRequest;
+use App\Services\AdminWhatsAppNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -38,7 +39,7 @@ class LeaveRequestController extends Controller
     /**
      * Ajukan ijin / sakit / cuti.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AdminWhatsAppNotifier $notifier): JsonResponse
     {
         $data = $request->validate([
             'type' => ['required', 'in:'.implode(',', array_keys(LeaveRequest::typeOptions()))],
@@ -85,8 +86,12 @@ class LeaveRequestController extends Controller
 
         $leaveRequest->load('reviewer');
 
+        // Notifikasi WhatsApp ke admin: pengajuan dari aplikasi Android juga
+        // harus memberi tahu admin, sama seperti pengajuan dari web.
+        $notifier->leaveSubmitted($leaveRequest->setRelation('user', $request->user()));
+
         return response()->json([
-            'message' => 'Pengajuan ijin terkirim. Menunggu persetujuan admin.',
+            'message' => 'Pengajuan ijin terkirim. Admin sudah diberi tahu lewat WhatsApp.',
             'data' => new LeaveRequestResource($leaveRequest),
         ], 201);
     }

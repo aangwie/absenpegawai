@@ -224,4 +224,71 @@ class AdminWhatsAppNotificationTest extends TestCase
 
         $this->assertDatabaseCount('overtime_requests', 1);
     }
+
+    public function test_api_overtime_submission_notifies_the_admin_whatsapp(): void
+    {
+        $this->fakeGateway();
+        $this->adminWithNumbers();
+        $employee = $this->employee();
+        $token = $employee->createToken('phpunit')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/overtime', [
+                'requested_date' => now()->addDay()->toDateString(),
+                'reason' => 'Pengajuan lembur dari aplikasi Android.',
+            ]);
+
+        $response->assertCreated();
+        $this->assertStringContainsString('WhatsApp', (string) $response->json('message'));
+
+        Http::assertSent(function (Request $request) use ($employee) {
+            return str_ends_with($request->url(), '/send')
+                && $request['nomor_pengirim'] === '6281211112222'
+                && $request['nomor_penerima'] === '6281233334444'
+                && str_contains((string) $request['pesan'], 'Pengajuan lembur baru')
+                && str_contains((string) $request['pesan'], $employee->name);
+        });
+    }
+
+    public function test_api_leave_submission_notifies_the_admin_whatsapp(): void
+    {
+        $this->fakeGateway();
+        $this->adminWithNumbers();
+        $employee = $this->employee();
+        $token = $employee->createToken('phpunit')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/leaves', [
+                'type' => LeaveRequest::TYPE_CUTI,
+                'start_date' => now()->addDay()->toDateString(),
+                'end_date' => now()->addDay()->toDateString(),
+                'reason' => 'Cuti tahunan yang sudah disetujui atasan.',
+            ]);
+
+        $response->assertCreated();
+        $this->assertStringContainsString('WhatsApp', (string) $response->json('message'));
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/send')
+            && $request['nomor_penerima'] === '6281233334444'
+            && str_contains((string) $request['pesan'], 'Pengajuan Cuti baru'));
+    }
+
+    public function test_api_submission_is_saved_without_admin_numbers(): void
+    {
+        $this->fakeGateway();
+        User::factory()->admin()->create();
+        $employee = $this->employee();
+        $token = $employee->createToken('phpunit')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/leaves', [
+                'type' => LeaveRequest::TYPE_IZIN,
+                'start_date' => now()->addDay()->toDateString(),
+                'end_date' => now()->addDay()->toDateString(),
+                'reason' => 'Keperluan keluarga mendadak hari ini.',
+            ])->assertCreated();
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('leave_requests', 1);
+    }
 }

@@ -15,4 +15,39 @@ class AppConfig {
   /// Versi yang ditampilkan di layar Profil. Samakan dengan `version` pada
   /// `pubspec.yaml` saat merilis APK baru.
   static const String appVersion = 'V26.12.1';
+
+  /// Halaman web untuk meminta tautan reset password.
+  ///
+  /// Tautan pembuatan password baru dikirim ke **nomor WhatsApp** pegawai,
+  /// sehingga prosesnya dibuka di browser (halaman web), bukan di dalam
+  /// aplikasi.
+  static const String forgotPasswordPath = '/lupa-password';
+
+  /// Ubah base URL API (`.../api`) menjadi URL halaman web pada host yang sama.
+  ///
+  /// Contoh: `https://absensipegawai.medianetkom.net/api` + `/lupa-password`
+  /// → `https://absensipegawai.medianetkom.net/lupa-password`.
+  static String webUrl(String apiBaseUrl, String path) {
+    var base = apiBaseUrl.trim();
+
+    if (base.isEmpty) {
+      base = defaultBaseUrl;
+    }
+
+    while (base.endsWith('/')) {
+      base = base.substring(0, base.length - 1);
+    }
+
+    if (base.endsWith('/api')) {
+      base = base.substring(0, base.length - '/api'.length);
+    }
+
+    final suffix = path.startsWith('/') ? path : '/$path';
+
+    return '$base$suffix';
+  }
+
+  /// URL halaman "lupa password" pada server yang sedang dipakai.
+  static String forgotPasswordUrl(String apiBaseUrl) =>
+      webUrl(apiBaseUrl, forgotPasswordPath);
 }

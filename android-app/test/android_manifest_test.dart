@@ -36,6 +36,13 @@ void main() {
     test('memakai network security config (HTTPS wajib)', () {
       expect(manifest, contains('android:networkSecurityConfig="@xml/network_security_config"'));
     });
+
+    /// Tombol "Lupa password" membuka halaman web reset di browser lewat
+    /// `url_launcher`; Android 11+ membutuhkan deklarasi queries ini.
+    test('mengizinkan pembukaan tautan web (url_launcher)', () {
+      expect(manifest, contains('android.intent.action.VIEW'));
+      expect(manifest, contains('android:scheme="https"'));
+    });
   });
 
   /// Splash screen harus memakai latar merah gelap agar serasi dengan ikon

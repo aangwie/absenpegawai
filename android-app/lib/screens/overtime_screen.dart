@@ -87,6 +87,13 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
 
     if (submitted == true) {
       await _load();
+
+      if (mounted) {
+        showMessage(
+          context,
+          'Pengajuan lembur terkirim. Admin sudah diberi tahu lewat WhatsApp.',
+        );
+      }
     }
   }
 

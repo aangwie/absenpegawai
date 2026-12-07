@@ -80,6 +80,10 @@ Accept: application/json
 - **Ijin/sakit/cuti** diajukan pegawai dan harus disetujui admin. Pengajuan
   yang masih pending atau sudah disetujui tidak boleh tumpang tindih tanggal.
   Hari yang disetujui ditandai ijin pada dashboard & rekap.
+- **Notifikasi admin** — pengajuan lembur/izin dari aplikasi Android maupun web
+  mengirim pesan **WhatsApp** ke nomor penerima admin (lihat menu *User* pada
+  panel web). Bila nomor admin belum diatur atau gateway gagal, pengajuan tetap
+  tersimpan dan API tetap merespons sukses.
 
 ## Endpoint ijin (leaves)
 

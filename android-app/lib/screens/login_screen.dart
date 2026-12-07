@@ -2,6 +2,7 @@
 
 import '../app.dart';
 import '../core/api_exception.dart';
+import '../core/app_config.dart';
 import '../core/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/medianet_logo.dart';
@@ -133,6 +134,59 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (mounted) {
       showMessage(context, 'Alamat server diperbarui.');
+    }
+  }
+
+  /// Buka halaman "lupa password" di browser.
+  ///
+  /// Halaman tersebut mengirim tautan pembuatan password baru ke **nomor
+  /// WhatsApp** pegawai, sehingga tidak bisa dilakukan sepenuhnya di dalam
+  /// aplikasi (butuh browser untuk membuka tautan dari WhatsApp).
+  Future<void> _openForgotPassword() async {
+    final state = AppScope.of(context);
+    final url = AppConfig.forgotPasswordUrl(state.baseUrl);
+
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Lupa Password?'),
+        content: const Text(
+          'Masukkan email akun Anda pada halaman berikut, lalu tautan untuk '
+          'membuat password baru dikirim ke nomor WhatsApp yang terdaftar.\n\n'
+          'Bila nomor WhatsApp Anda belum diisi, hubungi admin terlebih dahulu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: const Text('Buka Halaman'),
+          ),
+        ],
+      ),
+    );
+
+    if (proceed != true || !mounted) {
+      return;
+    }
+
+    var opened = false;
+
+    try {
+      opened = await openExternalUrl(url);
+    } catch (_) {
+      opened = false;
+    }
+
+    if (!opened && mounted) {
+      showMessage(
+        context,
+        'Tidak dapat membuka browser. Buka manual: $url',
+        error: true,
+      );
     }
   }
 
@@ -309,6 +363,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                         Text('Masuk'),
                                       ],
                                     ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextButton.icon(
+                              onPressed:
+                                  _submitting ? null : _openForgotPassword,
+                              icon: const Icon(
+                                Icons.chat_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Lupa password?'),
+                            ),
+                            Text(
+                              'Tautan pembuatan password baru dikirim ke nomor '
+                              'WhatsApp Anda.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),

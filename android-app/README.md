@@ -15,13 +15,13 @@ induk (`../`).
 
 | Layar | Fungsi |
 |-------|--------|
-| Login | Masuk dengan email & password pegawai (alamat server tersembunyi) |
+| Login | Masuk dengan email & password pegawai (alamat server tersembunyi), plus tombol **Lupa password?** yang membuka halaman web reset (tautan dikirim ke WhatsApp) |
 | Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan (hari masuk, jam kerja, lembur, **jumlah ijin**), riwayat 6 hari terakhir |
 | Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat, lokasi palsu (mock location) terdeteksi, atau berada di luar radius area absensi** |
 | Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
-| Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur |
-| Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending |
-| Profil | Data kepegawaian, versi aplikasi, **aktifkan notifikasi**, keluar (**tanpa** informasi gaji/upah) |
+| Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur. Setiap pengajuan **menotifikasi admin lewat WhatsApp** |
+| Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending. Setiap pengajuan **menotifikasi admin lewat WhatsApp** |
+| Profil | Data kepegawaian, versi aplikasi, **aktifkan notifikasi**, **Lupa Password** (reset via WhatsApp), keluar (**tanpa** informasi gaji/upah) |
 
 ## Ikon & splash
 
@@ -289,6 +289,37 @@ Meta-data tersebut dijaga oleh `test/android_manifest_test.dart`.
 > Pengingat **jam absen** tetap dijadwalkan lokal di perangkat (tidak memakai
 > kuota FCM) dan otomatis disesuaikan dengan jadwal terbaru dari server.
 
+
+## Lupa password (via WhatsApp)
+
+Reset password **tidak memakai email**. Alurnya:
+
+1. Di layar **Login** tekan **Lupa password?** (atau **Profil → Lupa Password**).
+2. Aplikasi membuka halaman web `…/lupa-password` pada server yang sedang
+   dipakai (alamat API tanpa segmen `/api`) lewat browser.
+3. Pegawai mengisi email, lalu server mengirim **tautan pembuatan password baru
+   ke nomor WhatsApp** pegawai (berlaku 60 menit, sekali pakai).
+4. Tautan dibuka di browser → isi password baru → masuk lagi di aplikasi.
+
+Nomor WhatsApp yang dipakai adalah kolom **Telepon** pada data pegawai (diisi
+admin lewat panel web). Bila nomor belum diisi, layar Profil menampilkan
+peringatan dan tautan reset tidak akan terkirim — hubungi admin.
+
+URL diturunkan oleh `AppConfig.forgotPasswordUrl()` (`lib/core/app_config.dart`)
+sehingga tetap benar walau base URL diubah lewat pintasan pengembang, dan
+diuji pada `test/app_config_test.dart`.
+
+## Notifikasi pengajuan ke admin
+
+Setiap pengajuan **lembur** atau **ijin/sakit/cuti** dari aplikasi
+(`POST /api/overtime`, `POST /api/leaves`) mengirim pesan WhatsApp ke nomor
+penerima admin, sama seperti pengajuan dari web. Setelah pengajuan terkirim,
+aplikasi menampilkan konfirmasi *“Admin sudah diberi tahu lewat WhatsApp.”*
+
+Notifikasi hanya terkirim bila admin sudah mengisi **dua nomor berbeda**
+(pengirim & penerima) pada menu **User** di panel web. Bila nomor belum diatur
+atau gateway gagal dihubungi, pengajuan tetap tersimpan dan API tetap
+mengembalikan sukses.
 
 ## Tanpa informasi gaji
 

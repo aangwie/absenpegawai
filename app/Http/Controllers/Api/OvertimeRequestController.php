@@ -8,6 +8,7 @@ use App\Http\Resources\OvertimeRequestResource;
 use App\Models\Geotag;
 use App\Models\OvertimeRequest;
 use App\Rules\AttendancePhoto;
+use App\Services\AdminWhatsAppNotifier;
 use App\Support\Geofence;
 use App\Support\PhotoGeotag;
 use App\Support\PhotoStorage;
@@ -46,7 +47,7 @@ class OvertimeRequestController extends Controller
     /**
      * Ajukan lembur untuk tanggal tertentu.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AdminWhatsAppNotifier $notifier): JsonResponse
     {
         $user = $request->user();
 
@@ -111,8 +112,12 @@ class OvertimeRequestController extends Controller
 
         $overtimeRequest->loadCount('progressPhotos');
 
+        // Notifikasi WhatsApp ke admin: pengajuan dari aplikasi Android juga
+        // harus memberi tahu admin, sama seperti pengajuan dari web.
+        $notifier->overtimeSubmitted($overtimeRequest->setRelation('user', $user));
+
         return response()->json([
-            'message' => 'Pengajuan lembur terkirim. Menunggu persetujuan admin.',
+            'message' => 'Pengajuan lembur terkirim. Admin sudah diberi tahu lewat WhatsApp.',
             'data' => new OvertimeRequestResource($overtimeRequest),
         ], 201);
     }
