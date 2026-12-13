@@ -47,6 +47,7 @@ class PasswordResetWhatsAppTest extends TestCase
         $this->get(route('password.request'))
             ->assertOk()
             ->assertSee('Lupa password')
+            ->assertSee('Email atau nomor HP')
             ->assertSee('Kirim Tautan ke WhatsApp');
     }
 
@@ -55,7 +56,7 @@ class PasswordResetWhatsAppTest extends TestCase
         $this->fakeGateway();
         $employee = $this->employee();
 
-        $response = $this->post(route('password.email'), ['email' => $employee->email]);
+        $response = $this->post(route('password.email'), ['identifier' => $employee->email]);
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHas('success');
@@ -80,7 +81,7 @@ class PasswordResetWhatsAppTest extends TestCase
             'whatsapp_recipient' => '081233334444',
         ]);
 
-        $response = $this->post(route('password.email'), ['email' => $employee->email]);
+        $response = $this->post(route('password.email'), ['identifier' => $employee->email]);
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHas('success');
@@ -104,7 +105,7 @@ class PasswordResetWhatsAppTest extends TestCase
             'whatsapp_recipient' => '081233334444',
         ]);
 
-        $this->post(route('password.email'), ['email' => $employee->email])
+        $this->post(route('password.email'), ['identifier' => $employee->email])
             ->assertRedirect(route('login'));
 
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/send')
@@ -113,11 +114,67 @@ class PasswordResetWhatsAppTest extends TestCase
         $this->assertDatabaseCount('password_reset_tokens', 1);
     }
 
+    public function test_admin_can_request_reset_using_registered_email(): void
+    {
+        $this->fakeGateway();
+
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin.reset@absen.test',
+            'phone' => '081233334444',
+            'whatsapp_recipient' => '081299999999',
+        ]);
+
+        $response = $this->post(route('password.email'), ['identifier' => $admin->email]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('success');
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/send')
+            && $request['nomor_penerima'] === '6281233334444'
+            && str_contains((string) $request['pesan'], '/reset-password/'));
+
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $admin->email]);
+    }
+
+    public function test_admin_can_request_reset_using_registered_phone_number(): void
+    {
+        $this->fakeGateway();
+
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin.phone@absen.test',
+            'phone' => '0812 3333 4444',
+        ]);
+
+        // Nomor boleh ditulis dengan format berbeda; sistem menormalkannya.
+        $response = $this->post(route('password.email'), ['identifier' => '+62 812-3333-4444']);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('success');
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/send')
+            && $request['nomor_penerima'] === '6281233334444'
+            && str_contains((string) $request['pesan'], '/reset-password/'));
+
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $admin->email]);
+    }
+
+    public function test_unknown_phone_number_does_not_trigger_a_whatsapp_message(): void
+    {
+        $this->fakeGateway();
+
+        $this->post(route('password.email'), ['identifier' => '081200000000'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('success');
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
     public function test_unknown_email_does_not_trigger_a_whatsapp_message(): void
     {
         $this->fakeGateway();
 
-        $this->post(route('password.email'), ['email' => 'tidak-ada@absen.test'])
+        $this->post(route('password.email'), ['identifier' => 'tidak-ada@absen.test'])
             ->assertRedirect(route('login'));
 
         Http::assertNothingSent();
@@ -129,7 +186,7 @@ class PasswordResetWhatsAppTest extends TestCase
         $this->fakeGateway();
         $employee = $this->employee(['phone' => null]);
 
-        $this->post(route('password.email'), ['email' => $employee->email])
+        $this->post(route('password.email'), ['identifier' => $employee->email])
             ->assertRedirect(route('login'));
 
         Http::assertNothingSent();
@@ -141,7 +198,7 @@ class PasswordResetWhatsAppTest extends TestCase
         $this->fakeGateway();
         $employee = $this->employee(['is_active' => false]);
 
-        $this->post(route('password.email'), ['email' => $employee->email]);
+        $this->post(route('password.email'), ['identifier' => $employee->email]);
 
         Http::assertNothingSent();
     }

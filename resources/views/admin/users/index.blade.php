@@ -19,7 +19,7 @@
         :action="route('admin.users.index')"
         :search="$search"
         :per-page="$perPage"
-        search-placeholder="Cari nama atau email admin"
+        search-placeholder="Cari nama, email, atau nomor HP admin"
         title="Daftar admin"
         :subtitle="$users->total().' admin terdaftar'"
         card-class="card-soft-sky"
@@ -65,6 +65,7 @@
                                             @endif
                                         </p>
                                         <p class="text-xs text-slate-500 dark:text-slate-400">{{ $user->email }}</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $user->phone ?: 'Nomor HP belum diisi' }}</p>
                                     </div>
                                 </div>
                             </td>

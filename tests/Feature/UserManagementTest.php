@@ -42,6 +42,7 @@ class UserManagementTest extends TestCase
         $response = $this->actingAs($this->admin())->post(route('admin.users.store'), [
             'name' => 'Admin Kedua',
             'email' => 'admin2@absen.test',
+            'phone' => '0812 3333 4444',
             'password' => 'password-baru',
             'password_confirmation' => 'password-baru',
             'is_active' => '1',
@@ -52,8 +53,57 @@ class UserManagementTest extends TestCase
 
         $created = User::where('email', 'admin2@absen.test')->firstOrFail();
         $this->assertSame(User::ROLE_ADMIN, $created->role);
+        $this->assertSame('6281233334444', $created->phone);
         $this->assertTrue($created->is_active);
         $this->assertTrue(Hash::check('password-baru', $created->password));
+    }
+
+    public function test_admin_phone_number_must_be_unique_across_formatting(): void
+    {
+        User::factory()->admin()->create(['phone' => '081233334444']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.users.store'), [
+                'name' => 'Duplikat HP',
+                'email' => 'duplikat-hp@absen.test',
+                'phone' => '+62 812-3333-4444',
+                'password' => 'password-baru',
+                'password_confirmation' => 'password-baru',
+            ])
+            ->assertSessionHasErrors('phone');
+
+        $this->assertDatabaseMissing('users', ['email' => 'duplikat-hp@absen.test']);
+    }
+
+    public function test_admin_phone_number_cannot_duplicate_an_employee_number(): void
+    {
+        User::factory()->create(['phone' => '081255556666']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.users.store'), [
+                'name' => 'Duplikat Pegawai',
+                'email' => 'duplikat-pegawai@absen.test',
+                'phone' => '081255556666',
+                'password' => 'password-baru',
+                'password_confirmation' => 'password-baru',
+            ])
+            ->assertSessionHasErrors('phone');
+    }
+
+    public function test_admin_can_keep_its_own_phone_when_updating(): void
+    {
+        $admin = User::factory()->admin()->create(['phone' => '081277778888']);
+
+        $this->actingAs($admin)->put(route('admin.users.update', $admin), [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'phone' => $admin->phone,
+            'password' => '',
+            'password_confirmation' => '',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame('6281277778888', $admin->refresh()->phone);
     }
 
     public function test_admin_email_must_be_unique(): void

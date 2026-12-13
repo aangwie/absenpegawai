@@ -30,6 +30,17 @@
                 @enderror
             </div>
         </div>
+
+        <div class="mt-4">
+            <label for="phone" class="label">Nomor HP (WhatsApp)</label>
+            <input id="phone" name="phone" type="tel" class="input" value="{{ old('phone', $user->phone ?? '') }}" placeholder="081234567890" maxlength="30">
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Dipakai untuk menerima tautan reset password. Nomor yang sudah terdaftar pada akun lain tidak dapat dipakai lagi.
+            </p>
+            @error('phone')
+                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+            @enderror
+        </div>
     </div>
 
     <div class="card card-soft-rose card-body">

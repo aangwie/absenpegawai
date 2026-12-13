@@ -25,22 +25,30 @@ class PasswordResetController extends Controller
 
     /**
      * Buat token reset lalu kirim tautannya lewat gateway WhatsApp.
+     *
+     * Identitas akun dapat berupa email atau nomor HP yang terdaftar.
      */
     public function store(Request $request, WhatsAppGateway $gateway): RedirectResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'string', 'email'],
+            'identifier' => ['required', 'string', 'max:150'],
         ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
+            'identifier.required' => 'Email atau nomor HP wajib diisi.',
+            'identifier.max' => 'Email atau nomor HP maksimal 150 karakter.',
         ]);
 
-        $user = User::query()->where('email', $data['email'])->first();
+        $identifier = trim($data['identifier']);
+
+        $user = User::query()->where('email', $identifier)->first()
+            ?? $this->findByPhone($identifier);
 
         if ($user !== null && $user->is_active) {
-            // Permintaan reset dikirim ke nomor penerima admin; nomor pengguna
-            // hanya dipakai sebagai cadangan bila admin belum mengaturnya.
-            $recipient = $this->adminRecipientNumber() ?? $user->phone;
+            // Admin menerima tautan di nomor HP-nya sendiri; bila nomor belum
+            // diisi, tautan dikirim ke nomor penerima admin. Untuk pegawai,
+            // tautan tetap dikirim ke nomor penerima admin (fallback nomor pegawai).
+            $recipient = $user->isAdmin()
+                ? ($user->phone ?: $this->adminRecipientNumber())
+                : ($this->adminRecipientNumber() ?? $user->phone);
 
             if (filled($recipient)) {
                 $token = Password::broker()->createToken($user);
@@ -59,7 +67,30 @@ class PasswordResetController extends Controller
         // Pesan dibuat netral agar keberadaan akun tidak dapat ditebak.
         return redirect()
             ->route('login')
-            ->with('success', 'Bila email terdaftar, tautan reset password sudah dikirim ke WhatsApp admin. Hubungi admin bila tautan tidak diterima.');
+            ->with('success', 'Bila email atau nomor HP terdaftar, tautan reset password sudah dikirim ke WhatsApp admin. Hubungi admin bila tautan tidak diterima.');
+    }
+
+    /**
+     * Cari akun berdasarkan nomor HP yang dinormalkan ke format `62…`.
+     */
+    private function findByPhone(string $identifier): ?User
+    {
+        // Email tidak boleh diperlakukan sebagai nomor HP.
+        if (str_contains($identifier, '@')) {
+            return null;
+        }
+
+        $phone = WhatsAppGateway::normalizePhone($identifier);
+
+        if ($phone === '' || strlen($phone) < 8) {
+            return null;
+        }
+
+        return User::query()
+            ->whereNotNull('phone')
+            ->where('phone', '!=', '')
+            ->get()
+            ->first(fn (User $user) => WhatsAppGateway::normalizePhone($user->phone) === $phone);
     }
 
     /**

@@ -35,7 +35,8 @@ class UserController extends Controller
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
                 });
             })
             ->orderBy('name')
@@ -253,12 +254,15 @@ class UserController extends Controller
      */
     private function validatedAdminData(Request $request, ?User $user = null): array
     {
-        $data = $request->validate([
+        $phone = WhatsAppGateway::normalizePhone((string) $request->input('phone'));
+
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:100'],
             'email' => [
                 'required', 'string', 'email', 'max:150',
                 Rule::unique('users', 'email')->ignore($user?->id),
             ],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\-\s]+$/'],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
             'is_active' => ['nullable', 'boolean'],
         ], [
@@ -266,11 +270,39 @@ class UserController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan akun lain.',
+            'phone.regex' => 'Nomor HP hanya boleh berisi angka, spasi, +, -, atau tanda kurung.',
+            'phone.max' => 'Nomor HP maksimal 30 karakter.',
             'password.required' => 'Password wajib diisi untuk admin baru.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
+        // Nomor HP harus unik secara isi, bukan hanya teks persisnya:
+        // `0812…`, `+62 812…`, dan `62812…` dianggap nomor yang sama.
+        $validator->after(function (ValidatorContract $validator) use ($phone, $user): void {
+            if ($phone === '') {
+                return;
+            }
+
+            $query = User::query()
+                ->whereNotNull('phone')
+                ->where('phone', '!=', '');
+
+            if ($user !== null) {
+                $query->whereKeyNot($user->getKey());
+            }
+
+            $duplicate = $query
+                ->get(['id', 'phone'])
+                ->first(fn (User $existing) => WhatsAppGateway::normalizePhone($existing->phone) === $phone);
+
+            if ($duplicate !== null) {
+                $validator->errors()->add('phone', 'Nomor HP sudah terdaftar pada akun lain.');
+            }
+        });
+
+        $data = $validator->validate();
+        $data['phone'] = $phone !== '' ? $phone : null;
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;
