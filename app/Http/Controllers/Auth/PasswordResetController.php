@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 
 /**
- * Lupa password: tautan pembuatan password baru dikirim ke **nomor WhatsApp**
- * pengguna (bukan email), memakai token dari tabel `password_reset_tokens`.
+ * Lupa password: tautan pembuatan password baru dikirim ke **nomor WhatsApp
+ * admin (penerima notifikasi)** agar admin dapat meneruskannya ke pemilik
+ * email. Bila nomor admin belum diatur, tautan dikirim ke nomor pengguna.
  */
 class PasswordResetController extends Controller
 {
@@ -36,23 +37,44 @@ class PasswordResetController extends Controller
 
         $user = User::query()->where('email', $data['email'])->first();
 
-        if ($user !== null && $user->is_active && filled($user->phone)) {
-            $token = Password::broker()->createToken($user);
+        if ($user !== null && $user->is_active) {
+            // Permintaan reset dikirim ke nomor penerima admin; nomor pengguna
+            // hanya dipakai sebagai cadangan bila admin belum mengaturnya.
+            $recipient = $this->adminRecipientNumber() ?? $user->phone;
 
-            $result = $gateway->sendPasswordReset($user, route('password.reset', [
-                'token' => $token,
-                'email' => $user->email,
-            ]));
+            if (filled($recipient)) {
+                $token = Password::broker()->createToken($user);
 
-            if (! $result['success']) {
-                Log::warning('Tautan reset password gagal dikirim via WhatsApp: '.$result['message']);
+                $result = $gateway->sendPasswordResetTo($user, route('password.reset', [
+                    'token' => $token,
+                    'email' => $user->email,
+                ]), $recipient);
+
+                if (! $result['success']) {
+                    Log::warning('Tautan reset password gagal dikirim via WhatsApp: '.$result['message']);
+                }
             }
         }
 
         // Pesan dibuat netral agar keberadaan akun tidak dapat ditebak.
         return redirect()
             ->route('login')
-            ->with('success', 'Bila email terdaftar dan nomor WhatsApp tersedia, tautan reset password sudah dikirim ke WhatsApp Anda. Hubungi admin bila tautan tidak diterima.');
+            ->with('success', 'Bila email terdaftar, tautan reset password sudah dikirim ke WhatsApp admin. Hubungi admin bila tautan tidak diterima.');
+    }
+
+    /**
+     * Nomor penerima notifikasi milik admin aktif pertama.
+     */
+    private function adminRecipientNumber(): ?string
+    {
+        $number = User::query()
+            ->where('role', User::ROLE_ADMIN)
+            ->whereNotNull('whatsapp_recipient')
+            ->where('whatsapp_recipient', '!=', '')
+            ->orderBy('id')
+            ->value('whatsapp_recipient');
+
+        return filled($number) ? (string) $number : null;
     }
 
     public function edit(Request $request, string $token): View|RedirectResponse

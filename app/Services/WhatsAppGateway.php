@@ -37,6 +37,15 @@ class WhatsAppGateway
 
     public const KEY_DEVICE_ID = 'whatsapp_device_id';
 
+    /** Form status koneksi yang diisi manual oleh admin. */
+    public const KEY_SERVER_NAME = 'whatsapp_server_name';
+
+    public const KEY_MANUAL_STATUS = 'whatsapp_connection_status';
+
+    public const KEY_MANUAL_NOTE = 'whatsapp_connection_note';
+
+    public const KEY_STATUS_CHECKED_AT = 'whatsapp_status_checked_at';
+
     public const STATUS_CONNECTED = 'connected';
 
     public const STATUS_PENDING = 'pending';
@@ -275,6 +284,16 @@ class WhatsAppGateway
     public function sendPasswordReset(User $user, string $url): array
     {
         return $this->send($user->phone, $this->passwordResetMessage($user, $url));
+    }
+
+    /**
+     * Kirim tautan reset password ke nomor tertentu (default: nomor pengguna).
+     *
+     * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
+     */
+    public function sendPasswordResetTo(User $user, string $url, ?string $recipient = null): array
+    {
+        return $this->send($recipient ?: $user->phone, $this->passwordResetMessage($user, $url));
     }
 
     public function passwordResetMessage(User $user, string $url): string

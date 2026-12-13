@@ -70,6 +70,49 @@ class PasswordResetWhatsAppTest extends TestCase
         $this->assertDatabaseCount('password_reset_tokens', 1);
     }
 
+    public function test_reset_link_is_sent_to_the_admin_recipient_number(): void
+    {
+        $this->fakeGateway();
+        $employee = $this->employee();
+
+        User::factory()->admin()->create([
+            'whatsapp_sender' => '081211112222',
+            'whatsapp_recipient' => '081233334444',
+        ]);
+
+        $response = $this->post(route('password.email'), ['email' => $employee->email]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('success');
+
+        Http::assertSent(function (Request $request) use ($employee) {
+            return str_ends_with($request->url(), '/send')
+                && $request['nomor_penerima'] === '6281233334444'
+                && str_contains((string) $request['pesan'], $employee->name)
+                && str_contains((string) $request['pesan'], '/reset-password/');
+        });
+
+        $this->assertDatabaseCount('password_reset_tokens', 1);
+    }
+
+    public function test_admin_recipient_receives_link_even_when_employee_has_no_phone(): void
+    {
+        $this->fakeGateway();
+        $employee = $this->employee(['phone' => null]);
+
+        User::factory()->admin()->create([
+            'whatsapp_recipient' => '081233334444',
+        ]);
+
+        $this->post(route('password.email'), ['email' => $employee->email])
+            ->assertRedirect(route('login'));
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/send')
+            && $request['nomor_penerima'] === '6281233334444');
+
+        $this->assertDatabaseCount('password_reset_tokens', 1);
+    }
+
     public function test_unknown_email_does_not_trigger_a_whatsapp_message(): void
     {
         $this->fakeGateway();
@@ -90,6 +133,7 @@ class PasswordResetWhatsAppTest extends TestCase
             ->assertRedirect(route('login'));
 
         Http::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_tokens', 0);
     }
 
     public function test_inactive_employee_does_not_receive_a_link(): void

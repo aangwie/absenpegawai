@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\WhatsAppGateway;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -12,11 +15,118 @@ use Illuminate\Validation\Validator as ValidatorContract;
 use Illuminate\View\View;
 
 /**
- * Menu User: mengelola akun admin yang sedang login
- * (username berupa nama + email, serta password).
+ * Menu User:
+ * - CRUD akun administrator (menambah admin lain), dan
+ * - pengaturan akun admin yang sedang login (username, password, nomor WhatsApp).
  */
 class UserController extends Controller
 {
+    use InteractsWithTables;
+
+    /**
+     * Daftar seluruh akun administrator.
+     */
+    public function index(Request $request): View
+    {
+        $search = $this->resolveSearch($request);
+        $perPage = $this->resolvePerPage($request);
+
+        $users = $this->adminQuery()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return view('admin.users.index', [
+            'users' => $users,
+            'search' => $search,
+            'perPage' => $perPage,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.users.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validatedAdminData($request);
+
+        User::create([
+            ...$data,
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', 'Admin baru berhasil ditambahkan.');
+    }
+
+    public function editAdmin(User $user): View
+    {
+        $this->ensureAdmin($user);
+
+        return view('admin.users.edit', [
+            'user' => $user,
+        ]);
+    }
+
+    public function updateAdmin(Request $request, User $user): RedirectResponse
+    {
+        $this->ensureAdmin($user);
+
+        $data = $this->validatedAdminData($request, $user);
+
+        if (blank($data['password'] ?? null)) {
+            unset($data['password']);
+        }
+
+        if ($user->is(auth()->user()) && ! $data['is_active']) {
+            return back()
+                ->withInput()
+                ->with('error', 'Anda tidak dapat menonaktifkan akun yang sedang Anda gunakan.');
+        }
+
+        $user->update($data);
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', 'Data admin berhasil diperbarui.');
+    }
+
+    public function destroy(User $user): RedirectResponse
+    {
+        $this->ensureAdmin($user);
+
+        if ($user->is(auth()->user())) {
+            return redirect()
+                ->route('admin.users.index')
+                ->with('error', 'Anda tidak dapat menghapus akun yang sedang Anda gunakan.');
+        }
+
+        if ($this->adminQuery()->count() <= 1) {
+            return redirect()
+                ->route('admin.users.index')
+                ->with('error', 'Minimal harus ada satu admin yang tersisa.');
+        }
+
+        $name = $user->name;
+        $user->delete();
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', 'Admin '.$name.' berhasil dihapus.');
+    }
+
+    /**
+     * Halaman akun admin yang sedang login.
+     */
     public function edit(Request $request): View
     {
         return view('admin.user.edit', [
@@ -128,5 +238,46 @@ class UserController extends Controller
         return redirect()
             ->route('admin.user.index')
             ->with('success', 'Password berhasil diganti. Gunakan password baru saat login berikutnya.');
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function adminQuery(): Builder
+    {
+        return User::query()->where('role', User::ROLE_ADMIN);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedAdminData(Request $request, ?User $user = null): array
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => [
+                'required', 'string', 'email', 'max:150',
+                Rule::unique('users', 'email')->ignore($user?->id),
+            ],
+            'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
+            'is_active' => ['nullable', 'boolean'],
+        ], [
+            'name.required' => 'Nama admin wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan akun lain.',
+            'password.required' => 'Password wajib diisi untuk admin baru.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
+    }
+
+    private function ensureAdmin(User $user): void
+    {
+        abort_unless($user->isAdmin(), 404);
     }
 }

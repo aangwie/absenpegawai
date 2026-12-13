@@ -8,7 +8,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - Login dengan email & password; akun nonaktif otomatis diblokir.
 - **Toggle lihat password** (ikon mata) pada form login.
 - **"Ingat saya di perangkat ini"** berfungsi penuh: cookie pengingat (`remember_token`) membuat sesi tetap aktif walau browser ditutup.
-- **Lupa password**: dari halaman login pilih **Lupa password?**, masukkan email, lalu tautan pembuatan password baru dikirim ke **nomor WhatsApp** pegawai (berlaku 60 menit dan sekali pakai).
+- **Lupa password**: dari halaman login pilih **Lupa password?**, masukkan email, lalu tautan pembuatan password baru dikirim ke **nomor WhatsApp admin (penerima notifikasi)** agar admin dapat meneruskannya ke pemilik email (berlaku 60 menit dan sekali pakai). Bila nomor admin belum diatur, tautan dikirim ke nomor pegawai.
 - **Absen masuk & pulang wajib menyertakan foto yang diambil langsung dari kamera** (tanpa unggah dari galeri; foto dikompres di browser sebelum diunggah).
 - Dashboard berisi jam kerja & lembur **6 hari terakhir**, status absensi hari ini, serta estimasi gaji bulan berjalan.
 - Riwayat absensi bulan berjalan lengkap dengan foto dan durasi kerja.
@@ -38,9 +38,11 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
   - **Area absensi (geofence)**: pilih **checkpoint pada peta** (Leaflet + OpenStreetMap) — latitude & longitude terisi otomatis dan **readonly**; radius maksimal **30 km**; absen di luar radius ditolak.
   - Kartu status sistem (PHP, Laravel, ekstensi ZIP, `proc_open`, permission folder, status symlink).
 - **Menu User** (`/admin/user`): ganti **username** admin (nama tampilan + email yang dipakai login) dan **password**. Ganti password wajib mengisi **password saat ini**, minimal 8 karakter, dan dikonfirmasi. Menu ini juga tersedia lewat dropdown profil di navbar.
+- **Manajemen User** (`/admin/users`): daftar seluruh akun administrator dengan pencarian, tambah admin baru, ubah nama/email/password/status aktif, dan hapus admin lain. Admin tidak dapat menonaktifkan atau menghapus akun yang sedang dipakai, dan minimal harus ada satu admin tersisa.
 - **Nomor WhatsApp notifikasi** (di menu User): admin memakai **dua nomor berbeda** — satu **nomor pengirim** (akun WhatsApp yang ditautkan lewat QR) dan satu **nomor penerima** notifikasi. Nomor pengirim dan penerima **tidak boleh sama**, termasuk bila ditulis dengan format berbeda (mis. `0812…` vs `+62 812…`); sistem menormalkan keduanya ke format `62…` sebelum membandingkan.
 - **Notifikasi pengajuan ke admin**: setiap kali pegawai **mengajukan lembur** atau **ijin/sakit/cuti** (termasuk pengajuan ulang setelah ditolak), admin menerima pesan WhatsApp berisi nama & kode pegawai, tanggal, alasan/keterangan, dan tautan halaman persetujuan. Notifikasi hanya dikirim bila kedua nomor admin terisi & berbeda; bila gateway gagal, pengajuan pegawai tetap tersimpan (kegagalan dicatat di log).
 - **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan**, tombol **Muat ulang QR** & **Putuskan sesi**, serta pengaturan **base URL** dan **device ID** gateway.
+  - **Form status koneksi** manual: nama server gateway, status terhubung/terputus, dan catatan yang disimpan ke tabel `settings` beserta waktu pembaruan terakhir.
   - Base URL bawaan `https://gateway.billnesia.com`; boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
   - Tombol **WA** pada daftar Data Pegawai mengirim tautan reset password ke nomor pegawai tersebut (tombol nonaktif bila nomor belum diisi).
 
@@ -191,7 +193,8 @@ resources/
    ├─ vendor/pagination/tailwind.blade.php
    ├─ layouts/ · pegawai/* · admin/*
    ├─ admin/salaries/index.blade.php      # daftar gaji pokok & upah lembur
-   ├─ admin/whatsapp/index.blade.php      # QR pairing + status gateway WhatsApp
+   ├─ admin/whatsapp/index.blade.php      # QR pairing + form status koneksi WhatsApp
+   ├─ admin/users/                        # CRUD akun administrator
    └─ admin/settings/index.blade.php      # pengaturan, update GitHub, utilitas hosting
 public/
 ├─ manifest.webmanifest                   # manifest PWA

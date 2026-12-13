@@ -169,6 +169,66 @@
                 </a>
             </div>
 
+            <div class="card card-soft-emerald card-body">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="check-circle" /></span>
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Form status koneksi</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Isi manual kondisi gateway yang sedang dipakai lalu simpan.</p>
+                        </div>
+                    </div>
+                    <span class="badge {{ $manualStatus === 'connected' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700' }}">
+                        {{ $manualStatus === 'connected' ? 'Terhubung' : 'Terputus' }}
+                    </span>
+                </div>
+
+                <form method="POST" action="{{ route('admin.whatsapp.connection') }}" class="mt-4 space-y-3">
+                    @csrf
+                    @method('PUT')
+
+                    <div>
+                        <label for="whatsapp_server_name" class="label">Nama server gateway</label>
+                        <input id="whatsapp_server_name" name="whatsapp_server_name" type="text" class="input"
+                               value="{{ old('whatsapp_server_name', $serverName) }}" placeholder="Contoh: Gateway Utama / VPS Kantor" maxlength="100">
+                        @error('whatsapp_server_name')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="whatsapp_connection_status" class="label">Status koneksi <span class="text-rose-500">*</span></label>
+                        <select id="whatsapp_connection_status" name="whatsapp_connection_status" class="input" required>
+                            <option value="connected" @selected(old('whatsapp_connection_status', $manualStatus) === 'connected')>Terhubung</option>
+                            <option value="disconnected" @selected(old('whatsapp_connection_status', $manualStatus) === 'disconnected')>Terputus</option>
+                        </select>
+                        @error('whatsapp_connection_status')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="whatsapp_connection_note" class="label">Catatan</label>
+                        <textarea id="whatsapp_connection_note" name="whatsapp_connection_note" rows="3" class="input" maxlength="255"
+                                  placeholder="Contoh: QR sudah dipindai, perangkat aktif.">{{ old('whatsapp_connection_note', $manualNote) }}</textarea>
+                        @error('whatsapp_connection_note')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="btn-primary w-full">
+                        <x-icon name="check" class="size-4" />
+                        Simpan Status Koneksi
+                    </button>
+                </form>
+
+                @if ($statusCheckedAt)
+                    <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                        Terakhir diperbarui: <span class="font-semibold">{{ \Illuminate\Support\Carbon::parse($statusCheckedAt)->translatedFormat('d M Y H:i') }}</span>
+                    </p>
+                @endif
+            </div>
+
             <div class="card card-soft-violet card-body">
                 <div class="flex items-start gap-3">
                     <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="phone" /></span>

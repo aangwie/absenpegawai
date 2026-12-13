@@ -120,10 +120,19 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/whatsapp/test', [Admin\WhatsAppController::class, 'test'])->name('whatsapp.test');
         Route::post('/whatsapp/disconnect', [Admin\WhatsAppController::class, 'disconnect'])->name('whatsapp.disconnect');
         Route::put('/whatsapp', [Admin\WhatsAppController::class, 'update'])->name('whatsapp.update');
+        Route::put('/whatsapp/connection', [Admin\WhatsAppController::class, 'updateConnection'])->name('whatsapp.connection');
 
         // Menu User: ganti username (nama & email login) dan password admin yang sedang aktif.
         Route::get('/user', [Admin\UserController::class, 'edit'])->name('user.index');
         Route::put('/user', [Admin\UserController::class, 'update'])->name('user.update');
         Route::put('/user/password', [Admin\UserController::class, 'updatePassword'])->name('user.password');
         Route::put('/user/whatsapp', [Admin\UserController::class, 'updateWhatsApp'])->name('user.whatsapp');
+
+        // Manajemen admin: tambah, ubah, dan hapus akun administrator lain.
+        Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [Admin\UserController::class, 'create'])->name('users.create');
+        Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [Admin\UserController::class, 'editAdmin'])->name('users.edit');
+        Route::put('/users/{user}', [Admin\UserController::class, 'updateAdmin'])->name('users.update');
+        Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
     });

@@ -49,6 +49,11 @@ class WhatsAppController extends Controller
             'notificationsReady' => (bool) $admin?->hasWhatsAppNotificationNumbers(),
             // Nomor pengirim sebaiknya sama dengan nomor yang tertaut pada QR.
             'senderMismatch' => $this->senderMismatch($gateway, $status, $admin),
+            // Form status koneksi yang diisi manual oleh admin.
+            'serverName' => (string) Setting::get(WhatsAppGateway::KEY_SERVER_NAME, ''),
+            'manualStatus' => (string) Setting::get(WhatsAppGateway::KEY_MANUAL_STATUS, WhatsAppGateway::STATUS_DISCONNECTED),
+            'manualNote' => (string) Setting::get(WhatsAppGateway::KEY_MANUAL_NOTE, ''),
+            'statusCheckedAt' => Setting::get(WhatsAppGateway::KEY_STATUS_CHECKED_AT),
         ]);
     }
 
@@ -128,6 +133,35 @@ class WhatsAppController extends Controller
         return redirect()
             ->route('admin.whatsapp.index')
             ->with('success', 'Pengaturan gateway WhatsApp disimpan ('.$baseUrl.', device: '.$data['whatsapp_device_id'].').');
+    }
+
+    /**
+     * Simpan form status koneksi yang diisi manual oleh admin.
+     */
+    public function updateConnection(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'whatsapp_server_name' => ['nullable', 'string', 'max:100'],
+            'whatsapp_connection_status' => [
+                'required',
+                'in:'.WhatsAppGateway::STATUS_CONNECTED.','.WhatsAppGateway::STATUS_DISCONNECTED,
+            ],
+            'whatsapp_connection_note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'whatsapp_server_name.max' => 'Nama server maksimal 100 karakter.',
+            'whatsapp_connection_status.required' => 'Status koneksi wajib dipilih.',
+            'whatsapp_connection_status.in' => 'Status koneksi tidak valid.',
+            'whatsapp_connection_note.max' => 'Catatan maksimal 255 karakter.',
+        ]);
+
+        Setting::put(WhatsAppGateway::KEY_SERVER_NAME, trim((string) ($data['whatsapp_server_name'] ?? '')));
+        Setting::put(WhatsAppGateway::KEY_MANUAL_STATUS, (string) $data['whatsapp_connection_status']);
+        Setting::put(WhatsAppGateway::KEY_MANUAL_NOTE, trim((string) ($data['whatsapp_connection_note'] ?? '')));
+        Setting::put(WhatsAppGateway::KEY_STATUS_CHECKED_AT, now()->toDateTimeString());
+
+        return redirect()
+            ->route('admin.whatsapp.index')
+            ->with('success', 'Form status koneksi WhatsApp disimpan.');
     }
 
     /**
