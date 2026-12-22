@@ -8,6 +8,7 @@ import './update-terminal';
 import './lightbox';
 import './bulk-delete';
 import './geofence-map';
+import './documentation';
 
 /*
  * Progressive Web App

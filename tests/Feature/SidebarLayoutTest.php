@@ -55,6 +55,7 @@ class SidebarLayoutTest extends TestCase
             'WhatsApp',
             'Manajemen User',
             'User',
+            'Dokumentasi',
         ] as $label) {
             $response->assertSee($label);
         }
@@ -107,6 +108,7 @@ class SidebarLayoutTest extends TestCase
             route('admin.whatsapp.index'),
             route('admin.users.index'),
             route('admin.user.index'),
+            route('admin.dokumentasi.index'),
         ] as $url) {
             $this->actingAs($admin)
                 ->get($url)

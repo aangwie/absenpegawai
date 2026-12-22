@@ -128,6 +128,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/user/password', [Admin\UserController::class, 'updatePassword'])->name('user.password');
         Route::put('/user/whatsapp', [Admin\UserController::class, 'updateWhatsApp'])->name('user.whatsapp');
 
+        // Menu Dokumentasi: manual book tiap menu beserta korelasinya (hanya admin).
+        Route::get('/dokumentasi', [Admin\DocumentationController::class, 'index'])->name('dokumentasi.index');
+
         // Manajemen admin: tambah, ubah, dan hapus akun administrator lain.
         Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [Admin\UserController::class, 'create'])->name('users.create');

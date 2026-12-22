@@ -26,6 +26,7 @@
         ['route' => 'admin.whatsapp.index', 'label' => 'WhatsApp', 'icon' => 'chat-bubble-left-right', 'active' => 'admin.whatsapp.*'],
         ['route' => 'admin.users.index', 'label' => 'Manajemen User', 'icon' => 'users', 'active' => 'admin.users.*'],
         ['route' => 'admin.user.index', 'label' => 'User', 'icon' => 'user', 'active' => 'admin.user.*'],
+        ['route' => 'admin.dokumentasi.index', 'label' => 'Dokumentasi', 'icon' => 'book-open', 'active' => 'admin.dokumentasi.*'],
     ];
 
     $navItems = $isAdmin ? $adminNav : $employeeNav;
