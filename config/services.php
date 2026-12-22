@@ -55,18 +55,20 @@ return [
     | WhatsApp Gateway (Baileys)
     |--------------------------------------------------------------------------
     |
-    | Gateway dipakai untuk mengirim tautan reset password ke nomor WhatsApp
-    | pegawai dan menampilkan QR pairing pada menu WhatsApp admin.
+    | Gateway mandiri dijalankan dari `server.js` di root proyek (Baileys).
+    | Dipakai untuk mengirim tautan reset password ke nomor WhatsApp pegawai,
+    | notifikasi pengajuan ke admin, dan menampilkan QR pairing di menu WhatsApp.
     |
     | `base_url` boleh diisi URL skrip gateway (mis. .../server.js); service
     | otomatis memakai root host karena endpoint gateway berada di akar
-    | (mis. https://gateway.billnesia.com/qr/{deviceId}).
+    | (mis. http://127.0.0.1:3000/qr/{deviceId}).
     |
     */
 
     'whatsapp' => [
-        'base_url' => env('WHATSAPP_GATEWAY_URL', 'https://gateway.billnesia.com'),
+        'base_url' => env('WHATSAPP_GATEWAY_URL', 'http://127.0.0.1:3000'),
         'device_id' => env('WHATSAPP_DEVICE_ID', 'absenpegawai'),
+        'api_key' => env('WHATSAPP_GATEWAY_API_KEY'),
     ],
 
 ];

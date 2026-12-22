@@ -120,7 +120,7 @@ class WhatsAppController extends Controller
             ],
             'whatsapp_device_id' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]+$/'],
         ], [
-            'whatsapp_base_url.regex' => 'Format base URL tidak valid, contoh: https://gateway.billnesia.com',
+            'whatsapp_base_url.regex' => 'Format base URL tidak valid, contoh: http://127.0.0.1:3000',
             'whatsapp_device_id.required' => 'Device ID wajib diisi.',
             'whatsapp_device_id.regex' => 'Device ID hanya boleh berisi huruf, angka, garis bawah, atau tanda hubung.',
         ]);

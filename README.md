@@ -43,7 +43,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Notifikasi pengajuan ke admin**: setiap kali pegawai **mengajukan lembur** atau **ijin/sakit/cuti** (termasuk pengajuan ulang setelah ditolak), admin menerima pesan WhatsApp berisi nama & kode pegawai, tanggal, alasan/keterangan, dan tautan halaman persetujuan. Notifikasi hanya dikirim bila kedua nomor admin terisi & berbeda; bila gateway gagal, pengajuan pegawai tetap tersimpan (kegagalan dicatat di log).
 - **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan**, tombol **Muat ulang QR** & **Putuskan sesi**, serta pengaturan **base URL** dan **device ID** gateway.
   - **Form status koneksi** manual: nama server gateway, status terhubung/terputus, dan catatan yang disimpan ke tabel `settings` beserta waktu pembaruan terakhir.
-  - Base URL bawaan `https://gateway.billnesia.com`; boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
+  - Base URL bawaan `http://127.0.0.1:3000` (gateway mandiri dari `server.js` di root proyek); dapat diubah di halaman ini bila gateway berjalan di host/port lain. Boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
   - Tombol **WA** pada daftar Data Pegawai mengirim tautan reset password ke nomor pegawai tersebut (tombol nonaktif bila nomor belum diisi).
 
 ### Warna kartu
@@ -109,7 +109,7 @@ Contoh: gaji harian Rp 200.000, masuk 5 hari, lembur disetujui 2 jam dengan upah
 
 - PHP 8.2+ dengan ekstensi `gd`, `fileinfo`, `pdo_mysql`
 - Composer 2
-- Node.js 18+ dan npm
+- Node.js 20+ dan npm (Baileys 7 membutuhkan Node.js 20+)
 - MySQL/MariaDB (default) atau SQLite
 
 ## Instalasi
@@ -133,16 +133,39 @@ Aset hasil build (`public/build`) **ikut disimpan di repository**, sehingga serv
 
 Untuk mode pengembangan: `composer run dev` (server, queue, log, dan Vite sekaligus).
 
-### Konfigurasi WhatsApp gateway (opsional)
+### WhatsApp gateway mandiri (Baileys)
 
-Nilai bawaan sudah menunjuk ke gateway billnesia, jadi menu WhatsApp langsung bisa dibuka. Untuk mengganti lewat `.env`:
+Proyek menyediakan gateway WhatsApp sendiri di `server.js` (root proyek) sehingga tidak perlu menghubungi layanan gateway eksternal. Jalankan di terminal terpisah:
 
-```env
-WHATSAPP_GATEWAY_URL=https://gateway.billnesia.com
-WHATSAPP_DEVICE_ID=absenpegawai
+```bash
+npm install
+npm run whatsapp        # atau: node server.js
 ```
 
-Nilai yang disimpan dari halaman **/admin/whatsapp** (tabel `settings`) selalu menang atas `.env`. Endpoint gateway yang dipakai: `GET /health`, `GET /status/{deviceId}`, `GET /qr/{deviceId}`, `POST /send`, `POST /disconnect/{deviceId}`.
+Lalu buka **Admin → WhatsApp** (`/admin/whatsapp`), pindai QR dari HP (WhatsApp → Perangkat tertaut → Tautkan perangkat). Sesi tersimpan di `storage/app/whatsapp/<deviceId>` dan otomatis tersambung kembali saat `server.js` di-restart.
+
+Nilai bawaan Laravel menunjuk ke gateway lokal; dapat diubah lewat `.env` atau halaman **Admin → WhatsApp** (nilai dari halaman admin menang atas `.env`):
+
+```env
+WHATSAPP_GATEWAY_URL=http://127.0.0.1:3000
+WHATSAPP_DEVICE_ID=absenpegawai
+WHATSAPP_GATEWAY_API_KEY=
+```
+
+Konfigurasi opsional untuk `server.js`:
+
+| Variable | Default | Keterangan |
+|---|---|---|
+| `WA_PORT` | `3000` | Port gateway (fallback ke `PORT`) |
+| `WA_HOST` | `0.0.0.0` | Alamat bind; gunakan `127.0.0.1` bila hanya diakses dari server yang sama |
+| `WA_AUTH_DIR` | `storage/app/whatsapp` | Folder penyimpanan sesi Baileys |
+| `WA_API_KEY` | kosong | Bila diisi, endpoint selain `/health` wajib header `X-API-Key` atau `Authorization: Bearer`; samakan dengan `WHATSAPP_GATEWAY_API_KEY` di Laravel |
+| `WA_DEVICE_ID` | `absenpegawai` | Device ID bawaan bila payload `/send` tidak menyebutkan |
+| `WA_LOG_LEVEL` | `silent` | Level log Baileys (`silent`, `error`, `warn`, `info`, `debug`) |
+
+Endpoint gateway: `GET /health`, `GET /status/{deviceId}`, `GET /qr/{deviceId}`, `POST /send`, `POST /disconnect/{deviceId}`.
+
+**Catatan hosting**: hosting yang hanya mendukung PHP tidak dapat menjalankan `server.js`. Jalankan `node server.js` di VPS/server Node terpisah (atau proses daemon di server yang sama), lalu isi **Base URL** pada halaman **Admin → WhatsApp** dengan alamat yang dapat dijangkau Laravel, misalnya `http://IP-SERVER:3000` atau `https://wa.domainanda.com`. Disarankan mengisi `WA_API_KEY` bila gateway dapat diakses dari jaringan publik.
 
 
 ### Akun demo (hasil seeder)

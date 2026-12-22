@@ -21,7 +21,7 @@ class WhatsAppSettingsTest extends TestCase
     private function fakeGateway(): void
     {
         Http::fake([
-            'gateway.billnesia.com/*' => Http::response([
+            '127.0.0.1:3000/*' => Http::response([
                 'success' => true,
                 'status' => 'connected',
                 'phone_number' => '6281234567890',

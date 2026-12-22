@@ -17,8 +17,8 @@ class PasswordResetWhatsAppTest extends TestCase
     private function fakeGateway(): void
     {
         Http::fake([
-            'gateway.billnesia.com/send' => Http::response(['success' => true, 'messageId' => 'MSG-1']),
-            'gateway.billnesia.com/status/*' => Http::response(['status' => 'connected', 'phone_number' => '628111111111']),
+            '127.0.0.1:3000/send' => Http::response(['success' => true, 'messageId' => 'MSG-1']),
+            '127.0.0.1:3000/status/*' => Http::response(['status' => 'connected', 'phone_number' => '628111111111']),
         ]);
     }
 

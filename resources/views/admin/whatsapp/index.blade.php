@@ -260,7 +260,7 @@
                     <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="cog-6-tooth" /></span>
                     <div>
                         <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengaturan gateway</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Boleh diisi URL skrip (<span class="font-mono">.../server.js</span>); sistem otomatis memakai alamat utamanya.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Gateway mandiri berjalan dari <span class="font-mono">server.js</span> (default <span class="font-mono">{{ $defaultBaseUrl }}</span>). Bila gateway berada di server/hosting lain, ubah Base URL di sini. Boleh diisi URL skrip (<span class="font-mono">.../server.js</span>); sistem otomatis memakai alamat utamanya.</p>
                     </div>
                 </div>
 

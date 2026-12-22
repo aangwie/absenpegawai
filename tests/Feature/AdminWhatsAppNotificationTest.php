@@ -17,7 +17,7 @@ class AdminWhatsAppNotificationTest extends TestCase
     private function fakeGateway(): void
     {
         Http::fake([
-            'gateway.billnesia.com/send' => Http::response(['success' => true, 'messageId' => 'MSG-1']),
+            '127.0.0.1:3000/send' => Http::response(['success' => true, 'messageId' => 'MSG-1']),
         ]);
     }
 
@@ -211,7 +211,7 @@ class AdminWhatsAppNotificationTest extends TestCase
     public function test_submission_still_succeeds_when_the_gateway_fails(): void
     {
         Http::fake([
-            'gateway.billnesia.com/send' => Http::response(['error' => 'Device not connected.'], 400),
+            '127.0.0.1:3000/send' => Http::response(['error' => 'Device not connected.'], 400),
         ]);
 
         $this->adminWithNumbers();

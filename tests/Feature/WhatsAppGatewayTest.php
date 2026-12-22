@@ -20,30 +20,30 @@ class WhatsAppGatewayTest extends TestCase
     }
 
     /**
-     * Tiru seluruh endpoint gateway (sesuai `server.js` pada billnesia).
+     * Tiru seluruh endpoint gateway (`server.js` di root proyek).
      */
     private function fakeGateway(): void
     {
         Http::fake([
-            'gateway.billnesia.com/health' => Http::response([
+            '127.0.0.1:3000/health' => Http::response([
                 'status' => 'ok',
                 'engine' => 'Baileys',
                 'activeSessions' => 1,
                 'dns' => 'Connected',
             ]),
-            'gateway.billnesia.com/status/*' => Http::response([
+            '127.0.0.1:3000/status/*' => Http::response([
                 'status' => 'connected',
                 'phone_number' => '6281234567890',
             ]),
-            'gateway.billnesia.com/qr/*' => Http::response([
+            '127.0.0.1:3000/qr/*' => Http::response([
                 'status' => 'pending',
                 'qr' => 'data:image/png;base64,AAAA',
             ]),
-            'gateway.billnesia.com/send' => Http::response([
+            '127.0.0.1:3000/send' => Http::response([
                 'success' => true,
                 'messageId' => 'MSG-1',
             ]),
-            'gateway.billnesia.com/disconnect/*' => Http::response([
+            '127.0.0.1:3000/disconnect/*' => Http::response([
                 'success' => true,
                 'message' => 'Disconnected',
             ]),
@@ -110,7 +110,7 @@ class WhatsAppGatewayTest extends TestCase
     public function test_menu_still_renders_when_gateway_is_down(): void
     {
         Http::fake([
-            'gateway.billnesia.com/*' => Http::response(['error' => 'Gateway down'], 500),
+            '127.0.0.1:3000/*' => Http::response(['error' => 'Gateway down'], 500),
         ]);
 
         $this->actingAs($this->admin())
@@ -143,7 +143,7 @@ class WhatsAppGatewayTest extends TestCase
     public function test_gateway_error_is_shown_when_sending_fails(): void
     {
         Http::fake([
-            'gateway.billnesia.com/send' => Http::response(['error' => 'Device absenpegawai not connected.'], 400),
+            '127.0.0.1:3000/send' => Http::response(['error' => 'Device absenpegawai not connected.'], 400),
         ]);
 
         $response = $this->actingAs($this->admin())->post(route('admin.whatsapp.test'), [
@@ -160,21 +160,21 @@ class WhatsAppGatewayTest extends TestCase
         $this->fakeGateway();
 
         $response = $this->actingAs($this->admin())->put(route('admin.whatsapp.update'), [
-            'whatsapp_base_url' => 'https://gateway.billnesia.com/server.js',
+            'whatsapp_base_url' => 'https://gateway.test/server.js',
             'whatsapp_device_id' => 'kantor-pusat',
         ]);
 
         $response->assertRedirect(route('admin.whatsapp.index'));
         $response->assertSessionHas('success');
 
-        $this->assertSame('https://gateway.billnesia.com', Setting::get(WhatsAppGateway::KEY_BASE_URL));
+        $this->assertSame('https://gateway.test', Setting::get(WhatsAppGateway::KEY_BASE_URL));
         $this->assertSame('kantor-pusat', Setting::get(WhatsAppGateway::KEY_DEVICE_ID));
     }
 
     public function test_device_id_only_accepts_safe_characters(): void
     {
         $response = $this->actingAs($this->admin())->put(route('admin.whatsapp.update'), [
-            'whatsapp_base_url' => 'https://gateway.billnesia.com',
+            'whatsapp_base_url' => 'http://127.0.0.1:3000',
             'whatsapp_device_id' => 'device id!',
         ]);
 
@@ -216,9 +216,9 @@ class WhatsAppGatewayTest extends TestCase
 
     public function test_base_url_is_normalized_to_the_gateway_root(): void
     {
-        $this->assertSame('https://gateway.billnesia.com', WhatsAppGateway::normalizeBaseUrl('https://gateway.billnesia.com/server.js'));
-        $this->assertSame('https://gateway.billnesia.com', WhatsAppGateway::normalizeBaseUrl('https://gateway.billnesia.com/server.js/'));
-        $this->assertSame('https://gateway.billnesia.com', WhatsAppGateway::normalizeBaseUrl('gateway.billnesia.com'));
+        $this->assertSame('https://gateway.test', WhatsAppGateway::normalizeBaseUrl('https://gateway.test/server.js'));
+        $this->assertSame('https://gateway.test', WhatsAppGateway::normalizeBaseUrl('https://gateway.test/server.js/'));
+        $this->assertSame('https://gateway.test', WhatsAppGateway::normalizeBaseUrl('gateway.test'));
         $this->assertSame('http://localhost:3123', WhatsAppGateway::normalizeBaseUrl('http://localhost:3123/'));
         $this->assertSame(WhatsAppGateway::DEFAULT_BASE_URL, WhatsAppGateway::normalizeBaseUrl(''));
     }

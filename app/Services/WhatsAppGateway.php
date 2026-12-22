@@ -11,25 +11,28 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Klien gateway WhatsApp (Baileys) pada `gateway.billnesia.com`.
+ * Klien gateway WhatsApp (Baileys) mandiri.
  *
- * Endpoint gateway yang dipakai (lihat `server.js` pada gateway):
+ * Gateway dijalankan dari `server.js` di root proyek (lihat `npm run whatsapp`).
+ * Endpoint gateway yang dipakai:
  * - GET  /health                 → status server
  * - GET  /status/{deviceId}      → connected | pending | connecting | disconnected
  * - GET  /qr/{deviceId}          → QR berupa data URL (siap untuk atribut src <img>)
  * - POST /send                   → { device_id, nomor_penerima, pesan }
  * - POST /disconnect/{deviceId}  → putuskan sesi perangkat
  *
- * Catatan: endpoint berada di **akar host**. Bila admin mengisi URL skrip
- * (mis. `https://gateway.billnesia.com/server.js`), base URL dinormalisasi
- * menjadi `https://gateway.billnesia.com` agar permintaan tidak berakhir 404.
+ * Base URL bawaan adalah gateway lokal (`http://127.0.0.1:3000`). Bila gateway
+ * dijalankan di server/hosting lain, ubah lewat menu WhatsApp admin atau `.env`
+ * (`WHATSAPP_GATEWAY_URL`). Bila admin mengisi URL skrip (mis.
+ * `http://127.0.0.1:3000/server.js`), base URL dinormalisasi menjadi root host
+ * agar permintaan tidak berakhir 404.
  *
  * Seluruh metode mengembalikan array hasil (tidak melempar exception) supaya
  * halaman admin tetap dapat menampilkan pesan kesalahan koneksi.
  */
 class WhatsAppGateway
 {
-    public const DEFAULT_BASE_URL = 'https://gateway.billnesia.com';
+    public const DEFAULT_BASE_URL = 'http://127.0.0.1:3000';
 
     public const DEFAULT_DEVICE_ID = 'absenpegawai';
 
@@ -72,7 +75,7 @@ class WhatsAppGateway
     /**
      * Ubah input admin menjadi root URL gateway yang valid.
      *
-     * Contoh: `https://gateway.billnesia.com/server.js/` → `https://gateway.billnesia.com`.
+     * Contoh: `http://127.0.0.1:3000/server.js/` → `http://127.0.0.1:3000`.
      */
     public static function normalizeBaseUrl(?string $url): string
     {
@@ -357,7 +360,15 @@ class WhatsAppGateway
 
     private function client(): PendingRequest
     {
-        return Http::acceptJson()->connectTimeout(10)->timeout(20);
+        $client = Http::acceptJson()->connectTimeout(10)->timeout(20);
+
+        $apiKey = trim((string) config('services.whatsapp.api_key', ''));
+
+        if ($apiKey !== '') {
+            $client = $client->withHeaders(['X-API-Key' => $apiKey]);
+        }
+
+        return $client;
     }
 
     /**
