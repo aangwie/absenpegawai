@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\OvertimeRequest;
 use App\Models\User;
 use App\Services\PayrollService;
+use App\Support\AndroidRelease;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -35,6 +36,7 @@ class DashboardController extends Controller
                 ->orderBy('requested_date')
                 ->limit(5)
                 ->get(),
+            'androidRelease' => AndroidRelease::info(),
         ]);
     }
 }

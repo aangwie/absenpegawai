@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAndroidAppVersion;
 use App\Http\Middleware\EnsureApiRole;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
@@ -19,7 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'api.role' => EnsureApiRole::class,
+            'api.version' => EnsureAndroidAppVersion::class,
         ]);
+
+        // Cek versi aplikasi harus berjalan sebelum autentikasi agar aplikasi
+        // versi lama selalu mendapat HTTP 426 beserta tautan pembaruan.
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            EnsureAndroidAppVersion::class,
+        );
 
         // Aplikasi produksi berjalan di belakang reverse proxy (nginx/cPanel/
         // Cloudflare). Tanpa ini Laravel membaca skema sebagai http, sehingga

@@ -82,18 +82,14 @@ class SalarySetting extends Model
         return max(1, (int) $this->work_hours_per_day) * 60;
     }
 
-    public function overtimeThresholdMinutes(): int
-    {
-        return (int) round(((float) $this->overtime_threshold_hours) * 60);
-    }
-
     /**
      * Lembur mentah berdasarkan durasi kerja. Nilai ini belum memperhitungkan
-     * persetujuan admin dan baru dipakai sebagai dasar perhitungan.
+     * persetujuan admin dan baru dipakai sebagai dasar perhitungan. Lembur
+     * dihitung setelah jam kerja normal (work_hours_per_day) terpenuhi.
      */
     public function overtimeMinutes(int $workedMinutes): int
     {
-        return max(0, $workedMinutes - $this->overtimeThresholdMinutes());
+        return max(0, $workedMinutes - $this->normalMinutesCap());
     }
 
     public function overtimePay(int $overtimeMinutes): float

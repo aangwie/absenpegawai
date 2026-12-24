@@ -14,7 +14,27 @@ class AppConfig {
 
   /// Versi yang ditampilkan di layar Profil. Samakan dengan `version` pada
   /// `pubspec.yaml` saat merilis APK baru.
-  static const String appVersion = 'V26.12.1';
+  static const String appVersion = 'V26.12.2';
+
+  /// Android versionCode (bagian setelah `+` pada pubspec.yaml) yang dikirim
+  /// ke server lewat header `X-App-Version-Code`.
+  static const int appVersionCode = 261202;
+
+  /// Versi minimum yang diterima server dan nama versi terbaru.
+  static const int minimumVersionCode = 261202;
+  static const String latestVersionName = 'V26.12.2';
+
+  /// Halaman rilis APK di GitHub.
+  static const String releaseUrl =
+      'https://github.com/aangwie/absenpegawai/releases/tag/android-latest';
+  static const String releasePageUrl =
+      'https://github.com/aangwie/absenpegawai/releases/download/android-latest';
+
+  /// Tautan unduhan dua APK resmi (ARM 64-bit dan ARM 32-bit).
+  static const String apkArm64V8aUrl =
+      '$releasePageUrl/absen-pegawai-arm64-v8a.apk';
+  static const String apkArmeabiV7aUrl =
+      '$releasePageUrl/absen-pegawai-armeabi-v7a.apk';
 
   /// Halaman web untuk meminta tautan reset password.
   ///

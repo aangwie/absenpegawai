@@ -148,7 +148,7 @@ class AttendanceTest extends TestCase
         Storage::disk('public')->assertExists($attendance->check_out_photo);
     }
 
-    public function test_overtime_is_counted_after_nine_hours_when_approved(): void
+    public function test_overtime_is_counted_after_normal_working_hours_when_approved(): void
     {
         Storage::fake('public');
         $employee = $this->employee();
@@ -174,7 +174,9 @@ class AttendanceTest extends TestCase
 
         $attendance = Attendance::firstOrFail();
         $this->assertSame(660, $attendance->worked_minutes);
-        $this->assertSame(120, $attendance->overtimeMinutes($employee->salarySetting));
+        // Masuk 08:00 + 8 jam kerja = jendela pulang/lembur terbuka 16:00.
+        // Pulang 19:00 berarti 3 jam lembur (180 menit, sesuai batas approval).
+        $this->assertSame(180, $attendance->overtimeMinutes($employee->salarySetting));
     }
 
     public function test_overtime_is_not_counted_without_admin_approval(): void
@@ -290,6 +292,34 @@ class AttendanceTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertStringContainsString('16:00', (string) session('error'));
         $this->assertNull(Attendance::firstOrFail()->check_out_at);
+    }
+
+    public function test_check_out_window_opens_after_work_hours_since_check_in(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee();
+
+        $this->travelTo(Carbon::parse('2026-11-23 06:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.masuk'), [
+            'photo' => UploadedFile::fake()->image('masuk.jpg'),
+        ]);
+
+        // Masuk 06:00 + 8 jam kerja => jendela pulang terbuka 14:00 (bukan
+        // menunggu jam absen pulang tetap 16:00).
+        $this->travelTo(Carbon::parse('2026-11-23 13:59:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ])->assertSessionHas('error');
+        $this->assertStringContainsString('14:00', (string) session('error'));
+
+        $this->travelTo(Carbon::parse('2026-11-23 14:00:00'));
+        $this->actingAs($employee)->post(route('pegawai.absensi.pulang'), [
+            'photo' => UploadedFile::fake()->image('pulang.jpg'),
+        ])->assertSessionHas('success');
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertSame('14:00', $attendance->check_out_at->format('H:i'));
+        $this->assertSame(480, $attendance->worked_minutes);
     }
 
     public function test_check_out_is_allowed_exactly_after_eight_hours(): void

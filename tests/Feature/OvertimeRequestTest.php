@@ -244,6 +244,51 @@ class OvertimeRequestTest extends TestCase
         $response->assertSessionHas('error');
     }
 
+    public function test_overtime_session_starts_when_check_out_window_opens_regardless_of_approval_time(): void
+    {
+        $employee = $this->employeeWithSetting();
+
+        $attendance = Attendance::create([
+            'user_id' => $employee->id,
+            'work_date' => '2026-11-23',
+            'check_in_at' => '2026-11-23 06:00:00',
+            'worked_minutes' => 0,
+        ]);
+
+        // Pengajuan dibuat pukul 12:00 dan disetujui sebelum jendela pulang
+        // terbuka (14:00).
+        $request = OvertimeRequest::create([
+            'user_id' => $employee->id,
+            'requested_date' => '2026-11-23',
+            'reason' => 'Menyelesaikan pekerjaan produksi',
+            'status' => OvertimeRequest::STATUS_APPROVED,
+            'approved_hours' => 2,
+            'reviewed_at' => '2026-11-23 12:00:00',
+        ]);
+
+        $this->assertSame(
+            '14:00',
+            $request->sessionStartAt($attendance, $employee->salarySetting)->format('H:i')
+        );
+        $this->assertSame(
+            '16:00',
+            $request->sessionDeadlineAt($attendance, $employee->salarySetting)->format('H:i')
+        );
+
+        // Disetujui setelah jendela terbuka pun awal lembur tetap 14:00.
+        $request->update(['reviewed_at' => '2026-11-23 15:30:00']);
+        $fresh = $request->fresh();
+
+        $this->assertSame(
+            '14:00',
+            $fresh->sessionStartAt($attendance, $employee->salarySetting)->format('H:i')
+        );
+        $this->assertSame(
+            '16:00',
+            $fresh->sessionDeadlineAt($attendance, $employee->salarySetting)->format('H:i')
+        );
+    }
+
     public function test_employee_can_end_overtime_early_and_pay_uses_actual_duration(): void
     {
         Storage::fake('public');
@@ -251,8 +296,8 @@ class OvertimeRequestTest extends TestCase
         $employee = $this->employeeWithSetting();
         $request = $this->runningOvertime($employee, 5);
 
-        // Sesi dimulai 17:00 (absen masuk 08:00 + batas 9 jam) dan dijadwalkan
-        // 5 jam sampai 22:00, tetapi pegawai mengakhirinya pukul 20:00.
+        // Sesi dimulai 16:00 (absen masuk 08:00 + 8 jam kerja) dan dijadwalkan
+        // 5 jam sampai 21:00, tetapi pegawai mengakhirinya pukul 20:00.
         $this->travelTo(Carbon::parse('2026-11-23 20:00:00'));
 
         $response = $this->actingAs($employee)->post(route('pegawai.lembur.selesai', $request), [
@@ -265,7 +310,7 @@ class OvertimeRequestTest extends TestCase
         $request->refresh();
         $this->assertNotNull($request->overtime_ended_at);
         $this->assertSame('20:00', $request->overtime_ended_at->format('H:i'));
-        $this->assertSame(180, $request->paidOvertimeMinutes());
+        $this->assertSame(240, $request->paidOvertimeMinutes());
         $this->assertNotNull($request->overtime_photo);
         Storage::disk('public')->assertExists($request->overtime_photo);
 
@@ -278,8 +323,8 @@ class OvertimeRequestTest extends TestCase
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        $this->assertSame(180, $recap['totals']['overtime_minutes']);
-        $this->assertSame(90000.0, $recap['totals']['overtime_pay']);
+        $this->assertSame(240, $recap['totals']['overtime_minutes']);
+        $this->assertSame(120000.0, $recap['totals']['overtime_pay']);
     }
 
     public function test_overtime_stops_automatically_at_the_approved_deadline(): void
@@ -293,7 +338,7 @@ class OvertimeRequestTest extends TestCase
             'worked_minutes' => 900,
         ]);
 
-        // 2 jam dari 17:00 berarti berakhir 19:00 walaupun pegawai pulang 23:00.
+        // 2 jam dari 16:00 berarti berakhir 18:00 walaupun pegawai pulang 23:00.
         $this->assertSame(120, $request->paidOvertimeMinutes());
         $this->assertSame(
             OvertimeRequest::SESSION_EXPIRED,
@@ -315,7 +360,7 @@ class OvertimeRequestTest extends TestCase
             ->assertSessionHas('success');
 
         $request->refresh();
-        $this->assertSame('22:00', $request->overtime_ended_at->format('H:i'));
+        $this->assertSame('21:00', $request->overtime_ended_at->format('H:i'));
         $this->assertSame(300, $request->paidOvertimeMinutes());
     }
 
@@ -361,7 +406,7 @@ class OvertimeRequestTest extends TestCase
             ->get(route('pegawai.lembur'))
             ->assertOk()
             ->assertSee('Sisa waktu lembur')
-            ->assertSee('04:00:00')
+            ->assertSee('03:00:00')
             ->assertSee('Akhiri Lembur')
             ->assertSee('data-overtime-timer', false)
             ->assertSee('data-overtime-finish', false);
@@ -399,7 +444,7 @@ class OvertimeRequestTest extends TestCase
         $this->actingAs($employee)
             ->get(route('pegawai.lembur'))
             ->assertOk()
-            ->assertSee('Lembur dimulai pukul 17:00')
+            ->assertSee('Lembur dimulai pukul 16:00')
             ->assertSee('Terpakai 0 mnt dari 5 jam')
             ->assertSee('Menunggu dimulai')
             ->assertSee('Tombol aktif otomatis saat waktu lembur dimulai pukul');
@@ -416,7 +461,7 @@ class OvertimeRequestTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.lembur.index', ['status' => 'approved']))
             ->assertOk()
-            ->assertSee('Sesi 17:00')
+            ->assertSee('Sesi 16:00')
             ->assertSee('Batas 5 jam');
     }
 
@@ -454,7 +499,7 @@ class OvertimeRequestTest extends TestCase
             'worked_minutes' => 900,
         ]);
 
-        // Sesi 17:00 + 5 jam = 22:00, sehingga dibayar 5 jam.
+        // Sesi 16:00 + 5 jam = 21:00, sehingga dibayar 5 jam.
         $this->assertSame(300, $request->paidOvertimeMinutes());
 
         $this->actingAs($admin)->put(route('admin.lembur.update', $request), [
@@ -479,12 +524,12 @@ class OvertimeRequestTest extends TestCase
         $employee = $this->employeeWithSetting();
         $request = $this->runningOvertime($employee, 5);
 
-        // Sesi berakhir otomatis pada batas lama (22:00).
+        // Sesi berakhir otomatis pada batas lama (21:00).
         $this->travelTo(Carbon::parse('2026-11-23 23:30:00'));
         $this->actingAs($employee)->post(route('pegawai.lembur.selesai', $request), [
             'photo' => $this->proofPhoto(),
         ]);
-        $this->assertSame('22:00', $request->fresh()->overtime_ended_at->format('H:i'));
+        $this->assertSame('21:00', $request->fresh()->overtime_ended_at->format('H:i'));
 
         $this->actingAs($admin)->put(route('admin.lembur.update', $request), [
             'requested_date' => '2026-11-23',

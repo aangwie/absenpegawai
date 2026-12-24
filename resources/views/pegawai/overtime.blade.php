@@ -34,7 +34,7 @@
                     <div>
                         <label for="requested_date" class="label">Tanggal lembur</label>
                         <input id="requested_date" name="requested_date" type="date" class="input" value="{{ old('requested_date', $defaultDate->toDateString()) }}" min="{{ now()->toDateString() }}" required @disabled($activeRequest !== null)>
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Lembur dihitung setelah batas jam kerja normal ({{ (float) $setting->overtime_threshold_hours }} jam) dan berlaku sama untuk hari kerja maupun hari Minggu.</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Lembur mulai dihitung saat jam kerja normal ({{ $setting->work_hours_per_day }} jam sejak absen masuk) terpenuhi dan berlaku sama untuk hari kerja maupun hari Minggu.</p>
                     </div>
 
                     <div>

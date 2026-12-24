@@ -35,7 +35,6 @@ class SettingsTest extends TestCase
         $this->actingAs($employee)->put(route('admin.pengaturan.absensi'), [
             'attendance_check_in_start' => '06:00',
             'attendance_check_in_end' => '09:00',
-            'attendance_check_out_start' => '16:00',
             'attendance_check_out_end' => '23:59',
         ])->assertForbidden();
         $this->actingAs($employee)->post(route('admin.pengaturan.migrate'))->assertForbidden();
@@ -70,7 +69,6 @@ class SettingsTest extends TestCase
         $response = $this->actingAs($this->admin())->put(route('admin.pengaturan.absensi'), [
             'attendance_check_in_start' => '06:30',
             'attendance_check_in_end' => '08:30',
-            'attendance_check_out_start' => '16:00',
             'attendance_check_out_end' => '22:00',
         ]);
 
@@ -79,7 +77,6 @@ class SettingsTest extends TestCase
 
         $this->assertSame('06:30', Setting::get('attendance_check_in_start'));
         $this->assertSame('08:30', Setting::get('attendance_check_in_end'));
-        $this->assertSame('16:00', Setting::get('attendance_check_out_start'));
         $this->assertSame('22:00', Setting::get('attendance_check_out_end'));
     }
 
@@ -88,7 +85,6 @@ class SettingsTest extends TestCase
         $response = $this->actingAs($this->admin())->put(route('admin.pengaturan.absensi'), [
             'attendance_check_in_start' => '09:00',
             'attendance_check_in_end' => '08:00',
-            'attendance_check_out_start' => '16:00',
             'attendance_check_out_end' => '22:00',
         ]);
 

@@ -45,14 +45,7 @@
                             @enderror
                         </div>
                         <div>
-                            <label for="attendance_check_out_start" class="label">Absen pulang mulai</label>
-                            <input id="attendance_check_out_start" name="attendance_check_out_start" type="time" class="input" value="{{ old('attendance_check_out_start', $attendanceSchedule['attendance_check_out_start']) }}" required>
-                            @error('attendance_check_out_start')
-                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label for="attendance_check_out_end" class="label">Absen pulang sampai</label>
+                            <label for="attendance_check_out_end" class="label">Batas akhir absen pulang</label>
                             <input id="attendance_check_out_end" name="attendance_check_out_end" type="time" class="input" value="{{ old('attendance_check_out_end', $attendanceSchedule['attendance_check_out_end']) }}" required>
                             @error('attendance_check_out_end')
                                 <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
@@ -60,7 +53,7 @@
                         </div>
                     </div>
 
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Absen di luar rentang jam ini akan ditolak. Pastikan jam pulang mencakup waktu lembur yang disetujui.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Absen masuk hanya bisa dilakukan pada rentang jam di atas. Jendela absen pulang dan lembur terbuka otomatis setelah jam kerja normal masing-masing pegawai terpenuhi sejak absen masuk, lalu ditutup pada batas akhir absen pulang. Pastikan batas akhir mencakup waktu lembur yang disetujui.</p>
 
                     <div class="flex justify-end">
                         <button type="submit" class="btn-primary">

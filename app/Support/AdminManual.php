@@ -91,7 +91,7 @@ class AdminManual
                         'Penghapusan catatan bersifat permanen dan tidak dapat dibatalkan.',
                     ],
                     'related' => [
-                        ['slug' => 'pengaturan', 'label' => 'Pengaturan', 'description' => 'Rentang jam absen masuk/pulang dan area geofence yang membatasi absensi diatur di menu ini.'],
+                        ['slug' => 'pengaturan', 'label' => 'Pengaturan', 'description' => 'Jam absen masuk, batas akhir absen pulang, dan area geofence yang membatasi absensi diatur di menu ini.'],
                         ['slug' => 'portal-absensi', 'label' => 'Absensi (Portal Pegawai)', 'description' => 'Seluruh catatan di halaman ini berasal dari absensi yang dilakukan pegawai.'],
                         ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Tambahan jam lembur pada tabel mengikuti batas jam yang disetujui di Persetujuan Lembur.'],
                         ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Hari dihitung masuk pada rekap gaji hanya jika absen masuk dan pulang sama-sama tercatat.'],
@@ -154,9 +154,9 @@ class AdminManual
                     'route' => 'admin.gaji.index',
                     'summary' => 'Menetapkan skema gaji pokok (bulanan, mingguan, harian) dan upah lembur per jam untuk setiap pegawai.',
                     'functions' => [
-                        ['title' => 'Daftar & filter', 'description' => 'Cari pegawai dan saring berdasarkan jenis gaji pokok. Tabel menampilkan gaji pokok, upah lembur per jam, jam kerja normal, batas lembur, dan status.'],
+                        ['title' => 'Daftar & filter', 'description' => 'Cari pegawai dan saring berdasarkan jenis gaji pokok. Tabel menampilkan gaji pokok, upah lembur per jam, jam kerja normal, dan status.'],
                         ['title' => 'Skema gaji pokok', 'description' => 'Pilih Bulanan (tetap per bulan), Mingguan ((hari masuk dibagi 4) dikali gaji mingguan), atau Harian (hari masuk dikali gaji harian).'],
-                        ['title' => 'Upah lembur & batas jam', 'description' => 'Atur upah lembur per jam, jam kerja normal per hari, dan batas jam lembur pegawai.'],
+                        ['title' => 'Upah lembur & jam kerja', 'description' => 'Atur upah lembur per jam dan jam kerja normal per hari. Jendela pulang serta awal lembur terbuka setelah jam kerja normal terpenuhi sejak absen masuk.'],
                         ['title' => 'Simulasi & ringkasan aturan', 'description' => 'Pratinjau setara gaji bulanan/mingguan dan contoh perhitungan 4 hari masuk + 1 jam lembur sebelum disimpan.'],
                     ],
                     'notes' => [
@@ -200,7 +200,7 @@ class AdminManual
                     'route' => 'admin.pengaturan.index',
                     'summary' => 'Mengatur jam absensi, area geofence, koneksi GitHub untuk update aplikasi, alat hosting, log, dan status sistem.',
                     'functions' => [
-                        ['title' => 'Jam absensi pegawai', 'description' => 'Atur rentang absen masuk dan pulang yang berlaku untuk semua pegawai. Absen di luar rentang jam ditolak.'],
+                        ['title' => 'Jam absensi pegawai', 'description' => 'Atur rentang absen masuk dan batas akhir absen pulang. Jendela absen pulang terbuka otomatis setelah jam kerja normal masing-masing pegawai terpenuhi sejak absen masuk.'],
                         ['title' => 'Area absensi (geofence)', 'description' => 'Aktifkan pembatasan lokasi, tentukan titik pusat (checkpoint) dan radius maksimal 30 km. Bila nonaktif, pegawai dapat absen dari lokasi mana pun.'],
                         ['title' => 'Koneksi GitHub', 'description' => 'Simpan personal access token untuk repository dan branch yang sudah ditetapkan (terkunci), lalu uji koneksi.'],
                         ['title' => 'Update aplikasi dari GitHub', 'description' => 'Unduh versi terbaru lalu timpa berkas aplikasi; tersedia opsi menjalankan composer install dan migrasi setelah update.'],
@@ -211,7 +211,7 @@ class AdminManual
                         'Setelah update aplikasi, disarankan menjalankan migrasi dan clear cache agar perubahan terbaca.',
                     ],
                     'related' => [
-                        ['slug' => 'portal-absensi', 'label' => 'Absensi (Portal Pegawai)', 'description' => 'Rentang jam dan geofence di sini membatasi absen masuk/pulang pegawai.'],
+                        ['slug' => 'portal-absensi', 'label' => 'Absensi (Portal Pegawai)', 'description' => 'Jam absen masuk, batas akhir absen pulang, dan geofence di sini membatasi absen pegawai.'],
                         ['slug' => 'absensi', 'label' => 'Monitoring Absensi', 'description' => 'Catatan absensi di halaman monitoring mengikuti aturan jam dan area yang ditetapkan di sini.'],
                         ['slug' => 'whatsapp', 'label' => 'WhatsApp', 'description' => 'Gateway WhatsApp diatur di menunya sendiri; menu Pengaturan fokus pada absensi dan utilitas aplikasi.'],
                     ],
@@ -340,7 +340,7 @@ class AdminManual
                     'summary' => 'Tempat pegawai melakukan absen masuk dan pulang dengan foto kamera sebagai bukti kehadiran.',
                     'functions' => [
                         ['title' => 'Absen masuk', 'description' => 'Ambil foto lewat kamera lalu kirim; hanya bisa dilakukan dalam rentang jam absen masuk yang diatur admin.'],
-                        ['title' => 'Absen pulang', 'description' => 'Aktif setelah jam kerja normal tercapai dan masih berada di dalam rentang jam absen pulang.'],
+                        ['title' => 'Absen pulang', 'description' => 'Aktif setelah jam kerja normal terpenuhi sejak absen masuk, sampai dengan batas akhir absen pulang yang diatur admin.'],
                         ['title' => 'Bukti foto & lokasi', 'description' => 'Foto wajib diambil langsung dari kamera. Pada aplikasi Android, lokasi (geotag) ikut tercatat bila geofence aktif.'],
                     ],
                     'notes' => [
@@ -348,7 +348,7 @@ class AdminManual
                         'Bila geofence aktif, absen hanya bisa dilakukan di dalam radius area yang ditentukan.',
                     ],
                     'related' => [
-                        ['slug' => 'pengaturan', 'label' => 'Pengaturan', 'description' => 'Rentang jam absensi dan area geofence diatur admin di menu Pengaturan.'],
+                        ['slug' => 'pengaturan', 'label' => 'Pengaturan', 'description' => 'Jam absen masuk, batas akhir pulang, dan area geofence diatur admin di menu Pengaturan.'],
                         ['slug' => 'absensi', 'label' => 'Monitoring Absensi', 'description' => 'Setiap absen masuk/pulang langsung tercatat di Monitoring Absensi milik admin.'],
                         ['slug' => 'portal-lembur', 'label' => 'Lembur (Portal Pegawai)', 'description' => 'Lembur dihitung setelah batas jam kerja normal dan hanya bila pengajuannya disetujui admin.'],
                         ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Hari dengan absen masuk dan pulang lengkap dihitung sebagai hari masuk pada rekap gaji.'],

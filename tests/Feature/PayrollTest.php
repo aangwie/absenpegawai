@@ -165,7 +165,7 @@ class PayrollTest extends TestCase
         $this->assertSame(200000.0, $recap['totals']['total_pay']);
     }
 
-    public function test_overtime_starts_when_admin_approves_on_the_same_day(): void
+    public function test_approval_time_does_not_shift_overtime_start(): void
     {
         $employee = $this->employee();
         $this->attendance($employee, '2026-11-02', 720);
@@ -173,9 +173,10 @@ class PayrollTest extends TestCase
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        // Absen 08:00–20:00, lembur normal mulai 17:00, tetapi baru disetujui
-        // pukul 18:00 sehingga hanya 2 jam yang dihitung.
-        $this->assertSame(120, $recap['totals']['overtime_minutes']);
+        // Absen 08:00–20:00: lembur dimulai saat jendela pulang terbuka
+        // (16:00), tidak bergeser mengikuti waktu persetujuan (18:00), tetapi
+        // tetap dibatasi 3 jam yang disetujui admin.
+        $this->assertSame(180, $recap['totals']['overtime_minutes']);
     }
 
     public function test_retroactive_approval_after_check_out_counts_full_overtime(): void
@@ -186,8 +187,8 @@ class PayrollTest extends TestCase
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        // Persetujuan diberikan setelah absen pulang, sehingga lembur dihitung
-        // dari awal jam lembur (17:00) sampai pulang (20:00) = 3 jam.
+        // Persetujuan setelah absen pulang tetap menghitung lembur dari awal
+        // jendela pulang (16:00) sampai pulang (20:00) = 4 jam, dibatasi 3 jam.
         $this->assertSame(180, $recap['totals']['overtime_minutes']);
     }
 
@@ -206,8 +207,8 @@ class PayrollTest extends TestCase
         $this->assertSame(200000.0, $recap['totals']['base_pay']);
         $this->assertTrue($recap['rows']->first()['is_paid_day']);
 
-        // Lembur baru berjalan setelah batas 9 jam (17:00), sedangkan pegawai
-        // pulang 16:00, sehingga belum ada lembur yang dibayar.
+        // Lembur dimulai setelah jam kerja normal 8 jam (16:00). Karena
+        // pegawai pulang tepat 16:00, belum ada lembur yang dibayar.
         $this->assertSame(0, $recap['totals']['overtime_minutes']);
         $this->assertSame(200000.0, $recap['totals']['total_pay']);
     }
@@ -225,13 +226,13 @@ class PayrollTest extends TestCase
         $this->assertSame(1, $recap['totals']['days']);
         $this->assertSame(200000.0, $recap['totals']['base_pay']);
 
-        // Sesi lembur 17:00 – 18:00 (pulang) = 60 menit.
-        $this->assertSame(60, $recap['totals']['overtime_minutes']);
-        $this->assertSame(30000.0, $recap['totals']['overtime_pay']);
-        $this->assertSame(230000.0, $recap['totals']['total_pay']);
+        // Sesi lembur 16:00 – 18:00 (pulang) = 120 menit.
+        $this->assertSame(120, $recap['totals']['overtime_minutes']);
+        $this->assertSame(60000.0, $recap['totals']['overtime_pay']);
+        $this->assertSame(260000.0, $recap['totals']['total_pay']);
     }
 
-    public function test_overtime_threshold_is_configurable(): void
+    public function test_overtime_threshold_setting_does_not_delay_overtime_start(): void
     {
         $employee = $this->employee(['overtime_threshold_hours' => 10]);
         $this->attendance($employee, '2026-11-02', 570);
@@ -239,9 +240,12 @@ class PayrollTest extends TestCase
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        $this->assertSame(0, $recap['totals']['overtime_minutes']);
+        // 08:00–17:30: lembur dimulai 16:00 (8 jam kerja normal), sehingga
+        // sesi berjalan 90 menit sampai pulang.
+        $this->assertSame(90, $recap['totals']['overtime_minutes']);
+        $this->assertSame(45000.0, $recap['totals']['overtime_pay']);
         $this->assertSame(200000.0, $recap['totals']['base_pay']);
-        $this->assertSame(200000.0, $recap['totals']['total_pay']);
+        $this->assertSame(245000.0, $recap['totals']['total_pay']);
     }
 
     public function test_recap_ignores_attendance_without_check_out(): void

@@ -137,8 +137,7 @@ Aplikasi mengirim notifikasi **lokal** (tanpa server push):
 | Notifikasi | Kapan |
 |---|---|
 | **Waktunya absen masuk** | Setiap hari pada jam mulai absen masuk (mis. 06:00) |
-| **Waktunya absen pulang** | Setiap hari pada jam mulai absen pulang (mis. 16:00) |
-| **Sudah bisa absen pulang** | Sekali, tepat setelah jam kerja hari itu terpenuhi (jam masuk + jam kerja/hari) |
+| **Sudah bisa absen pulang** | Sekali, tepat setelah jam kerja hari itu terpenuhi (jam masuk + jam kerja/hari); jendela pulang terbuka secara dinamis |
 | **Pengajuan Lembur/Ijin disetujui / ditolak** | Saat aplikasi menyegarkan data dan status berubah menjadi disetujui/ditolak (termasuk catatan admin) |
 
 Cara kerja:
@@ -203,20 +202,20 @@ php artisan fcm:test budi@absen.test
 cd android-app
 flutter clean
 flutter pub get
-flutter build apk --release --split-per-abi --obfuscate --split-debug-info=./debug-info
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=./debug-info
 ```
 
 `--split-per-abi` menghasilkan **satu APK per arsitektur CPU** sehingga ukuran
-berkas jauh lebih kecil daripada APK universal:
+berkas jauh lebih kecil daripada APK universal. Hanya dua arsitektur ARM yang
+didukung (tanpa x86_64):
 
 | Berkas (di `build/app/outputs/flutter-apk/`) | Perangkat |
 |---|---|
 | `app-arm64-v8a-release.apk` | Ponsel 64-bit modern (mayoritas — pakai ini) |
 | `app-armeabi-v7a-release.apk` | Ponsel 32-bit lama |
-| `app-x86_64-release.apk` | Emulator |
 
 Tanpa `--split-per-abi`, Flutter menghasilkan satu `app-release.apk` universal
-yang memuat ketiga arsitektur sekaligus sehingga ukurannya jauh lebih besar.
+yang ukurannya jauh lebih besar.
 
 `--obfuscate --split-debug-info=./debug-info` menyamarkan **nama kelas & fungsi**
 Dart di dalam APK (melindungi kode dari *reverse-engineering*) dan menyimpan

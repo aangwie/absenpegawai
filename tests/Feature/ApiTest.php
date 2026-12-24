@@ -463,7 +463,7 @@ class ApiTest extends TestCase
     public function test_progress_photo_stores_location_geotag(): void
     {
         Storage::fake('public');
-        $this->travelTo(Carbon::parse('2026-11-23 19:00:00'));
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
         $employee = $this->employee();
         $overtime = $this->runningOvertime($employee, 3);
 
@@ -486,7 +486,7 @@ class ApiTest extends TestCase
     public function test_progress_photo_requires_location(): void
     {
         Storage::fake('public');
-        $this->travelTo(Carbon::parse('2026-11-23 19:00:00'));
+        $this->travelTo(Carbon::parse('2026-11-23 18:00:00'));
         $employee = $this->employee();
         $overtime = $this->runningOvertime($employee, 3);
 

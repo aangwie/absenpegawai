@@ -7,6 +7,7 @@ use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\SalarySetting;
 use App\Services\PayrollService;
+use App\Support\AndroidRelease;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -65,6 +66,7 @@ class DashboardController extends Controller
             'sixDayOvertimeMinutes' => (int) $lastSixDays->sum('overtime_minutes'),
             'recap' => $recap,
             'pendingRequests' => $user->overtimeRequests()->pending()->count(),
+            'androidRelease' => AndroidRelease::info(),
         ]);
     }
 }

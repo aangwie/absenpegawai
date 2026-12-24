@@ -114,7 +114,8 @@ class DashboardController extends Controller
             'server_time' => $now->toIso8601String(),
             'schedule' => [
                 'check_in_window' => AttendanceSchedule::checkInLabel(),
-                'check_out_window' => AttendanceSchedule::checkOutLabel(),
+                'check_out_window' => AttendanceSchedule::checkOutLabel($workHours),
+                'check_out_end' => AttendanceSchedule::checkOutEnd(),
                 'can_check_in' => AttendanceSchedule::isWithinCheckIn($now),
                 'can_check_out_window' => AttendanceSchedule::isWithinCheckOut($now),
                 'work_hours_per_day' => $workHours,

@@ -8,6 +8,7 @@ import 'core/app_state.dart';
 import 'core/app_theme.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/update_required_screen.dart';
 import 'widgets/medianet_logo.dart';
 
 class AbsenPegawaiApp extends StatelessWidget {
@@ -57,6 +58,10 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+
+    if (state.updateRequired) {
+      return const UpdateRequiredScreen();
+    }
 
     return switch (state.status) {
       AuthStatus.loading => const _SplashScreen(),

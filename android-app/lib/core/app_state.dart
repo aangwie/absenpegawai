@@ -8,6 +8,7 @@ import 'absen_service.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 import 'app_config.dart';
+import 'app_release.dart';
 import 'approval_watcher.dart';
 import 'fcm_service.dart';
 import 'notification_service.dart';
@@ -41,15 +42,17 @@ class AppState extends ChangeNotifier {
     SessionStore? sessionStore,
     NotificationService? notificationService,
   })  : _store = sessionStore ?? SessionStore(),
-        _api = apiClient ?? ApiClient(baseUrl: AppConfig.defaultBaseUrl),
         notifications = notificationService ?? NotificationService() {
+    _api = apiClient ?? ApiClient(baseUrl: AppConfig.defaultBaseUrl);
+    _api.onUpdateRequired = _handleUpdateRequired;
+    _service = AbsenService(_api);
     watcher = ApprovalWatcher(notifications: notifications);
   }
 
   final SessionStore _store;
-  ApiClient _api;
+  late ApiClient _api;
 
-  late AbsenService _service = AbsenService(_api);
+  late AbsenService _service;
 
   /// Layanan notifikasi lokal (pengingat absen & status pengajuan).
   final NotificationService notifications;
@@ -79,6 +82,15 @@ class AppState extends ChangeNotifier {
   AuthStatus _status = AuthStatus.loading;
   AuthStatus get status => _status;
 
+  /// Terisi bila aplikasi versi ini sudah ditolak server (HTTP 426) atau
+  /// versionCode minimum dari `/app-version` lebih tinggi dari versi lokal.
+  AppReleaseInfo? _requiredRelease;
+
+  bool get updateRequired => _requiredRelease != null;
+
+  AppReleaseInfo get releaseInfo =>
+      _requiredRelease ?? AppReleaseInfo.fallback();
+
   User? _user;
   User? get user => _user;
 
@@ -87,13 +99,47 @@ class AppState extends ChangeNotifier {
 
   AbsenService get service => _service;
 
+  void _handleUpdateRequired(Map<String, dynamic> payload) {
+    final info = AppReleaseInfo.fromJson(payload);
+    final wasRequired = _requiredRelease != null;
+    _requiredRelease = info;
+
+    if (!wasRequired) {
+      notifyListeners();
+    }
+  }
+
+  /// Periksa versi minimum aplikasi dari server sebelum sesi dimuat.
+  Future<void> _checkAppVersion() async {
+    try {
+      final payload = await _service.appVersion();
+      final info = AppReleaseInfo.fromJson(payload);
+
+      if (info.minimumVersionCode > AppConfig.appVersionCode) {
+        _requiredRelease = info;
+        notifyListeners();
+      }
+    } catch (_) {
+      // Gagal jaringan tidak memblokir aplikasi; server tetap menolak dengan
+      // HTTP 426 saat permintaan berikutnya bila versi sudah tidak didukung.
+    }
+  }
+
   /// Muat sesi tersimpan saat aplikasi dibuka.
   Future<void> bootstrap() async {
     final savedBaseUrl = await _store.readBaseUrl();
     if (savedBaseUrl != null && savedBaseUrl.isNotEmpty) {
       _baseUrl = savedBaseUrl;
       _api = ApiClient(baseUrl: _baseUrl);
+      _api.onUpdateRequired = _handleUpdateRequired;
       _service = AbsenService(_api);
+    }
+
+    await _checkAppVersion();
+    if (updateRequired) {
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return;
     }
 
     final token = await _store.readToken();
@@ -360,7 +406,9 @@ class AppState extends ChangeNotifier {
     }
 
     _baseUrl = normalized;
-    _api = ApiClient(baseUrl: normalized)..token = _api.token;
+    _api = ApiClient(baseUrl: normalized)
+      ..token = _api.token
+      ..onUpdateRequired = _handleUpdateRequired;
     _service = AbsenService(_api);
 
     await _store.saveBaseUrl(normalized);

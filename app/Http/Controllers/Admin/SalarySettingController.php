@@ -71,7 +71,6 @@ class SalarySettingController extends Controller
             'daily_rate' => ['nullable', 'numeric', 'min:0', 'required_if:pay_mode,daily'],
             'overtime_rate' => ['required', 'numeric', 'min:0'],
             'work_hours_per_day' => ['required', 'integer', 'between:1,24'],
-            'overtime_threshold_hours' => ['required', 'numeric', 'gte:work_hours_per_day', 'max:24'],
         ], [
             'pay_mode.required' => 'Pilih jenis gaji pokok.',
             'pay_mode.in' => 'Jenis gaji pokok tidak valid.',
@@ -81,7 +80,6 @@ class SalarySettingController extends Controller
             'overtime_rate.required' => 'Upah lembur per jam wajib diisi.',
             'overtime_rate.min' => 'Upah lembur tidak boleh negatif.',
             'work_hours_per_day.between' => 'Jam kerja normal harus antara 1 sampai 24 jam.',
-            'overtime_threshold_hours.gte' => 'Batas lembur tidak boleh lebih kecil dari jam kerja normal.',
         ]);
 
         // Kolom tarif tidak boleh null agar konsisten dengan skema database.

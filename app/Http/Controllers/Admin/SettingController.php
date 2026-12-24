@@ -96,7 +96,6 @@ class SettingController extends Controller
         $rules = [
             AttendanceSchedule::KEY_CHECK_IN_START => ['required', 'date_format:H:i'],
             AttendanceSchedule::KEY_CHECK_IN_END => ['required', 'date_format:H:i'],
-            AttendanceSchedule::KEY_CHECK_OUT_START => ['required', 'date_format:H:i'],
             AttendanceSchedule::KEY_CHECK_OUT_END => ['required', 'date_format:H:i'],
         ];
 
@@ -127,7 +126,7 @@ class SettingController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.index')
-            ->with('success', 'Jam absen masuk dan pulang berhasil disimpan.');
+            ->with('success', 'Jam absen masuk dan batas akhir absen pulang berhasil disimpan.');
     }
 
     /**

@@ -47,7 +47,7 @@ class SalarySettingTest extends TestCase
         $this->assertSame('Gaji pokok mingguan', $setting->modeLabel());
     }
 
-    public function test_overtime_only_counts_minutes_after_the_threshold(): void
+    public function test_overtime_only_counts_minutes_after_the_normal_working_hours(): void
     {
         $setting = new SalarySetting([
             'work_hours_per_day' => 8,
@@ -55,9 +55,9 @@ class SalarySettingTest extends TestCase
             'overtime_rate' => 30000,
         ]);
 
-        $this->assertSame(0, $setting->overtimeMinutes(540));
-        $this->assertSame(1, $setting->overtimeMinutes(541));
-        $this->assertSame(60, $setting->overtimeMinutes(600));
+        $this->assertSame(0, $setting->overtimeMinutes(480));
+        $this->assertSame(1, $setting->overtimeMinutes(481));
+        $this->assertSame(120, $setting->overtimeMinutes(600));
         $this->assertSame(15000.0, $setting->overtimePay(30));
         $this->assertSame(0.0, $setting->overtimePay(0));
     }
@@ -67,7 +67,7 @@ class SalarySettingTest extends TestCase
         $setting = SalarySetting::fallback();
 
         $this->assertSame(8, $setting->work_hours_per_day);
-        $this->assertSame(540, $setting->overtimeThresholdMinutes());
+        $this->assertSame(480, $setting->normalMinutesCap());
         $this->assertSame(0.0, $setting->basePayForDays(10));
         $this->assertFalse($setting->hasRate());
     }

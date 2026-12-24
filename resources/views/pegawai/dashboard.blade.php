@@ -42,7 +42,7 @@
                     <x-icon name="camera" class="size-4" />
                     {{ $todayAttendance?->check_out_at ? 'Lihat Absensi' : 'Absen Sekarang' }}
                 </a>
-                <p class="text-xs text-brand-100">Normal {{ $setting->work_hours_per_day }} jam/hari · Lembur setelah {{ (float) $setting->overtime_threshold_hours }} jam (wajib disetujui admin)</p>
+                <p class="text-xs text-brand-100">Normal {{ $setting->work_hours_per_day }} jam/hari · Lembur mulai saat jendela pulang terbuka setelah {{ $setting->work_hours_per_day }} jam (wajib disetujui admin)</p>
             </div>
         </div>
     </section>
@@ -243,6 +243,8 @@
                     </a>
                 </div>
             </div>
+
+            @include('partials.android-apk-card', ['androidRelease' => $androidRelease])
 
         </div>
 

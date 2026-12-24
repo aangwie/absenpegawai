@@ -13,11 +13,14 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::get('/app-version', Api\AppVersionController::class)
+    ->name('api.app-version');
+
 Route::post('/login', [Api\AuthController::class, 'login'])
-    ->middleware('throttle:10,1')
+    ->middleware(['api.version', 'throttle:10,1'])
     ->name('api.login');
 
-Route::middleware(['auth:sanctum', 'api.role:pegawai'])->group(function () {
+Route::middleware(['api.version', 'auth:sanctum', 'api.role:pegawai'])->group(function () {
     Route::get('/me', [Api\AuthController::class, 'me'])->name('api.me');
     Route::post('/logout', [Api\AuthController::class, 'logout'])->name('api.logout');
 

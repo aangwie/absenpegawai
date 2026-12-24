@@ -167,6 +167,8 @@
                 @endif
             </div>
 
+            @include('partials.android-apk-card', ['androidRelease' => $androidRelease])
+
             <div class="card card-body card-soft-violet">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Akses cepat</h3>
                 <div class="mt-3 space-y-2">

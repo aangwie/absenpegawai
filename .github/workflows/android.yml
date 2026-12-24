@@ -43,11 +43,15 @@ jobs:
 
       - name: Build release APK
         working-directory: android-app
-        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=./debug-info
+        run: >-
+          flutter build apk --release --split-per-abi
+          --target-platform android-arm,android-arm64
+          --obfuscate --split-debug-info=./debug-info
 
       # --split-per-abi menghasilkan satu APK per arsitektur CPU sehingga ukuran
-      # berkas jauh lebih kecil. arm64-v8a dipakai mayoritas ponsel saat ini dan
-      # tetap disalin sebagai absen-pegawai.apk agar tautan unduhan lama berlaku.
+      # berkas jauh lebih kecil. Hanya dua arsitektur ARM yang didukung:
+      # arm64-v8a (mayoritas ponsel) dan armeabi-v7a (perangkat 32-bit lama).
+      # arm64-v8a tetap disalin sebagai absen-pegawai.apk agar tautan lama berlaku.
       #
       # --obfuscate + --split-debug-info menyamarkan nama kelas/fungsi Dart
       # (melindungi kode dari reverse-engineering) dan menyimpan tabel simbol di
@@ -94,6 +98,5 @@ jobs:
             - `absen-pegawai.apk` — arm64-v8a (mayoritas ponsel, gunakan ini)
             - `absen-pegawai-arm64-v8a.apk` — ponsel 64-bit modern
             - `absen-pegawai-armeabi-v7a.apk` — ponsel 32-bit lama
-            - `absen-pegawai-x86_64.apk` — emulator
           files: dist/*.apk
           make_latest: true

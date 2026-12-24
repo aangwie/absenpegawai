@@ -12,8 +12,6 @@ class AttendanceSchedule
 
     public const KEY_CHECK_IN_END = 'attendance_check_in_end';
 
-    public const KEY_CHECK_OUT_START = 'attendance_check_out_start';
-
     public const KEY_CHECK_OUT_END = 'attendance_check_out_end';
 
     /**
@@ -24,7 +22,6 @@ class AttendanceSchedule
         return [
             self::KEY_CHECK_IN_START => '06:00',
             self::KEY_CHECK_IN_END => '09:00',
-            self::KEY_CHECK_OUT_START => '16:00',
             self::KEY_CHECK_OUT_END => '23:59',
         ];
     }
@@ -47,11 +44,6 @@ class AttendanceSchedule
         return self::get(self::KEY_CHECK_IN_END);
     }
 
-    public static function checkOutStart(): string
-    {
-        return self::get(self::KEY_CHECK_OUT_START);
-    }
-
     public static function checkOutEnd(): string
     {
         return self::get(self::KEY_CHECK_OUT_END);
@@ -62,9 +54,14 @@ class AttendanceSchedule
         return self::checkInStart().' – '.self::checkInEnd();
     }
 
-    public static function checkOutLabel(): string
+    /**
+     * Label jendela pulang. Awal jendela bersifat dinamis mengikuti absen
+     * masuk + jam kerja normal pegawai, sedangkan batas akhirnya mengikuti
+     * pengaturan jam absen pulang sampai.
+     */
+    public static function checkOutLabel(int $workHours = 8): string
     {
-        return self::checkOutStart().' – '.self::checkOutEnd();
+        return 'setelah '.max(1, $workHours).' jam kerja – '.self::checkOutEnd();
     }
 
     public static function isValidTime(mixed $value): bool
@@ -77,14 +74,18 @@ class AttendanceSchedule
         return self::withinWindow($at, self::checkInStart(), self::checkInEnd());
     }
 
+    /**
+     * Pemeriksaan batas akhir absen pulang. Syarat jam kerja terpenuhi
+     * diperiksa terpisah melalui Attendance::checkOutAvailableAt().
+     */
     public static function isWithinCheckOut(CarbonInterface $at): bool
     {
-        return self::withinWindow($at, self::checkOutStart(), self::checkOutEnd());
+        return self::withinWindow($at, '00:00', self::checkOutEnd());
     }
 
     /**
      * Cek apakah waktu berada di dalam rentang jam. Rentang yang melewati
-     * tengah malam (mis. 16:00 – 01:00) tetap didukung.
+     * tengah malam (mis. 22:00 – 01:00) tetap didukung.
      */
     public static function withinWindow(CarbonInterface $at, string $start, string $end): bool
     {

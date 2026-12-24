@@ -38,14 +38,6 @@ class AttendanceController extends Controller
             ? $todayAttendance->checkOutAvailableAt($workHours)
             : null;
 
-        if ($checkOutAvailableAt) {
-            $windowStart = AttendanceSchedule::startOfWindow($today, AttendanceSchedule::checkOutStart());
-
-            if ($windowStart->greaterThan($checkOutAvailableAt)) {
-                $checkOutAvailableAt = $windowStart;
-            }
-        }
-
         $canCheckOut = $todayAttendance
             && ! $todayAttendance->isComplete()
             && $checkOutAvailableAt !== null
@@ -57,10 +49,6 @@ class AttendanceController extends Controller
             : 0;
 
         $checkOutWindowEndAt = AttendanceSchedule::startOfWindow($today, AttendanceSchedule::checkOutEnd());
-
-        if (AttendanceSchedule::checkOutEnd() <= AttendanceSchedule::checkOutStart()) {
-            $checkOutWindowEndAt->addDay();
-        }
 
         $monthAttendances = $user->attendances()
             ->forMonth($today)
@@ -89,7 +77,8 @@ class AttendanceController extends Controller
             'canCheckInWindow' => $canCheckInWindow,
             'canCheckOutWindow' => $canCheckOutWindow,
             'checkInWindow' => AttendanceSchedule::checkInLabel(),
-            'checkOutWindow' => AttendanceSchedule::checkOutLabel(),
+            'checkOutWindow' => AttendanceSchedule::checkOutLabel($workHours),
+            'checkOutEnd' => AttendanceSchedule::checkOutEnd(),
             'checkOutWindowEndAt' => $checkOutWindowEndAt,
             'checkOutRemainingMinutes' => $checkOutRemainingMinutes,
             'attendances' => $attendances,
@@ -153,7 +142,7 @@ class AttendanceController extends Controller
         $now = now();
 
         if (! AttendanceSchedule::isWithinCheckOut($now)) {
-            return back()->with('error', 'Absen pulang hanya dapat dilakukan pukul '.AttendanceSchedule::checkOutLabel().'.');
+            return back()->with('error', 'Absen pulang hanya dapat dilakukan sampai pukul '.AttendanceSchedule::checkOutEnd().'.');
         }
 
         if ($now->lessThan($availableAt)) {

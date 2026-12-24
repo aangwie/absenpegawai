@@ -79,11 +79,6 @@ class AttendanceController extends Controller
 
         if ($attendance && ! $attendance->isComplete()) {
             $checkOutAvailableAt = $attendance->checkOutAvailableAt($workHours);
-            $windowStart = AttendanceSchedule::startOfWindow($today, AttendanceSchedule::checkOutStart());
-
-            if ($windowStart->greaterThan($checkOutAvailableAt)) {
-                $checkOutAvailableAt = $windowStart;
-            }
 
             $canCheckOut = $now->greaterThanOrEqualTo($checkOutAvailableAt)
                 && AttendanceSchedule::isWithinCheckOut($now);
@@ -100,7 +95,8 @@ class AttendanceController extends Controller
             'attendance' => $attendance ? new AttendanceResource($attendance) : null,
             'schedule' => [
                 'check_in_window' => AttendanceSchedule::checkInLabel(),
-                'check_out_window' => AttendanceSchedule::checkOutLabel(),
+                'check_out_window' => AttendanceSchedule::checkOutLabel($workHours),
+                'check_out_end' => AttendanceSchedule::checkOutEnd(),
                 'work_hours_per_day' => $workHours,
             ],
             'geofence' => Geofence::payload(),
@@ -196,7 +192,7 @@ class AttendanceController extends Controller
 
         if (! AttendanceSchedule::isWithinCheckOut($now)) {
             throw ValidationException::withMessages([
-                'photo' => 'Absen pulang hanya dapat dilakukan pukul '.AttendanceSchedule::checkOutLabel().'.',
+                'photo' => 'Absen pulang hanya dapat dilakukan sampai pukul '.AttendanceSchedule::checkOutEnd().'.',
             ]);
         }
 

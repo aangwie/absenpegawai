@@ -53,7 +53,6 @@
                         <th class="table-th">Gaji Pokok</th>
                         <th class="table-th">Upah Lembur / Jam</th>
                         <th class="table-th">Jam Normal</th>
-                        <th class="table-th">Batas Lembur</th>
                         <th class="table-th">Status</th>
                         <th class="table-th text-right">Aksi</th>
                     </tr>
@@ -89,7 +88,6 @@
                                 @endif
                             </td>
                             <td class="table-td">{{ $setting ? $setting->work_hours_per_day.' jam' : '—' }}</td>
-                            <td class="table-td">{{ $setting ? (float) $setting->overtime_threshold_hours.' jam' : '—' }}</td>
                             <td class="table-td">
                                 @if ($employee->is_active)
                                     <span class="badge bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-600/20 dark:ring-emerald-500/30">Aktif</span>

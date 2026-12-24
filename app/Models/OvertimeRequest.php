@@ -196,10 +196,11 @@ class OvertimeRequest extends Model
     /**
      * Awal sesi lembur.
      *
-     * Lembur selalu dimulai setelah batas jam kerja normal (berlaku sama untuk
-     * hari kerja maupun hari Minggu, karena Minggu kini diperlakukan sebagai
-     * hari kerja biasa), atau saat admin menyetujui bila persetujuan diberikan
-     * ketika pegawai masih bekerja.
+     * Lembur selalu dimulai saat jendela absen pulang terbuka, yaitu setelah
+     * jam kerja normal pegawai terpenuhi sejak absen masuk (berlaku sama untuk
+     * hari kerja maupun hari Minggu). Waktu persetujuan admin tidak menggeser
+     * awal sesi — persetujuan sebelum maupun sesudah jendela terbuka tetap
+     * membuat lembur dihitung sejak jendela pulang terbuka.
      *
      * Null berarti sesi belum bisa dimulai (belum absen masuk).
      */
@@ -216,20 +217,8 @@ class OvertimeRequest extends Model
         }
 
         $setting ??= $this->user?->salarySetting ?? SalarySetting::fallback();
-        $start = $attendance->check_in_at->copy()->addMinutes($setting->overtimeThresholdMinutes());
 
-        $approvedAt = $this->reviewed_at?->copy();
-
-        // Persetujuan sebelum tanggal lembur tidak membatasi awal sesi, dan
-        // persetujuan setelah absen pulang dianggap persetujuan susulan.
-        if ($approvedAt
-            && $approvedAt->isSameDay($this->requested_date)
-            && $approvedAt->greaterThan($start)
-            && (! $attendance->check_out_at || $approvedAt->lessThan($attendance->check_out_at))) {
-            $start = $approvedAt;
-        }
-
-        return $start;
+        return $attendance->check_in_at->copy()->addMinutes($setting->normalMinutesCap());
     }
 
     /**

@@ -34,6 +34,9 @@ class AbsenService {
 
   Future<Map<String, dynamic>> me() => _api.get('/me');
 
+  /// Informasi versi aplikasi terbaru (endpoint publik tanpa cek versi).
+  Future<Map<String, dynamic>> appVersion() => _api.get('/app-version');
+
   Future<void> logout() => _api.post('/logout');
 
   Future<DashboardData> dashboard() async {

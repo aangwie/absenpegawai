@@ -7,8 +7,9 @@ import 'package:timezone/timezone.dart' as tz;
 /// Notifikasi lokal aplikasi:
 ///
 /// 1. **Pengingat absen masuk** — setiap hari pada jam mulai absen masuk.
-/// 2. **Pengingat absen pulang** — setiap hari pada jam mulai absen pulang,
-///    plus satu pengingat tambahan tepat setelah jam kerja hari itu terpenuhi.
+/// 2. **Pengingat absen pulang** — sekali jalan setelah jam kerja normal hari
+///    itu terpenuhi (dihitung dari waktu absen masuk + jam kerja per hari),
+///    karena jendela pulang terbuka secara dinamis.
 /// 3. **Status pengajuan** — saat pengajuan lembur/ijin disetujui atau ditolak
 ///    admin (terdeteksi ketika aplikasi menyegarkan data).
 ///
@@ -121,7 +122,6 @@ class NotificationService {
     }
 
     final checkInStart = parseWindowStart(checkInWindow);
-    final checkOutStart = parseWindowStart(checkOutWindow);
 
     if (checkInStart != null) {
       await _scheduleDaily(
@@ -133,15 +133,11 @@ class NotificationService {
       );
     }
 
-    if (checkOutStart != null) {
-      await _scheduleDaily(
-        id: checkOutReminderId,
-        time: checkOutStart,
-        title: 'Waktunya absen pulang',
-        body: 'Absen pulang sudah dibuka pukul ${checkOutWindow.trim()}. '
-            'Ambil foto dan catat pekerjaan hari ini.',
-      );
-    }
+    // Jendela absen pulang bersifat dinamis (absen masuk + jam kerja normal),
+    // jadi tidak dijadwalkan harian pada jam tetap. Jangan mem-parse jam dari
+    // [checkOutWindow] karena labelnya berbentuk
+    // "setelah 8 jam kerja – 23:59"; angka pertama bukan jam mulai.
+    await _plugin.cancel(id: checkOutReminderId);
 
     // Pengingat sekali jalan setelah jam kerja terpenuhi.
     await _plugin.cancel(id: checkOutTodayReminderId);
@@ -157,7 +153,7 @@ class NotificationService {
           at: availableAt,
           title: 'Sudah bisa absen pulang',
           body: 'Jam kerja Anda sudah terpenuhi. Jangan lupa absen pulang '
-              'sebelum jendela absen berakhir.',
+              '(${checkOutWindow.trim()}).',
         );
       }
     }
