@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\User;
 use App\Services\PayrollService;
@@ -20,11 +21,15 @@ class DashboardController extends Controller
 
         $recaps = $payrollService->recapAll($month);
 
+        $pendingOvertimeCount = OvertimeRequest::pending()->count();
+        $pendingLeaveCount = LeaveRequest::pending()->count();
+
         return view('admin.dashboard', [
             'today' => $today,
             'employeeCount' => User::employees()->active()->count(),
             'presentToday' => Attendance::whereDate('work_date', $today->toDateString())->count(),
-            'pendingRequestCount' => OvertimeRequest::pending()->count(),
+            'pendingRequestCount' => $pendingOvertimeCount,
+            'pendingLeaveCount' => $pendingLeaveCount,
             'grandTotals' => $payrollService->grandTotals($recaps),
             'recentAttendances' => Attendance::with('user')
                 ->orderByDesc('work_date')
@@ -33,8 +38,14 @@ class DashboardController extends Controller
                 ->get(),
             'pendingRequests' => OvertimeRequest::pending()
                 ->with('user')
-                ->orderBy('requested_date')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->limit(5)
+                ->get(),
+            'allPendingRequests' => OvertimeRequest::pending()
+                ->with('user')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->get(),
             'androidRelease' => AndroidRelease::info(),
         ]);

@@ -9,6 +9,7 @@ import './lightbox';
 import './bulk-delete';
 import './geofence-map';
 import './documentation';
+import './dashboard';
 
 /*
  * Progressive Web App

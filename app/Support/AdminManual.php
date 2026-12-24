@@ -30,12 +30,14 @@ class AdminManual
                     'summary' => 'Ringkasan kondisi hari ini: jumlah pegawai aktif, kehadiran, pengajuan lembur yang menunggu persetujuan, dan total gaji bulan berjalan.',
                     'functions' => [
                         ['title' => 'Statistik ringkas', 'description' => 'Menampilkan jumlah pegawai aktif, pegawai yang sudah absen masuk hari ini, pengajuan lembur yang menunggu persetujuan, serta total gaji bulan ini (gaji pokok + upah lembur).'],
-                        ['title' => 'Daftar absensi terbaru', 'description' => 'Menampilkan catatan absensi hari ini beserta jam masuk, jam pulang, dan durasi kerja.'],
-                        ['title' => 'Akses cepat', 'description' => 'Pintasan ke Data Pegawai, Monitoring Absensi, Persetujuan Lembur, Pengaturan Gaji, Rekap Gaji, dan Pengaturan.'],
+                        ['title' => 'Pengajuan lembur menunggu', 'description' => 'Kartu menampilkan 5 pengajuan terbaru yang bisa langsung disetujui atau ditolak. Tombol Lihat semua membuka modal DataTables berisi seluruh pengajuan menunggu dengan pencarian, pengurutan, dan paginasi.'],
+                        ['title' => 'Absensi terbaru, unduhan Android & akses cepat', 'description' => 'Ketiga kartu disusun rapi dalam satu baris pada layar lebar dan tersusun vertikal di ponsel. Tersedia daftar hadir terbaru, unduhan APK Android arm64-v8a/armeabi-v7a, serta pintasan menu admin.'],
+                        ['title' => 'Balon notifikasi menu', 'description' => 'Menu Persetujuan Lembur dan Persetujuan Ijin menampilkan balon jumlah pengajuan yang masih menunggu persetujuan.'],
                         ['title' => 'Tombol Tambah Pegawai & Rekap Gaji', 'description' => 'Dua tombol di kanan atas untuk menambah pegawai baru atau membuka rekap gaji bulan berjalan.'],
                     ],
                     'notes' => [
-                        'Angka pada kartu mengikuti data terbaru; muat ulang halaman setelah menyetujui lembur atau menambah pegawai.',
+                        'Angka pada kartu dan balon notifikasi mengikuti data terbaru; muat ulang halaman setelah menyetujui lembur atau menambah pegawai.',
+                        'Batas jam lembur wajib diisi saat menyetujui pengajuan, baik dari kartu dashboard maupun dari modal.',
                     ],
                     'related' => [
                         ['slug' => 'pegawai', 'label' => 'Data Pegawai', 'description' => 'Jumlah pegawai aktif dihitung dari akun pegawai berstatus aktif di menu ini.'],

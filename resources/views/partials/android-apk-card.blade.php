@@ -2,7 +2,7 @@
     $androidApks = collect($androidRelease['apks'] ?? []);
 @endphp
 
-<div class="card card-body card-soft-sky">
+<div class="card card-body card-soft-sky flex h-full flex-col">
     <div class="flex items-start justify-between gap-3">
         <div>
             <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Unduh aplikasi Android</h3>
@@ -30,7 +30,7 @@
         @endforeach
     </div>
 
-    <p class="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+    <p class="mt-3 text-[11px] text-slate-500 dark:text-slate-400 sm:mt-auto sm:pt-3">
         Hanya tersedia dua arsitektur: <strong>arm64-v8a</strong> dan <strong>armeabi-v7a</strong>.
         Aplikasi versi lama akan diminta memperbarui otomatis.
     </p>

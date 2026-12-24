@@ -243,6 +243,17 @@
         padding-right: 0.5rem;
     }
 
+    /* Balon jumlah tetap terlihat di sudut ikon saat sidebar diminimalkan. */
+    html[data-sidebar='collapsed'] .sidebar-badge {
+        position: absolute;
+        top: 0.15rem;
+        right: 0.15rem;
+        margin-left: 0;
+        min-width: 1.1rem;
+        padding: 0.15rem 0.25rem;
+        font-size: 0.6rem;
+    }
+
     html[data-sidebar='collapsed'] .sidebar-header {
         justify-content: center;
         padding-left: 0.5rem;

@@ -20,16 +20,30 @@
     <nav class="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-4">
         <p class="sidebar-label px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-brand-700/60 dark:text-slate-500">Menu</p>
         @foreach ($navItems as $item)
+            @php
+                $badgeCount = match ($item['route']) {
+                    'admin.lembur.index' => $sidebarPendingOvertime ?? 0,
+                    'admin.izin.index' => $sidebarPendingLeave ?? 0,
+                    default => 0,
+                };
+            @endphp
             <a
                 href="{{ route($item['route']) }}"
                 title="{{ $item['label'] }}"
                 data-sidebar-link
-                class="sidebar-link nav-link {{ request()->routeIs($item['active'])
+                class="sidebar-link nav-link relative {{ request()->routeIs($item['active'])
                     ? 'nav-link-active bg-white text-brand-700 shadow-sm ring-1 ring-brand-200/70 hover:bg-white hover:text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30 dark:hover:bg-brand-500/15 dark:hover:text-brand-300'
                     : 'text-brand-950/75 hover:bg-white/80 hover:text-brand-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100' }}"
             >
                 <x-icon :name="$item['icon']" class="size-5 shrink-0" />
                 <span class="sidebar-label truncate">{{ $item['label'] }}</span>
+                @if ($badgeCount > 0)
+                    <span
+                        class="sidebar-badge ml-auto inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm ring-2 ring-white/80 dark:ring-slate-900"
+                        data-notif-badge="{{ $item['route'] }}"
+                        aria-label="{{ $badgeCount }} pengajuan menunggu"
+                    >{{ $badgeCount > 99 ? '99+' : $badgeCount }}</span>
+                @endif
             </a>
         @endforeach
     </nav>
