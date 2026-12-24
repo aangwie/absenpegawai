@@ -31,7 +31,7 @@
 
         <button
             type="button"
-            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-400 dark:text-slate-500 transition hover:text-slate-600 focus:outline-none focus-visible:text-brand-600"
+            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-brand-500 transition hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:bg-brand-50 focus-visible:text-brand-700 dark:text-brand-300 dark:hover:bg-brand-500/10 dark:hover:text-brand-200 dark:focus-visible:bg-brand-500/10"
             data-password-toggle
             data-target="{{ $fieldId }}"
             aria-controls="{{ $fieldId }}"

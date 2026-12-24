@@ -85,7 +85,7 @@
                     @csrf
                     @method('PUT')
 
-                    <label class="flex items-start gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-sm text-slate-700 dark:text-slate-300">
+                    <label class="flex items-start gap-2 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-teal-50 p-3 text-sm text-slate-700 shadow-sm shadow-emerald-500/10 transition hover:border-emerald-300 dark:border-emerald-500/30 dark:from-slate-900 dark:via-emerald-500/10 dark:to-slate-900 dark:text-slate-300">
                         <input type="checkbox" name="{{ \App\Support\Geofence::KEY_ENABLED }}" value="1"
                                class="mt-0.5 size-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
                                @checked(old(\App\Support\Geofence::KEY_ENABLED, $geofence['enabled']))>

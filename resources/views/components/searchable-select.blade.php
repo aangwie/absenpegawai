@@ -70,11 +70,11 @@
 
     <div
         data-ss-panel
-        class="absolute left-0 right-0 z-50 mt-1.5 hidden overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl"
+        class="absolute left-0 right-0 z-50 mt-1.5 hidden overflow-hidden rounded-xl border border-brand-200/80 bg-gradient-to-br from-white via-brand-50/60 to-sky-50 shadow-xl shadow-brand-500/15 dark:border-brand-500/30 dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60"
         role="listbox"
         aria-labelledby="{{ $selectId }}"
     >
-        <div class="border-b border-slate-100 dark:border-slate-800 p-2">
+        <div class="border-b border-brand-100/80 dark:border-slate-800 p-2">
             <div class="relative">
                 <x-icon name="search" class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                 <input
@@ -93,7 +93,7 @@
                 <button
                     type="button"
                     role="option"
-                    class="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 dark:text-slate-300 transition hover:bg-brand-50 dark:hover:bg-brand-500/10 {{ $isSelected ? 'bg-brand-50/70 dark:bg-brand-500/15 font-semibold text-brand-800 dark:text-brand-200' : '' }}"
+                    class="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 transition hover:bg-gradient-to-r hover:from-brand-50 hover:to-sky-50 dark:text-slate-300 dark:hover:from-brand-500/15 dark:hover:to-sky-500/10 {{ $isSelected ? 'bg-gradient-to-r from-brand-50 via-sky-50 to-violet-50 dark:from-brand-500/20 dark:via-sky-500/10 dark:to-violet-500/10 font-semibold text-brand-800 dark:text-brand-200' : '' }}"
                     data-ss-option
                     data-value="{{ $item['value'] }}"
                     data-label="{{ $item['label'] }}"

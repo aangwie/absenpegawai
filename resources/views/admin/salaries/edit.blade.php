@@ -24,24 +24,24 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400">Pilih dasar perhitungan gaji pokok pegawai ini.</p>
 
                 <div class="mt-4 grid gap-3 sm:grid-cols-3">
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50 via-white to-violet-50 p-4 transition hover:border-brand-300 hover:shadow-md hover:shadow-brand-500/10 has-[:checked]:border-brand-500 has-[:checked]:from-brand-100 has-[:checked]:via-indigo-50 has-[:checked]:to-violet-100 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/25 dark:border-brand-500/30 dark:from-slate-900 dark:via-brand-500/10 dark:to-slate-900 dark:hover:border-brand-400/50">
                         <input type="radio" name="pay_mode" value="monthly" class="mt-0.5 size-4 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'monthly')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Bulanan</span>
+                            <span class="block text-sm font-semibold text-brand-900 dark:text-slate-100">Bulanan</span>
                             <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Gaji pokok tetap per bulan, jumlah hari diabaikan.</span>
                         </span>
                     </label>
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
-                        <input type="radio" name="pay_mode" value="weekly" class="mt-0.5 size-4 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'weekly')>
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-4 transition hover:border-sky-300 hover:shadow-md hover:shadow-sky-500/10 has-[:checked]:border-sky-500 has-[:checked]:from-sky-100 has-[:checked]:via-cyan-50 has-[:checked]:to-teal-100 has-[:checked]:ring-2 has-[:checked]:ring-sky-500/25 dark:border-sky-500/30 dark:from-slate-900 dark:via-sky-500/10 dark:to-slate-900 dark:hover:border-sky-400/50">
+                        <input type="radio" name="pay_mode" value="weekly" class="mt-0.5 size-4 text-sky-600 dark:text-sky-400 focus:ring-sky-500" @checked(old('pay_mode', $setting->pay_mode) === 'weekly')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Mingguan</span>
+                            <span class="block text-sm font-semibold text-sky-900 dark:text-slate-100">Mingguan</span>
                             <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Gaji per minggu, dihitung (hari masuk ÷ 4).</span>
                         </span>
                     </label>
-                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/20">
-                        <input type="radio" name="pay_mode" value="daily" class="mt-0.5 size-4 text-brand-600 dark:text-brand-400 focus:ring-brand-500" @checked(old('pay_mode', $setting->pay_mode) === 'daily')>
+                    <label class="flex cursor-pointer gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4 transition hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-500/10 has-[:checked]:border-emerald-500 has-[:checked]:from-emerald-100 has-[:checked]:via-teal-50 has-[:checked]:to-cyan-100 has-[:checked]:ring-2 has-[:checked]:ring-emerald-500/25 dark:border-emerald-500/30 dark:from-slate-900 dark:via-emerald-500/10 dark:to-slate-900 dark:hover:border-emerald-400/50">
+                        <input type="radio" name="pay_mode" value="daily" class="mt-0.5 size-4 text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500" @checked(old('pay_mode', $setting->pay_mode) === 'daily')>
                         <span>
-                            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Harian</span>
+                            <span class="block text-sm font-semibold text-emerald-900 dark:text-slate-100">Harian</span>
                             <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Gaji per hari × jumlah hari masuk.</span>
                         </span>
                     </label>
