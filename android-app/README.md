@@ -19,7 +19,7 @@ induk (`../`).
 | Beranda | Status absen hari ini, tombol **Absen Masuk** / **Absen Pulang** (kamera + lokasi), rekap bulan berjalan (hari masuk, jam kerja, lembur, **jumlah ijin**), riwayat 6 hari terakhir |
 | Kamera (geotag) | Mendeteksi GPS lebih dulu, menampilkan alamat/koordinat/akurasi, dan menstempel lokasi pada foto. **Tombol kamera terkunci bila lokasi belum didapat, lokasi palsu (mock location) terdeteksi, atau berada di luar radius area absensi** |
 | Riwayat | Daftar absensi per bulan + rekap kehadiran (hari masuk, jam kerja, lembur) + lokasi absen (bisa diketuk untuk buka peta) |
-| Lembur | Ajukan lembur, batalkan pengajuan pending, ambil foto bukti ber-geotag, akhiri sesi lembur. Setiap pengajuan **menotifikasi admin lewat WhatsApp** |
+| Lembur | Ajukan lembur, batalkan pengajuan pending, lihat sisa waktu & progres sesi lembur (mulai saat jendela pulang terbuka setelah jam kerja normal, berakhir otomatis saat batas waktu atau absen pulang), ambil foto bukti proses ber-geotag, akhiri sesi lembur dengan foto bukti. Setiap pengajuan **menotifikasi admin lewat WhatsApp** |
 | Ijin | Ajukan ijin/sakit/cuti (rentang tanggal + keterangan), pantau status, batalkan pengajuan pending. Setiap pengajuan **menotifikasi admin lewat WhatsApp** |
 | Profil | Data kepegawaian, versi aplikasi, **aktifkan notifikasi**, **Lupa Password** (reset via WhatsApp), keluar (**tanpa** informasi gaji/upah) |
 

@@ -269,7 +269,7 @@ pengajuan dari web.
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
-**Versi:** `V26.12.2` (versionCode `261202`). APK dibangun dengan
+**Versi:** `V26.12.3` (versionCode `261203`). APK dibangun dengan
 `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=./debug-info`
 sehingga ukuran berkas lebih kecil dan nama kelas/fungsi Dart tersamarkan
 (melindungi kode dari *reverse-engineering*); hanya dua arsitektur ARM yang
@@ -282,7 +282,7 @@ didukung:
 | `absen-pegawai-armeabi-v7a.apk` | ponsel 32-bit lama |
 
 Aplikasi mengirim header `X-App-Version-Code` pada setiap permintaan API.
-Server menolak aplikasi dengan versionCode di bawah `261202` menggunakan HTTP
+Server menolak aplikasi dengan versionCode di bawah `261203` menggunakan HTTP
 426 beserta tautan unduhan APK terbaru, dan aplikasi menampilkan layar wajib
 perbarui dengan tombol unduhan `arm64-v8a` serta `armeabi-v7a`. Dashboard admin
 dan pegawai juga menampilkan tautan unduhan kedua APK tersebut.

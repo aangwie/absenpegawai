@@ -90,7 +90,16 @@ jobs:
           tag_name: android-latest
           name: Absen Pegawai (Android)
           body: |
+            **Absen Pegawai V26.12.3** (versionCode 261203)
+
             APK terbaru, dibangun otomatis dari commit ${{ github.sha }}.
+
+            Pembaruan:
+            - Sesi lembur menampilkan hitung mundur sisa waktu dan progres jam terpakai.
+            - Foto bukti proses lembur dapat diambil selama sesi berjalan.
+            - Sesi lembur mulai saat jendela pulang terbuka setelah jam kerja normal, berakhir otomatis saat batas waktu, absen pulang, atau tombol "Akhiri Lembur".
+            - Status absen pulang mengikuti aturan jam kerja normal dan batas akhir jam pulang.
+            - Versi di bawah V26.12.3 ditolak server dan wajib diperbarui.
 
             Server API: https://absensipegawai.medianetkom.net/api
 

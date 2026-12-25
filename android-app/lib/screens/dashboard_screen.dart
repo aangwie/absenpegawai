@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -222,7 +224,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           if (data.todayOvertimeRequest != null) ...[
             const SizedBox(height: 12),
-            _OvertimeTodayCard(request: data.todayOvertimeRequest!),
+            _OvertimeTodayCard(
+              request: data.todayOvertimeRequest!,
+              onExpired: _load,
+            ),
           ],
           const SizedBox(height: 22),
           _SectionTitle(
@@ -510,18 +515,24 @@ class _AttendanceCard extends StatelessWidget {
           ),
           if (status != null &&
               status.hasCheckedIn &&
-              !status.hasCheckedOut &&
-              status.checkOutRemainingMinutes > 0) ...[
+              !status.hasCheckedOut) ...[
             const SizedBox(height: 8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.timer_outlined, size: 14, color: accent),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Absen pulang bisa dilakukan dalam '
-                    '${status.checkOutRemainingLabel ?? durationLabel(status.checkOutRemainingMinutes)}'
-                    ' (sejak ${timeLabel(status.checkOutAvailableAt)})',
+                    status.checkOutRemainingMinutes > 0
+                        ? 'Absen pulang bisa dilakukan dalam '
+                            '${status.checkOutRemainingLabel ?? durationLabel(status.checkOutRemainingMinutes)}'
+                            ' (sejak ${timeLabel(status.checkOutAvailableAt)}), '
+                            'selama masih dalam jam absen pulang.'
+                        : status.canCheckOut
+                            ? 'Absen pulang sudah bisa dilakukan.'
+                            : 'Batas akhir jam absen pulang hari ini sudah lewat '
+                                '(${status.checkOutWindow}).',
                     style: theme.textTheme.bodySmall?.copyWith(color: accent),
                   ),
                 ),
@@ -531,14 +542,16 @@ class _AttendanceCard extends StatelessWidget {
           if (status != null && status.isSunday && !status.hasCheckedIn) ...[
             const SizedBox(height: 8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.info_outline_rounded, size: 14, color: accent),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Hari Minggu diperlakukan sama seperti hari kerja lain: '
-                    'absen seperti biasa, lembur dihitung setelah jam kerja '
-                    'normal. Bila libur, ajukan Ijin.',
+                    'absen seperti biasa, lembur mulai saat jendela pulang '
+                    'terbuka setelah jam kerja normal (wajib disetujui admin). '
+                    'Bila libur, ajukan Ijin.',
                     style: theme.textTheme.bodySmall?.copyWith(color: accent),
                   ),
                 ),
@@ -788,14 +801,123 @@ class _DayRow extends StatelessWidget {
   }
 }
 
-class _OvertimeTodayCard extends StatelessWidget {
-  const _OvertimeTodayCard({required this.request});
+class _OvertimeTodayCard extends StatefulWidget {
+  const _OvertimeTodayCard({
+    required this.request,
+    required this.onExpired,
+  });
 
   final OvertimeRequest request;
+  final VoidCallback onExpired;
+
+  @override
+  State<_OvertimeTodayCard> createState() => _OvertimeTodayCardState();
+}
+
+class _OvertimeTodayCardState extends State<_OvertimeTodayCard> {
+  Timer? _timer;
+  int _remainingSeconds = 0;
+  bool _expiryNotified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFromRequest();
+  }
+
+  @override
+  void didUpdateWidget(covariant _OvertimeTodayCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    final next = widget.request;
+    final previous = oldWidget.request;
+
+    if (next.id != previous.id ||
+        next.sessionState != previous.sessionState ||
+        next.sessionRemainingSeconds != previous.sessionRemainingSeconds ||
+        next.overtimeEndedAt != previous.overtimeEndedAt) {
+      _syncFromRequest();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _syncFromRequest() {
+    final request = widget.request;
+
+    _remainingSeconds = request.sessionRemainingSeconds;
+    _expiryNotified = false;
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+
+    final request = widget.request;
+
+    if (!(request.isRunning || request.isWaiting) || _remainingSeconds <= 0) {
+      return;
+    }
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) {
+        _timer?.cancel();
+        return;
+      }
+
+      setState(() {
+        if (_remainingSeconds > 0) {
+          _remainingSeconds--;
+        }
+      });
+
+      if (_remainingSeconds <= 0 && !_expiryNotified) {
+        _expiryNotified = true;
+        _timer?.cancel();
+        widget.onExpired();
+      }
+    });
+  }
+
+  String get _detailLine {
+    final request = widget.request;
+
+    if (request.isPending) {
+      return 'Menunggu persetujuan admin';
+    }
+
+    if (request.isRejected) {
+      return 'Pengajuan ditolak admin';
+    }
+
+    if (!request.isApproved || !request.hasApprovedHours) {
+      return request.statusLabel;
+    }
+
+    switch (request.sessionState) {
+      case OvertimeSession.running:
+        return 'Sesi lembur berjalan • sisa ${countdownLabel(_remainingSeconds)}';
+      case OvertimeSession.waiting:
+        return _remainingSeconds > 0
+            ? 'Menunggu dimulai • sisa ${countdownLabel(_remainingSeconds)}'
+            : 'Menunggu absen masuk';
+      case OvertimeSession.ended:
+        return 'Sesi lembur selesai • dibayar ${request.paidLabel}';
+      case OvertimeSession.expired:
+        return 'Waktu lembur habis • dibayar ${request.paidLabel}';
+      default:
+        return request.statusLabel;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final request = widget.request;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -822,9 +944,19 @@ class _OvertimeTodayCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${request.statusLabel} • ${request.approvedLabel}',
+                  request.hasApprovedHours
+                      ? '${request.statusLabel} • ${request.approvedLabel}'
+                      : request.statusLabel,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _detailLine,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

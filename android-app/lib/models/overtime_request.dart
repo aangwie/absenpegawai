@@ -109,6 +109,26 @@ class OvertimeRequest {
   bool get isRejected => status == 'rejected';
   bool get isRunning => sessionState == OvertimeSession.running;
   bool get isWaiting => sessionState == OvertimeSession.waiting;
+  bool get isEnded => sessionState == OvertimeSession.ended;
+  bool get isExpired => sessionState == OvertimeSession.expired;
   bool get isSessionActive => isRunning || isWaiting;
-  bool get canFinish => isApproved && isRunning && overtimeEndedAt == null;
+
+  /// Batas lembur yang disetujui admin dalam menit.
+  int get approvedMinutes =>
+      ((approvedHours ?? 0) * 60).round().clamp(0, 1 << 31);
+
+  bool get hasApprovedHours => approvedMinutes > 0;
+
+  /// Sesi sudah berakhir (diakhiri pegawai, habis waktu, atau absen pulang).
+  bool get hasSessionFinished => isEnded || isExpired;
+
+  /// Jumlah foto proses yang tersimpan (field hitungan dari server atau daftar).
+  int get totalProgressPhotos =>
+      progressPhotosCount ?? progressPhotos.length;
+
+  /// Sesi berjalan dan belum diakhiri, sehingga boleh ambil foto proses.
+  bool get canUploadProgressPhoto => isRunning && overtimeEndedAt == null;
+
+  bool get canFinish =>
+      isApproved && isRunning && hasApprovedHours && overtimeEndedAt == null;
 }

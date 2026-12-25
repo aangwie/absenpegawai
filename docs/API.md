@@ -65,7 +65,7 @@ Accept: application/json
   diatur admin di menu Pengaturan). **Hari Minggu kini tetap bisa absen**
   tanpa perlu pengajuan lembur.
 - **Absen pulang** hanya setelah `jam masuk + work_hours_per_day` **dan**
-  berada dalam jendela jam pulang (bawaan `16:00 – 23:59`).
+  masih sebelum batas akhir jam pulang (bawaan `23:59`).
 - **Foto** wajib dikirim sebagai file (JPG/PNG/WEBP, maks 5 MB).
 - **Lokasi (geotag) wajib** pada setiap foto absensi & foto lembur. Server
   menolak (422) bila `latitude`/`longitude` tidak dikirim. Aplikasi Android
@@ -74,8 +74,10 @@ Accept: application/json
   server menolak absensi di luar radius (HTTP 422). Respons `/api/dashboard`
   & `/api/overtime` menyertakan objek `geofence`.
 - **Lembur** hanya dibayar jika pengajuan disetujui admin; durasi mengikuti
-  sesi sebenarnya (absen masuk, batas jam kerja, tombol "Akhiri Lembur", atau
-  absen pulang).
+  sesi sebenarnya. Sesi mulai saat jendela pulang terbuka (setelah
+  `work_hours_per_day` jam sejak absen masuk), berakhir otomatis saat batas
+  waktu (`approved_hours`), tombol "Akhiri Lembur", atau absen pulang.
+  Status sesi: `inactive`, `waiting`, `running`, `ended`, `expired`.
 - Absen pulang otomatis mengakhiri sesi lembur hari itu.
 - **Ijin/sakit/cuti** diajukan pegawai dan harus disetujui admin. Pengajuan
   yang masih pending atau sudah disetujui tidak boleh tumpang tindih tanggal.

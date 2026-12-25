@@ -18,7 +18,7 @@ class AppVersionTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('minimum_version_code', AndroidRelease::MIN_VERSION_CODE)
             ->assertJsonPath('latest_version_code', AndroidRelease::LATEST_VERSION_CODE)
-            ->assertJsonPath('latest_version_name', 'V26.12.2')
+            ->assertJsonPath('latest_version_name', 'V26.12.3')
             ->assertJsonCount(2, 'apks')
             ->assertJsonPath('apks.0.abi', 'arm64-v8a')
             ->assertJsonPath('apks.1.abi', 'armeabi-v7a')
@@ -48,7 +48,7 @@ class AppVersionTest extends TestCase
             ->assertJsonPath('update_required', true)
             ->assertJsonPath('minimum_version_code', AndroidRelease::MIN_VERSION_CODE)
             ->assertJsonPath('latest_version_code', AndroidRelease::LATEST_VERSION_CODE)
-            ->assertJsonPath('latest_version_name', 'V26.12.2')
+            ->assertJsonPath('latest_version_name', 'V26.12.3')
             ->assertJsonPath('apks.0.abi', 'arm64-v8a')
             ->assertJsonPath('apks.1.abi', 'armeabi-v7a');
 
@@ -93,7 +93,7 @@ class AppVersionTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Unduh aplikasi Android')
-            ->assertSee('V26.12.2')
+            ->assertSee('V26.12.3')
             ->assertSee('absen-pegawai-arm64-v8a.apk')
             ->assertSee('absen-pegawai-armeabi-v7a.apk')
             ->assertSee('arm64-v8a')
@@ -109,7 +109,7 @@ class AppVersionTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Unduh aplikasi Android')
-            ->assertSee('V26.12.2')
+            ->assertSee('V26.12.3')
             ->assertSee('absen-pegawai-arm64-v8a.apk')
             ->assertSee('absen-pegawai-armeabi-v7a.apk')
             ->assertSee('arm64-v8a')

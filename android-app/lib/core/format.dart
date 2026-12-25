@@ -30,6 +30,18 @@ String durationLabel(num? minutes) {
   return rest == 0 ? '$hours jam' : '$hours jam $rest mnt';
 }
 
+/// Label hitung mundur dari detik, mis. 3661 -> "01:01:01".
+String countdownLabel(num? seconds) {
+  final total = (seconds ?? 0).round().clamp(0, 1 << 31);
+  final hours = total ~/ 3600;
+  final minutes = (total % 3600) ~/ 60;
+  final rest = total % 60;
+
+  return '${hours.toString().padLeft(2, '0')}:'
+      '${minutes.toString().padLeft(2, '0')}:'
+      '${rest.toString().padLeft(2, '0')}';
+}
+
 /// Label waktu dari ISO-8601, mis. "2026-11-29T08:05:00+07:00" -> "08:05".
 String timeLabel(String? iso) {
   if (iso == null || iso.isEmpty) {
