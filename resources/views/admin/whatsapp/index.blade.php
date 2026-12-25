@@ -12,6 +12,13 @@
             default => 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-200 dark:ring-slate-700',
         };
         $qrImage = $qr['qr'] ?? null;
+
+        $logTabs = [
+            ['value' => 'all', 'label' => 'Semua', 'count' => $logCounts['all']],
+            ['value' => 'sent', 'label' => 'Terkirim', 'count' => $logCounts['sent']],
+            ['value' => 'pending', 'label' => 'Pending', 'count' => $logCounts['pending']],
+            ['value' => 'failed', 'label' => 'Gagal', 'count' => $logCounts['failed']],
+        ];
     @endphp
 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -29,10 +36,10 @@
         data-wa-panel
         data-status-url="{{ route('admin.whatsapp.status') }}"
         data-qr-url="{{ route('admin.whatsapp.qr') }}"
-        class="grid gap-6 lg:grid-cols-3"
+        class="space-y-6"
     >
-        <div class="space-y-6 lg:col-span-2">
-            <div class="card card-soft-emerald card-body">
+        <div class="grid gap-6 lg:grid-cols-3">
+            <div class="card card-soft-emerald card-body lg:col-span-2">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span class="stat-icon bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><x-icon name="chat-bubble-left-right" /></span>
@@ -108,7 +115,7 @@
                         data-wa-qr
                         src="{{ $qrImage ?: '' }}"
                         alt="QR WhatsApp"
-                        style="width: 16rem; height: 16rem;"
+                        style="width: 14rem; height: 14rem;"
                         class="mx-auto rounded-xl bg-white p-2 shadow-sm {{ $qrImage ? '' : 'hidden' }}"
                     >
 
@@ -123,8 +130,82 @@
             </div>
         </div>
 
-        <div class="space-y-6">
-            <div class="card card-soft-indigo card-body">
+        {{-- Dua form utama berdampingan agar halaman tidak memanjang ke bawah. --}}
+        <div class="grid gap-6 md:grid-cols-2">
+            <div class="card card-soft-violet card-body flex flex-col">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="phone" /></span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Uji kirim pesan</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Pastikan nomor sudah tertaut sebelum mengirim.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('admin.whatsapp.test') }}" class="mt-4 flex flex-1 flex-col gap-3">
+                    @csrf
+                    <div>
+                        <label for="whatsapp_number" class="label">Nomor tujuan</label>
+                        <input id="whatsapp_number" name="whatsapp_number" type="text" class="input" value="{{ old('whatsapp_number') }}" placeholder="081234567890" required>
+                        @error('whatsapp_number')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label for="whatsapp_message" class="label">Pesan</label>
+                        <textarea id="whatsapp_message" name="whatsapp_message" rows="3" class="input" required placeholder="Tes koneksi gateway WhatsApp.">{{ old('whatsapp_message', 'Tes koneksi gateway WhatsApp dari '.config('app.name').'.') }}</textarea>
+                        @error('whatsapp_message')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="btn-primary mt-auto w-full">
+                        <x-icon name="arrow-right" class="size-4" />
+                        Kirim Pesan
+                    </button>
+                </form>
+            </div>
+
+            <div class="card card-soft-amber card-body flex flex-col">
+                <div class="flex items-start gap-3">
+                    <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="cog-6-tooth" /></span>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengaturan gateway</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Gateway mandiri berjalan dari <span class="font-mono">server.js</span> (default <span class="font-mono">{{ $defaultBaseUrl }}</span>). Bila gateway berada di server/hosting lain, ubah Base URL di sini. Boleh diisi URL skrip (<span class="font-mono">.../server.js</span>); sistem otomatis memakai alamat utamanya.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('admin.whatsapp.update') }}" class="mt-4 flex flex-1 flex-col gap-3">
+                    @csrf
+                    @method('PUT')
+                    <div>
+                        <label for="whatsapp_base_url" class="label">Base URL gateway</label>
+                        <input id="whatsapp_base_url" name="whatsapp_base_url" type="text" class="input" value="{{ old('whatsapp_base_url', $baseUrl) }}" placeholder="{{ $defaultBaseUrl }}" required>
+                        @error('whatsapp_base_url')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label for="whatsapp_device_id" class="label">Device ID</label>
+                        <input id="whatsapp_device_id" name="whatsapp_device_id" type="text" class="input" value="{{ old('whatsapp_device_id', $deviceId) }}" placeholder="{{ $defaultDeviceId }}" required>
+                        @error('whatsapp_device_id')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="btn-primary mt-auto w-full">
+                        <x-icon name="check" class="size-4" />
+                        Simpan Pengaturan
+                    </button>
+                </form>
+
+                @if ($employeesWithoutPhone > 0)
+                    <p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                        {{ $employeesWithoutPhone }} pegawai aktif belum punya nomor WhatsApp sehingga tidak dapat menerima tautan reset password. Lengkapi nomornya di menu Data Pegawai.
+                    </p>
+                @endif
+            </div>
+        </div>
+
+        <div class="grid gap-6 md:grid-cols-2">
+            <div class="card card-soft-indigo card-body flex flex-col">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                         <span class="stat-icon bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"><x-icon name="chat-bubble-left-right" /></span>
@@ -140,7 +221,7 @@
                     @endif
                 </div>
 
-                <dl class="mt-4 space-y-3 text-sm">
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <div class="rounded-xl bg-white/70 p-3 dark:bg-slate-800/50">
                         <dt class="text-xs text-slate-500 dark:text-slate-400">Nomor pengirim</dt>
                         <dd class="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $adminSender ?: '—' }}</dd>
@@ -163,10 +244,12 @@
                     </p>
                 @endif
 
-                <a href="{{ route('admin.user.index') }}" class="btn-secondary mt-4 w-full !px-3 !py-1.5 text-xs">
-                    <x-icon name="user" class="size-3.5" />
-                    Atur nomor di menu User
-                </a>
+                <div class="mt-auto pt-4">
+                    <a href="{{ route('admin.user.index') }}" class="btn-secondary w-full !px-3 !py-1.5 text-xs">
+                        <x-icon name="user" class="size-3.5" />
+                        Atur nomor di menu User
+                    </a>
+                </div>
             </div>
 
             <div class="card card-soft-emerald card-body">
@@ -183,7 +266,7 @@
                     </span>
                 </div>
 
-                <form method="POST" action="{{ route('admin.whatsapp.connection') }}" class="mt-4 space-y-3">
+                <form method="POST" action="{{ route('admin.whatsapp.connection') }}" class="mt-4 grid gap-3 sm:grid-cols-2">
                     @csrf
                     @method('PUT')
 
@@ -207,16 +290,16 @@
                         @enderror
                     </div>
 
-                    <div>
+                    <div class="sm:col-span-2">
                         <label for="whatsapp_connection_note" class="label">Catatan</label>
-                        <textarea id="whatsapp_connection_note" name="whatsapp_connection_note" rows="3" class="input" maxlength="255"
+                        <textarea id="whatsapp_connection_note" name="whatsapp_connection_note" rows="2" class="input" maxlength="255"
                                   placeholder="Contoh: QR sudah dipindai, perangkat aktif.">{{ old('whatsapp_connection_note', $manualNote) }}</textarea>
                         @error('whatsapp_connection_note')
                             <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <button type="submit" class="btn-primary w-full">
+                    <button type="submit" class="btn-primary w-full sm:col-span-2">
                         <x-icon name="check" class="size-4" />
                         Simpan Status Koneksi
                     </button>
@@ -228,71 +311,116 @@
                     </p>
                 @endif
             </div>
+        </div>
 
-            <div class="card card-soft-violet card-body">
-                <div class="flex items-start gap-3">
-                    <span class="stat-icon bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"><x-icon name="phone" /></span>
-                    <div>
-                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Uji kirim pesan</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Pastikan nomor sudah tertaut sebelum mengirim.</p>
-                    </div>
+        <div class="space-y-3">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">Log pesan WhatsApp</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Semua pesan keluar dari sistem: uji kirim, notifikasi pengajuan, reset password, dan kirim ulang.</p>
                 </div>
-
-                <form method="POST" action="{{ route('admin.whatsapp.test') }}" class="mt-4 space-y-3">
-                    @csrf
-                    <div>
-                        <label for="whatsapp_number" class="label">Nomor tujuan</label>
-                        <input id="whatsapp_number" name="whatsapp_number" type="text" class="input" value="{{ old('whatsapp_number') }}" placeholder="081234567890" required>
-                    </div>
-                    <div>
-                        <label for="whatsapp_message" class="label">Pesan</label>
-                        <textarea id="whatsapp_message" name="whatsapp_message" rows="4" class="input" required placeholder="Tes koneksi gateway WhatsApp.">{{ old('whatsapp_message', 'Tes koneksi gateway WhatsApp dari '.config('app.name').'.') }}</textarea>
-                    </div>
-                    <button type="submit" class="btn-primary w-full">
-                        <x-icon name="arrow-right" class="size-4" />
-                        Kirim Pesan
-                    </button>
-                </form>
             </div>
 
-            <div class="card card-soft-amber card-body">
-                <div class="flex items-start gap-3">
-                    <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="cog-6-tooth" /></span>
-                    <div>
-                        <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Pengaturan gateway</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Gateway mandiri berjalan dari <span class="font-mono">server.js</span> (default <span class="font-mono">{{ $defaultBaseUrl }}</span>). Bila gateway berada di server/hosting lain, ubah Base URL di sini. Boleh diisi URL skrip (<span class="font-mono">.../server.js</span>); sistem otomatis memakai alamat utamanya.</p>
-                    </div>
-                </div>
+            <div class="no-scrollbar flex gap-2 overflow-x-auto">
+                @foreach ($logTabs as $tab)
+                    <a href="{{ route('admin.whatsapp.index', ['status' => $tab['value'], 'search' => $search, 'per_page' => $perPage]) }}"
+                       class="flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition {{ $logStatus === $tab['value'] ? 'bg-brand-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 ring-1 ring-slate-200 dark:ring-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
+                        {{ $tab['label'] }}
+                        <span class="rounded-full px-1.5 py-0.5 text-xs {{ $logStatus === $tab['value'] ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400' }}">{{ $tab['count'] }}</span>
+                    </a>
+                @endforeach
+            </div>
 
-                <form method="POST" action="{{ route('admin.whatsapp.update') }}" class="mt-4 space-y-3">
-                    @csrf
-                    @method('PUT')
-                    <div>
-                        <label for="whatsapp_base_url" class="label">Base URL gateway</label>
-                        <input id="whatsapp_base_url" name="whatsapp_base_url" type="text" class="input" value="{{ old('whatsapp_base_url', $baseUrl) }}" placeholder="{{ $defaultBaseUrl }}" required>
-                        @error('whatsapp_base_url')
-                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div>
-                        <label for="whatsapp_device_id" class="label">Device ID</label>
-                        <input id="whatsapp_device_id" name="whatsapp_device_id" type="text" class="input" value="{{ old('whatsapp_device_id', $deviceId) }}" placeholder="{{ $defaultDeviceId }}" required>
-                        @error('whatsapp_device_id')
-                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <button type="submit" class="btn-primary w-full">
-                        <x-icon name="check" class="size-4" />
-                        Simpan Pengaturan
-                    </button>
-                </form>
+            <x-data-table
+                :paginator="$logs"
+                :action="route('admin.whatsapp.index')"
+                :search="$search"
+                :per-page="$perPage"
+                :preserve="['status' => $logStatus]"
+                search-placeholder="Cari nomor, pengirim, isi pesan, atau kesalahan"
+                title="Riwayat pengiriman"
+                :subtitle="$logs->total().' pesan ditampilkan'"
+                card-class="card-soft-sky"
+                empty-message="Belum ada log pesan WhatsApp."
+            >
+                <x-slot:actions>
+                    <form method="POST" action="{{ route('admin.whatsapp.logs.clear') }}"
+                          onsubmit="return confirm('Hapus semua log pesan WhatsApp? Riwayat pengiriman tidak dapat dikembalikan.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn-danger !px-3 !py-1.5 text-xs" @disabled($logCounts['all'] === 0)>
+                            <x-icon name="trash" class="size-3.5" />
+                            Hapus Semua Log
+                        </button>
+                    </form>
+                </x-slot:actions>
 
-                @if ($employeesWithoutPhone > 0)
-                    <p class="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-                        {{ $employeesWithoutPhone }} pegawai aktif belum punya nomor WhatsApp sehingga tidak dapat menerima tautan reset password. Lengkapi nomornya di menu Data Pegawai.
-                    </p>
+                @if ($logs->isEmpty())
+                    <div class="p-10 text-center">
+                        <x-icon name="chat-bubble-left-right" class="mx-auto size-9 text-slate-300" />
+                        <p class="mt-2 text-sm font-medium text-slate-600 dark:text-slate-400">Belum ada log pesan WhatsApp</p>
+                        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Pesan yang dikirim lewat gateway akan tampil di sini beserta statusnya.</p>
+                    </div>
+                @else
+                    <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
+                        <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                            <tr>
+                                <th class="table-th">Waktu</th>
+                                <th class="table-th">Tujuan</th>
+                                <th class="table-th">Pesan</th>
+                                <th class="table-th">Status</th>
+                                <th class="table-th text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                            @foreach ($logs as $log)
+                                <tr class="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/60">
+                                    <td class="table-td align-top">
+                                        <p class="font-semibold text-slate-900 dark:text-slate-100">{{ $log->created_at->format('d M Y') }}</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $log->created_at->format('H:i:s') }} · {{ $log->sourceLabel() }}</p>
+                                    </td>
+                                    <td class="table-td align-top">
+                                        <p class="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">{{ $log->phone ? '+'.$log->phone : '—' }}</p>
+                                        @if ($log->sender)
+                                            <p class="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">Dari +{{ $log->sender }}</p>
+                                        @endif
+                                    </td>
+                                    <td class="table-td whitespace-normal align-top">
+                                        <details class="max-w-md">
+                                            <summary class="cursor-pointer list-none text-sm text-slate-700 dark:text-slate-300" title="Klik untuk melihat isi pesan lengkap">
+                                                {{ \Illuminate\Support\Str::limit($log->message, 90) }}
+                                            </summary>
+                                            <p class="mt-2 whitespace-pre-line break-words rounded-lg bg-slate-50 p-2 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">{{ $log->message }}</p>
+                                        </details>
+                                    </td>
+                                    <td class="table-td align-top">
+                                        <span class="badge {{ $log->statusClasses() }}">{{ $log->statusLabel() }}</span>
+                                        @if ($log->sent_at)
+                                            <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">{{ $log->sent_at->format('H:i:s') }}</p>
+                                        @endif
+                                        @if ($log->error)
+                                            <p class="mt-1 max-w-xs whitespace-normal break-words text-xs text-rose-600 dark:text-rose-400">{{ $log->error }}</p>
+                                        @endif
+                                    </td>
+                                    <td class="table-td align-top text-right">
+                                        @if ($log->canBeResent())
+                                            <form method="POST" action="{{ route('admin.whatsapp.logs.resend', $log) }}" class="inline-flex">
+                                                @csrf
+                                                <button type="submit" class="btn-secondary !px-2.5 !py-1.5 text-xs" title="Kirim ulang pesan ini">
+                                                    <x-icon name="arrow-path" class="size-3.5" />
+                                                    Kirim Ulang
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 @endif
-            </div>
+            </x-data-table>
         </div>
     </div>
 @endsection

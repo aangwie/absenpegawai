@@ -41,7 +41,7 @@ class AdminWhatsAppNotifier
             route('admin.lembur.index'),
         ]);
 
-        $this->notify($message);
+        $this->notify($message, 'pengajuan_lembur');
     }
 
     public function leaveSubmitted(LeaveRequest $leaveRequest): void
@@ -62,13 +62,13 @@ class AdminWhatsAppNotifier
             route('admin.izin.index'),
         ]);
 
-        $this->notify($message);
+        $this->notify($message, 'pengajuan_ijin');
     }
 
     /**
      * Kirim ke seluruh admin yang nomor pengirim & penerimanya sudah diatur.
      */
-    private function notify(string $message): void
+    private function notify(string $message, string $source): void
     {
         try {
             $admins = User::query()
@@ -82,7 +82,8 @@ class AdminWhatsAppNotifier
                 $result = $this->gateway->send(
                     $admin->whatsappRecipientNumber(),
                     $message,
-                    $admin->whatsappSenderNumber()
+                    $admin->whatsappSenderNumber(),
+                    $source
                 );
 
                 if (! $result['success']) {

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\InteractsWithTables;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WhatsAppMessageLog;
 use App\Services\WhatsAppGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -13,14 +15,45 @@ use Illuminate\View\View;
 
 /**
  * Menu WhatsApp: status koneksi gateway, QR pairing, uji kirim pesan,
- * dan pengaturan base URL / device ID gateway.
+ * pengaturan base URL / device ID gateway, serta log pesan keluar.
  */
 class WhatsAppController extends Controller
 {
+    use InteractsWithTables;
+
     public function index(Request $request, WhatsAppGateway $gateway): View
     {
         $status = $gateway->status();
         $health = $gateway->health();
+
+        $search = $this->resolveSearch($request);
+        $perPage = $this->resolvePerPage($request);
+        $requestedStatus = (string) $request->query('status', 'all');
+        $logStatus = in_array($requestedStatus, ['all', ...WhatsAppMessageLog::STATUSES], true)
+            ? $requestedStatus
+            : 'all';
+
+        $logs = WhatsAppMessageLog::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('phone', 'like', "%{$search}%")
+                        ->orWhere('sender', 'like', "%{$search}%")
+                        ->orWhere('message', 'like', "%{$search}%")
+                        ->orWhere('source', 'like', "%{$search}%")
+                        ->orWhere('error', 'like', "%{$search}%");
+                });
+            })
+            ->when($logStatus !== 'all', fn ($query) => $query->where('status', $logStatus))
+            ->latest('id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $logCounts = [
+            'all' => WhatsAppMessageLog::query()->count(),
+            WhatsAppMessageLog::STATUS_PENDING => WhatsAppMessageLog::query()->where('status', WhatsAppMessageLog::STATUS_PENDING)->count(),
+            WhatsAppMessageLog::STATUS_SENT => WhatsAppMessageLog::query()->where('status', WhatsAppMessageLog::STATUS_SENT)->count(),
+            WhatsAppMessageLog::STATUS_FAILED => WhatsAppMessageLog::query()->where('status', WhatsAppMessageLog::STATUS_FAILED)->count(),
+        ];
 
         // QR hanya diminta saat sesi memang menunggu pindai; bila sudah
         // terhubung gateway tidak lagi menyimpan QR.
@@ -54,6 +87,12 @@ class WhatsAppController extends Controller
             'manualStatus' => (string) Setting::get(WhatsAppGateway::KEY_MANUAL_STATUS, WhatsAppGateway::STATUS_DISCONNECTED),
             'manualNote' => (string) Setting::get(WhatsAppGateway::KEY_MANUAL_NOTE, ''),
             'statusCheckedAt' => Setting::get(WhatsAppGateway::KEY_STATUS_CHECKED_AT),
+            // Log pesan keluar beserta status & aksi kirim ulang.
+            'logs' => $logs,
+            'logCounts' => $logCounts,
+            'logStatus' => $logStatus,
+            'search' => $search,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -94,11 +133,44 @@ class WhatsAppController extends Controller
             'whatsapp_message.max' => 'Isi pesan maksimal 1000 karakter.',
         ]);
 
-        $result = $gateway->send($data['whatsapp_number'], $data['whatsapp_message']);
+        $result = $gateway->send($data['whatsapp_number'], $data['whatsapp_message'], null, 'uji_kirim');
 
         return back()
             ->with($result['success'] ? 'success' : 'error', $result['message'])
             ->withInput($request->only('whatsapp_number', 'whatsapp_message'));
+    }
+
+    /**
+     * Kirim ulang pesan dari log yang sudah tercatat.
+     */
+    public function resend(WhatsAppMessageLog $log, WhatsAppGateway $gateway): RedirectResponse
+    {
+        if (! $log->canBeResent()) {
+            return back()->with('error', 'Log ini tidak memiliki nomor tujuan atau isi pesan untuk dikirim ulang.');
+        }
+
+        $result = $gateway->send($log->phone, $log->message, $log->sender, 'kirim_ulang');
+
+        return back()->with(
+            $result['success'] ? 'success' : 'error',
+            $result['success']
+                ? 'Pesan berhasil dikirim ulang ke '.($result['phone_number'] ?: $log->phone).'.'
+                : 'Gagal mengirim ulang pesan: '.$result['message']
+        );
+    }
+
+    /**
+     * Hapus seluruh log pesan WhatsApp.
+     */
+    public function clearLogs(): RedirectResponse
+    {
+        $deleted = WhatsAppMessageLog::query()->delete();
+
+        return redirect()
+            ->route('admin.whatsapp.index')
+            ->with('success', $deleted > 0
+                ? $deleted.' log pesan WhatsApp berhasil dihapus.'
+                : 'Belum ada log pesan WhatsApp untuk dihapus.');
     }
 
     public function disconnect(WhatsAppGateway $gateway): RedirectResponse

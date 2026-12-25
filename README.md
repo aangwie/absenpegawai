@@ -41,7 +41,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Manajemen User** (`/admin/users`): daftar seluruh akun administrator dengan pencarian, tambah admin baru, ubah nama/email/**nomor HP**/password/status aktif, dan hapus admin lain. Nomor HP disimpan dalam format `62…` dan **harus unik** — nomor yang sudah terdaftar pada akun admin maupun pegawai tidak dapat dipakai lagi, termasuk bila ditulis dengan format berbeda. Admin tidak dapat menonaktifkan atau menghapus akun yang sedang dipakai, dan minimal harus ada satu admin tersisa.
 - **Nomor WhatsApp notifikasi** (di menu User): admin memakai **dua nomor berbeda** — satu **nomor pengirim** (akun WhatsApp yang ditautkan lewat QR) dan satu **nomor penerima** notifikasi. Nomor pengirim dan penerima **tidak boleh sama**, termasuk bila ditulis dengan format berbeda (mis. `0812…` vs `+62 812…`); sistem menormalkan keduanya ke format `62…` sebelum membandingkan.
 - **Notifikasi pengajuan ke admin**: setiap kali pegawai **mengajukan lembur** atau **ijin/sakit/cuti** (termasuk pengajuan ulang setelah ditolak), admin menerima pesan WhatsApp berisi nama & kode pegawai, tanggal, alasan/keterangan, dan tautan halaman persetujuan. Notifikasi hanya dikirim bila kedua nomor admin terisi & berbeda; bila gateway gagal, pengajuan pegawai tetap tersimpan (kegagalan dicatat di log).
-- **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan**, tombol **Muat ulang QR** & **Putuskan sesi**, serta pengaturan **base URL** dan **device ID** gateway.
+- **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan** dan **pengaturan gateway** yang berdampingan, tombol **Muat ulang QR** & **Putuskan sesi**, serta **log semua pesan keluar** (uji kirim, notifikasi pengajuan, reset password, kirim ulang) dengan status **Terkirim / Pending / Gagal**, tombol **Kirim Ulang** per pesan, dan tombol **Hapus Semua Log**.
   - **Form status koneksi** manual: nama server gateway, status terhubung/terputus, dan catatan yang disimpan ke tabel `settings` beserta waktu pembaruan terakhir.
   - Base URL bawaan `http://127.0.0.1:3000` (gateway mandiri dari `server.js` di root proyek); dapat diubah di halaman ini bila gateway berjalan di host/port lain. Boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
   - Tombol **WA** pada daftar Data Pegawai mengirim tautan reset password ke nomor pegawai tersebut (tombol nonaktif bila nomor belum diisi).
@@ -196,8 +196,9 @@ app/
 ├─ Http/Middleware/EnsureUserHasRole.php  # middleware role:admin / role:pegawai
 ├─ Models/                                # User, Attendance, OvertimeRequest, SalarySetting, Setting
 ├─ Services/PayrollService.php            # perhitungan & rekap gaji
-├─ Services/WhatsAppGateway.php           # gateway WhatsApp (QR, kirim pesan, status)
+├─ Services/WhatsAppGateway.php           # gateway WhatsApp (QR, kirim pesan, status, log pesan)
 ├─ Services/AdminWhatsAppNotifier.php     # notifikasi lembur/ijin baru ke WhatsApp admin
+├─ Models/WhatsAppMessageLog.php          # log pesan keluar (status, error, kirim ulang)
 ├─ Services/GithubUpdater.php             # update aplikasi dari GitHub
 └─ Support/helpers.php                    # rupiah(), duration_label(), decimal_hours()
 resources/
@@ -216,7 +217,7 @@ resources/
    ├─ vendor/pagination/tailwind.blade.php
    ├─ layouts/ · pegawai/* · admin/*
    ├─ admin/salaries/index.blade.php      # daftar gaji pokok & upah lembur
-   ├─ admin/whatsapp/index.blade.php      # QR pairing + form status koneksi WhatsApp
+   ├─ admin/whatsapp/index.blade.php      # QR pairing, uji kirim, pengaturan, log pesan WhatsApp
    ├─ admin/users/                        # CRUD akun administrator
    └─ admin/settings/index.blade.php      # pengaturan, update GitHub, utilitas hosting
 public/

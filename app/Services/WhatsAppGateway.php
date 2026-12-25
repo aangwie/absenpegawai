@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WhatsAppMessageLog;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -175,16 +176,29 @@ class WhatsAppGateway
      *
      * @return array{success: bool, status: string, phone_number: ?string, qr: ?string, message: string}
      */
-    public function send(?string $phone, string $message, ?string $sender = null): array
+    public function send(?string $phone, string $message, ?string $sender = null, ?string $source = null): array
     {
         $number = $this->normalizePhone($phone);
+        $senderNumber = $this->normalizePhone($sender);
+        $log = $this->startLog(
+            $number !== '' ? $number : $this->stringOrNull($phone),
+            $message,
+            $senderNumber !== '' ? $senderNumber : null,
+            $source ?: 'manual'
+        );
 
         if ($number === '') {
-            return $this->result(false, self::STATUS_ERROR, 'Nomor WhatsApp tidak valid atau belum diisi.');
+            $error = 'Nomor WhatsApp tidak valid atau belum diisi.';
+            $this->finishLog($log, false, $error);
+
+            return $this->result(false, self::STATUS_ERROR, $error);
         }
 
         if (trim($message) === '') {
-            return $this->result(false, self::STATUS_ERROR, 'Isi pesan tidak boleh kosong.', $number);
+            $error = 'Isi pesan tidak boleh kosong.';
+            $this->finishLog($log, false, $error);
+
+            return $this->result(false, self::STATUS_ERROR, $error, $number);
         }
 
         $payload = [
@@ -193,8 +207,6 @@ class WhatsAppGateway
             'pesan' => $message,
         ];
 
-        $senderNumber = $this->normalizePhone($sender);
-
         if ($senderNumber !== '') {
             $payload['nomor_pengirim'] = $senderNumber;
         }
@@ -202,21 +214,25 @@ class WhatsAppGateway
         try {
             $response = $this->client()->post($this->endpoint('/send'), $payload);
         } catch (Throwable $error) {
-            return $this->connectionError($error);
+            $result = $this->connectionError($error);
+            $this->finishLog($log, false, $result['message']);
+
+            return $result;
         }
 
         $payload = (array) $response->json();
 
         if ($response->successful() && ($payload['success'] ?? false) === true) {
+            $messageId = $this->stringOrNull($payload['messageId'] ?? $payload['message_id'] ?? null);
+            $this->finishLog($log, true, null, $messageId);
+
             return $this->result(true, self::STATUS_CONNECTED, 'Pesan terkirim ke '.$number.'.', $number);
         }
 
-        return $this->result(
-            false,
-            self::STATUS_ERROR,
-            $this->stringOrNull($payload['error'] ?? null) ?? $this->describeFailure($response),
-            $number
-        );
+        $error = $this->stringOrNull($payload['error'] ?? null) ?? $this->describeFailure($response);
+        $this->finishLog($log, false, $error);
+
+        return $this->result(false, self::STATUS_ERROR, $error, $number);
     }
 
     /**
@@ -286,7 +302,7 @@ class WhatsAppGateway
      */
     public function sendPasswordReset(User $user, string $url): array
     {
-        return $this->send($user->phone, $this->passwordResetMessage($user, $url));
+        return $this->send($user->phone, $this->passwordResetMessage($user, $url), null, 'reset_password');
     }
 
     /**
@@ -296,7 +312,7 @@ class WhatsAppGateway
      */
     public function sendPasswordResetTo(User $user, string $url, ?string $recipient = null): array
     {
-        return $this->send($recipient ?: $user->phone, $this->passwordResetMessage($user, $url));
+        return $this->send($recipient ?: $user->phone, $this->passwordResetMessage($user, $url), null, 'reset_password');
     }
 
     public function passwordResetMessage(User $user, string $url): string
@@ -410,5 +426,44 @@ class WhatsAppGateway
         $value = trim($value);
 
         return $value !== '' ? $value : null;
+    }
+
+    /**
+     * Catat percobaan kirim sebagai `pending` sebelum memanggil gateway.
+     * Kegagalan pencatatan log tidak boleh menggagalkan pengiriman pesan.
+     */
+    private function startLog(?string $phone, string $message, ?string $sender, string $source): ?WhatsAppMessageLog
+    {
+        try {
+            return WhatsAppMessageLog::create([
+                'phone' => $phone,
+                'sender' => $sender,
+                'message' => $message,
+                'source' => $source,
+                'status' => WhatsAppMessageLog::STATUS_PENDING,
+            ]);
+        } catch (Throwable $error) {
+            Log::warning('Gagal mencatat log pesan WhatsApp: '.$error->getMessage());
+
+            return null;
+        }
+    }
+
+    private function finishLog(?WhatsAppMessageLog $log, bool $success, ?string $error = null, ?string $gatewayMessageId = null): void
+    {
+        if ($log === null) {
+            return;
+        }
+
+        try {
+            $log->forceFill([
+                'status' => $success ? WhatsAppMessageLog::STATUS_SENT : WhatsAppMessageLog::STATUS_FAILED,
+                'error' => $success ? null : $error,
+                'gateway_message_id' => $gatewayMessageId,
+                'sent_at' => $success ? now() : null,
+            ])->save();
+        } catch (Throwable $exception) {
+            Log::warning('Gagal memperbarui log pesan WhatsApp: '.$exception->getMessage());
+        }
     }
 }

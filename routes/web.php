@@ -118,6 +118,8 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/whatsapp/qr', [Admin\WhatsAppController::class, 'qr'])->name('whatsapp.qr');
         Route::post('/whatsapp/qr/reset', [Admin\WhatsAppController::class, 'resetQr'])->name('whatsapp.qr.reset');
         Route::post('/whatsapp/test', [Admin\WhatsAppController::class, 'test'])->name('whatsapp.test');
+        Route::post('/whatsapp/logs/{log}/resend', [Admin\WhatsAppController::class, 'resend'])->name('whatsapp.logs.resend');
+        Route::delete('/whatsapp/logs', [Admin\WhatsAppController::class, 'clearLogs'])->name('whatsapp.logs.clear');
         Route::post('/whatsapp/disconnect', [Admin\WhatsAppController::class, 'disconnect'])->name('whatsapp.disconnect');
         Route::put('/whatsapp', [Admin\WhatsAppController::class, 'update'])->name('whatsapp.update');
         Route::put('/whatsapp/connection', [Admin\WhatsAppController::class, 'updateConnection'])->name('whatsapp.connection');
