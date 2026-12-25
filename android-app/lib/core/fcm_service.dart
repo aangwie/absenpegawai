@@ -25,11 +25,24 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
 
   // FCM sudah menampilkan notifikasi otomatis saat background; handler ini
   // menjadi cadangan agar isi pesan tetap muncul pada perangkat tertentu.
-  await NotificationService().showApprovalNotification(
-    id: message.messageId.hashCode.abs() % 1000,
-    title: notification.title ?? 'Absen Pegawai',
-    body: notification.body ?? '',
-  );
+  final notifications = NotificationService();
+  final id = message.messageId.hashCode.abs() % 1000;
+  final title = notification.title ?? 'Absen Pegawai';
+  final body = notification.body ?? '';
+
+  if (message.data['type'] == 'attendance_reminder') {
+    await notifications.showAttendanceNotification(
+      id: id,
+      title: title,
+      body: body,
+    );
+  } else {
+    await notifications.showApprovalNotification(
+      id: id,
+      title: title,
+      body: body,
+    );
+  }
 }
 
 /// Layanan Firebase Cloud Messaging.

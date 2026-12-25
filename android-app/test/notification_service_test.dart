@@ -43,6 +43,63 @@ void main() {
     });
   });
 
+  group('NotificationService.checkoutReminderPlans', () {
+    test('menjadwalkan pengingat 7,5 jam dan 8 jam setelah absen masuk', () {
+      final checkedInAt = DateTime(2026, 12, 25, 8, 0);
+      final plans = NotificationService.checkoutReminderPlans(
+        checkedInAt: checkedInAt,
+        workHoursPerDay: 8,
+        checkOutWindow: 'setelah 8 jam kerja – 23:59',
+        now: DateTime(2026, 12, 25, 8, 0),
+      );
+
+      expect(plans, hasLength(2));
+      expect(plans[0].id, NotificationService.checkOutWarningReminderId);
+      expect(plans[0].at, DateTime(2026, 12, 25, 15, 30));
+      expect(plans[0].title, contains('30 menit lagi'));
+      expect(plans[0].body, contains('16:00'));
+      expect(plans[1].id, NotificationService.checkOutTodayReminderId);
+      expect(plans[1].at, DateTime(2026, 12, 25, 16, 0));
+      expect(plans[1].title, 'Waktunya absen pulang');
+      expect(plans[1].body, contains('16:00'));
+    });
+
+    test('mengikuti jam kerja normal pegawai', () {
+      final plans = NotificationService.checkoutReminderPlans(
+        checkedInAt: DateTime(2026, 12, 25, 8, 0),
+        workHoursPerDay: 7,
+        checkOutWindow: 'setelah 7 jam kerja – 23:59',
+        now: DateTime(2026, 12, 25, 8, 0),
+      );
+
+      expect(plans.first.at, DateTime(2026, 12, 25, 14, 30));
+      expect(plans.last.at, DateTime(2026, 12, 25, 15, 0));
+    });
+
+    test('hanya menjadwalkan pengingat yang belum lewat', () {
+      final plans = NotificationService.checkoutReminderPlans(
+        checkedInAt: DateTime(2026, 12, 25, 8, 0),
+        workHoursPerDay: 8,
+        checkOutWindow: 'setelah 8 jam kerja – 23:59',
+        now: DateTime(2026, 12, 25, 15, 45),
+      );
+
+      expect(plans, hasLength(1));
+      expect(plans.single.id, NotificationService.checkOutTodayReminderId);
+    });
+
+    test('tidak menjadwalkan apa pun bila jam kerja sudah terlampaui', () {
+      final plans = NotificationService.checkoutReminderPlans(
+        checkedInAt: DateTime(2026, 12, 25, 8, 0),
+        workHoursPerDay: 8,
+        checkOutWindow: 'setelah 8 jam kerja – 23:59',
+        now: DateTime(2026, 12, 25, 16, 0),
+      );
+
+      expect(plans, isEmpty);
+    });
+  });
+
   group('ApprovalWatcher', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});

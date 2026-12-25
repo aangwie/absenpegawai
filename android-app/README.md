@@ -132,13 +132,15 @@ resmi penggantinya:
 
 ## Notifikasi
 
-Aplikasi mengirim notifikasi **lokal** (tanpa server push):
+Aplikasi menampilkan notifikasi **lokal** dan menerima **push FCM** dari server:
 
 | Notifikasi | Kapan |
 |---|---|
 | **Waktunya absen masuk** | Setiap hari pada jam mulai absen masuk (mis. 06:00) |
-| **Sudah bisa absen pulang** | Sekali, tepat setelah jam kerja hari itu terpenuhi (jam masuk + jam kerja/hari); jendela pulang terbuka secara dinamis |
-| **Pengajuan Lembur/Ijin disetujui / ditolak** | Saat aplikasi menyegarkan data dan status berubah menjadi disetujui/ditolak (termasuk catatan admin) |
+| **30 menit lagi waktunya absen pulang** | 7,5 jam setelah absen masuk (30 menit sebelum jam kerja normal selesai) — dijadwalkan lokal dan dikirim server lewat FCM + WhatsApp |
+| **Waktunya absen pulang** | 8 jam setelah absen masuk bila pegawai belum absen pulang — dijadwalkan lokal dan dikirim server lewat FCM + WhatsApp |
+| **Pengajuan Lembur/Ijin disetujui / ditolak** | Saat aplikasi menyegarkan data (lokal) dan lewat push FCM dari server |
+| **Push pengingat absen pulang** | Dikirim server lewat FCM (channel `attendance_reminder`) saat aplikasi tertutup maupun aktif |
 
 Cara kerja:
 
@@ -146,17 +148,20 @@ Cara kerja:
    `approval_status`), zona waktu perangkat (`flutter_timezone` + `timezone`),
    lalu meminta izin **POST_NOTIFICATIONS** (Android 13+).
 2. Pengingat dijadwalkan ulang setiap aplikasi dibuka/di-resume memakai jadwal
-   terbaru dari `/api/dashboard` (jam absen bisa diubah admin).
+   terbaru dari `/api/dashboard` (jam absen dan jam kerja bisa diubah admin).
+   Pengingat absen pulang dihitung dari `check_in_at + work_hours_per_day`:
+   30 menit sebelumnya dan tepat saat jam kerja selesai.
 3. `ApprovalWatcher` menyimpan status terakhir tiap pengajuan di perangkat
    (`approval_seen.<jenis>.<id>`). Notifikasi hanya muncul **sekali** saat
    status berubah, sehingga tidak ada notifikasi berulang.
 4. Saat logout, semua pengingat dibatalkan dan status tersimpan dibersihkan.
 5. Izin notifikasi juga bisa diminta manual dari **Profil → Notifikasi**.
 
-> Notifikasi memakai mekanisme lokal, jadi pengingat tetap muncul walau
-> aplikasi ditutup. Notifikasi status pengajuan muncul saat aplikasi
-> dibuka/di-resume (bukan push real-time). Untuk push real-time saat aplikasi
-> tertutup diperlukan FCM + kredensial Firebase.
+> Server mengirim pengingat absen pulang lewat **FCM** dan **WhatsApp**
+> berdasarkan jadwal cron (`php artisan attendance:checkout-reminders`).
+> Notifikasi lokal Android tetap menjadi cadangan agar pengingat tetap muncul
+> walau aplikasi ditutup atau push belum diterima. Pengingat "Waktunya absen
+> pulang" dari server hanya dikirim bila pegawai belum absen pulang.
 
 ## Notifikasi push (FCM)
 
@@ -279,14 +284,17 @@ Meta-data tersebut dijaga oleh `test/android_manifest_test.dart`.
 |---|---|
 | Android | `FcmService` mendaftarkan token perangkat ke `POST /api/device-token`; token diperbarui otomatis (`onRegistered`) |
 | Laravel | `FcmService` mengirim **FCM HTTP v1** memakai service account (OAuth2 JWT via `openssl`) |
-| Pemicu | Admin menyetujui/menolak **lembur** atau **ijin** → push dikirim ke semua perangkat pegawai |
-| Aplikasi tertutup | Notifikasi tampil dari sistem (FCM `notification` + channel `approval_status`) |
-| Aplikasi aktif | `onMessage` menampilkan notifikasi lokal |
+| Pemicu | Admin menyetujui/menolak **lembur** atau **ijin**, serta scheduler mengirim **pengingat absen pulang** 7,5 jam & 8 jam setelah absen masuk |
+| Aplikasi tertutup | Notifikasi tampil dari sistem (FCM `notification` + channel `approval_status` / `attendance_reminder`) |
+| Aplikasi aktif | `onMessage` menampilkan notifikasi lokal sesuai jenis pesan |
 | Logout | Token perangkat dihapus dari server (`DELETE /api/device-token`) |
 | Token kedaluwarsa | Server menghapus token yang ditolak FCM (`UNREGISTERED`) |
 
-> Pengingat **jam absen** tetap dijadwalkan lokal di perangkat (tidak memakai
-> kuota FCM) dan otomatis disesuaikan dengan jadwal terbaru dari server.
+> Pengingat **jam absen masuk** dan pengingat absen pulang juga dijadwalkan
+> lokal di perangkat dan otomatis disesuaikan dengan jadwal terbaru dari
+> server. Khusus pengingat absen pulang, server mengirim **FCM + WhatsApp**
+> pada waktu yang sama (payload `data.type = attendance_reminder`,
+> `data.stage = 30_minutes | due`, `data.channel = attendance_reminder`).
 
 
 ## Lupa password (via WhatsApp)

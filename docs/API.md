@@ -65,7 +65,9 @@ Accept: application/json
   diatur admin di menu Pengaturan). **Hari Minggu kini tetap bisa absen**
   tanpa perlu pengajuan lembur.
 - **Absen pulang** hanya setelah `jam masuk + work_hours_per_day` **dan**
-  masih sebelum batas akhir jam pulang (bawaan `23:59`).
+  masih sebelum batas akhir jam pulang (bawaan `23:59`). Pegawai menerima
+  pengingat **WhatsApp + push Android** 30 menit sebelum jam kerja selesai dan
+  saat jam kerja selesai bila belum absen pulang.
 - **Foto** wajib dikirim sebagai file (JPG/PNG/WEBP, maks 5 MB).
 - **Lokasi (geotag) wajib** pada setiap foto absensi & foto lembur. Server
   menolak (422) bila `latitude`/`longitude` tidak dikirim. Aplikasi Android
@@ -186,8 +188,22 @@ mengirim push ke seluruh perangkat pegawai (FCM HTTP v1). Payload memuat
 `data.type` (`overtime`/`leave`), `data.id`, `data.status`, dan
 `data.channel` (`approval_status`).
 
+Server juga mengirim push pengingat absen pulang lewat scheduler
+(`php artisan attendance:checkout-reminders` setiap menit via
+`php artisan schedule:run`):
+
+- **7,5 jam setelah absen masuk** (default `work_hours_per_day` 8 jam minus 30
+  menit): judul *"30 menit lagi waktunya absen pulang"* dengan
+  `data.type = attendance_reminder`, `data.stage = 30_minutes`,
+  `data.channel = attendance_reminder`.
+- **8 jam setelah absen masuk** bila belum absen pulang: judul *"Waktunya
+  absen pulang"* dengan `data.stage = due`.
+- Pada saat yang sama server mengirim pesan **WhatsApp** ke nomor HP pegawai
+  (kolom `phone`). Bila nomor kosong, push tetap dikirim. Masing-masing tahap
+  hanya dikirim sekali per absensi dan tercatat di log WhatsApp admin.
+
 Bila kredensial Firebase belum dipasang, pengiriman push otomatis dilewati
-tanpa mengganggu proses persetujuan.
+tanpa mengganggu proses absensi maupun pengiriman WhatsApp.
 
 
 ## Kode status

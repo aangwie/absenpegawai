@@ -40,9 +40,9 @@ void main() {
           jsonEncode({
             'message': 'Versi aplikasi Anda sudah tidak didukung.',
             'code': 'app_version_unsupported',
-            'minimum_version_code': 261203,
-            'latest_version_code': 261203,
-            'latest_version_name': 'V26.12.3',
+            'minimum_version_code': 261204,
+            'latest_version_code': 261204,
+            'latest_version_name': 'V26.12.4',
             'apks': [
               {
                 'abi': 'arm64-v8a',
@@ -73,12 +73,12 @@ void main() {
     );
 
     expect(updatePayload, isNotNull);
-    expect(updatePayload!['latest_version_name'], 'V26.12.3');
+    expect(updatePayload!['latest_version_name'], 'V26.12.4');
   });
 
   test('versi aplikasi lokal sudah sesuai rilis terbaru', () {
-    expect(AppConfig.appVersion, 'V26.12.3');
-    expect(AppConfig.appVersionCode, 261203);
+    expect(AppConfig.appVersion, 'V26.12.4');
+    expect(AppConfig.appVersionCode, 261204);
     expect(AppConfig.appVersionCode, greaterThanOrEqualTo(AppConfig.minimumVersionCode));
   });
 }

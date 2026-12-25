@@ -7,15 +7,15 @@ import 'package:timezone/timezone.dart' as tz;
 /// Notifikasi lokal aplikasi:
 ///
 /// 1. **Pengingat absen masuk** — setiap hari pada jam mulai absen masuk.
-/// 2. **Pengingat absen pulang** — sekali jalan setelah jam kerja normal hari
-///    itu terpenuhi (dihitung dari waktu absen masuk + jam kerja per hari),
-///    karena jendela pulang terbuka secara dinamis.
+/// 2. **Pengingat absen pulang** — dua tahap setelah absen masuk:
+///    - 30 menit sebelum jam kerja normal selesai (default 7,5 jam), dan
+///    - saat jam kerja normal selesai (default 8 jam).
 /// 3. **Status pengajuan** — saat pengajuan lembur/ijin disetujui atau ditolak
 ///    admin (terdeteksi ketika aplikasi menyegarkan data).
 ///
-/// Catatan: notifikasi memakai mekanisme **lokal** (bukan push/FCM), sehingga
-/// pengingat tetap muncul walau aplikasi ditutup, sedangkan notifikasi status
-/// pengajuan muncul saat aplikasi dibuka/disegarkan.
+/// Catatan: selain notifikasi lokal ini, server juga mengirim push FCM dan
+/// WhatsApp untuk pengingat absen pulang (lihat `AttendanceReminderService`).
+/// Notifikasi lokal tetap berfungsi sebagai cadangan saat aplikasi ditutup.
 class NotificationService {
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -28,6 +28,9 @@ class NotificationService {
   static const int checkOutReminderId = 1002;
 
   static const int checkOutTodayReminderId = 1003;
+
+  /// Pengingat 30 menit sebelum jendela absen pulang terbuka.
+  static const int checkOutWarningReminderId = 1004;
 
   /// ID untuk notifikasi status pengajuan (satu per pengajuan).
   static const int approvalIdBase = 2000;
@@ -70,11 +73,44 @@ class NotificationService {
 
       _initialized = true;
 
+      await _createChannels();
       await _requestPermission();
     } catch (_) {
       // Notifikasi opsional: kegagalan inisialisasi tidak boleh menghalangi
       // aplikasi melakukan absensi.
       _initialized = false;
+    }
+  }
+
+  /// Buat channel notifikasi lebih awal agar push FCM dari server (termasuk
+  /// pengingat absen pulang) langsung tampil pada channel yang benar.
+  Future<void> _createChannels() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _attendanceChannelId,
+          _attendanceChannelName,
+          description: _attendanceChannelDescription,
+          importance: Importance.high,
+        ),
+      );
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _approvalChannelId,
+          _approvalChannelName,
+          description: _approvalChannelDescription,
+          importance: Importance.high,
+        ),
+      );
+    } catch (_) {
+      // Channel gagal dibuat: plugin tetap membuatnya saat notifikasi tampil.
     }
   }
 
@@ -139,24 +175,74 @@ class NotificationService {
     // "setelah 8 jam kerja – 23:59"; angka pertama bukan jam mulai.
     await _plugin.cancel(id: checkOutReminderId);
 
-    // Pengingat sekali jalan setelah jam kerja terpenuhi.
+    // Pengingat sekali jalan: 30 menit sebelum & saat jam kerja selesai.
     await _plugin.cancel(id: checkOutTodayReminderId);
+    await _plugin.cancel(id: checkOutWarningReminderId);
 
     if (checkedInAt != null) {
-      final availableAt = checkedInAt.add(
-        Duration(hours: workHoursPerDay.clamp(1, 24)),
+      final plans = checkoutReminderPlans(
+        checkedInAt: checkedInAt,
+        workHoursPerDay: workHoursPerDay,
+        checkOutWindow: checkOutWindow,
       );
 
-      if (availableAt.isAfter(DateTime.now())) {
+      for (final plan in plans) {
         await _scheduleOnce(
-          id: checkOutTodayReminderId,
-          at: availableAt,
-          title: 'Sudah bisa absen pulang',
-          body: 'Jam kerja Anda sudah terpenuhi. Jangan lupa absen pulang '
-              '(${checkOutWindow.trim()}).',
+          id: plan.id,
+          at: plan.at,
+          title: plan.title,
+          body: plan.body,
         );
       }
     }
+  }
+
+  /// Rencana pengingat absen pulang (7,5 jam & 8 jam setelah absen masuk).
+  ///
+  /// Dipisah sebagai fungsi murni agar mudah diuji tanpa platform plugin.
+  static List<({int id, DateTime at, String title, String body})>
+      checkoutReminderPlans({
+    required DateTime checkedInAt,
+    required int workHoursPerDay,
+    required String checkOutWindow,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final hours = workHoursPerDay.clamp(1, 24);
+    final availableAt = checkedInAt.add(Duration(hours: hours));
+    final warningAt = availableAt.subtract(const Duration(minutes: 30));
+    final timeLabel = formatClock(availableAt);
+    final plans = <({int id, DateTime at, String title, String body})>[];
+
+    if (warningAt.isAfter(current)) {
+      plans.add((
+        id: checkOutWarningReminderId,
+        at: warningAt,
+        title: '30 menit lagi waktunya absen pulang',
+        body: 'Jam kerja Anda berakhir pukul $timeLabel. '
+            'Bersiaplah untuk absen pulang.',
+      ));
+    }
+
+    if (availableAt.isAfter(current)) {
+      plans.add((
+        id: checkOutTodayReminderId,
+        at: availableAt,
+        title: 'Waktunya absen pulang',
+        body: 'Jam kerja Anda sudah selesai pukul $timeLabel. '
+            'Jangan lupa absen pulang (${checkOutWindow.trim()}).',
+      ));
+    }
+
+    return plans;
+  }
+
+  /// Format jam perangkat menjadi `HH:mm`.
+  static String formatClock(DateTime value) {
+    final hour = value.hour.toString().padLeft(2, '0');
+    final minute = value.minute.toString().padLeft(2, '0');
+
+    return '$hour:$minute';
   }
 
   /// Batalkan seluruh pengingat absensi (dipakai saat logout).
@@ -171,6 +257,7 @@ class NotificationService {
       checkInReminderId,
       checkOutReminderId,
       checkOutTodayReminderId,
+      checkOutWarningReminderId,
     ]) {
       await _plugin.cancel(id: id);
     }
@@ -202,6 +289,31 @@ class NotificationService {
             priority: Priority.high,
           ),
         ),
+      );
+    } catch (_) {
+      // Abaikan kegagalan menampilkan notifikasi.
+    }
+  }
+
+  /// Tampilkan notifikasi pengingat absensi (mis. push FCM saat aplikasi
+  /// sedang aktif).
+  Future<void> showAttendanceNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    await init();
+
+    if (!_initialized) {
+      return;
+    }
+
+    try {
+      await _plugin.show(
+        id: 3000 + (id.abs() % 1000),
+        title: title,
+        body: body,
+        notificationDetails: _attendanceDetails,
       );
     } catch (_) {
       // Abaikan kegagalan menampilkan notifikasi.

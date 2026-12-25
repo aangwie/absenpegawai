@@ -20,6 +20,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - Selama sesi lembur berjalan, tersedia form **Ambil Bukti Proses Lembur** untuk memotret kondisi pekerjaan langsung dari kamera perangkat (bisa berkali-kali) sebagai bukti proses.
 - Tombol **Kirim Pengajuan** dinonaktifkan selama masih ada lembur yang belum diselesaikan, sehingga pengajuan baru tidak bisa dikirim.
 - Melihat tarif gaji dan tarif lembur yang berlaku untuk dirinya.
+- **Pengingat absen pulang otomatis**: 7,5 jam setelah absen masuk (30 menit sebelum jam kerja normal selesai) pegawai menerima notifikasi **WhatsApp** dan **push Android** *"30 menit lagi waktunya absen pulang"*. Bila 8 jam setelah absen masuk pegawai masih belum absen pulang, server mengirim lagi notifikasi **WhatsApp** dan **push Android** *"Waktunya absen pulang"*. Aplikasi Android juga menjadwalkan kedua pengingat tersebut secara lokal sebagai cadangan, dan masing-masing tahap hanya dikirim sekali per absensi.
 
 ### Admin
 - Dashboard ringkasan: pegawai aktif, kehadiran hari ini, pengajuan lembur, total gaji bulan berjalan.
@@ -41,7 +42,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Manajemen User** (`/admin/users`): daftar seluruh akun administrator dengan pencarian, tambah admin baru, ubah nama/email/**nomor HP**/password/status aktif, dan hapus admin lain. Nomor HP disimpan dalam format `62…` dan **harus unik** — nomor yang sudah terdaftar pada akun admin maupun pegawai tidak dapat dipakai lagi, termasuk bila ditulis dengan format berbeda. Admin tidak dapat menonaktifkan atau menghapus akun yang sedang dipakai, dan minimal harus ada satu admin tersisa.
 - **Nomor WhatsApp notifikasi** (di menu User): admin memakai **dua nomor berbeda** — satu **nomor pengirim** (akun WhatsApp yang ditautkan lewat QR) dan satu **nomor penerima** notifikasi. Nomor pengirim dan penerima **tidak boleh sama**, termasuk bila ditulis dengan format berbeda (mis. `0812…` vs `+62 812…`); sistem menormalkan keduanya ke format `62…` sebelum membandingkan.
 - **Notifikasi pengajuan ke admin**: setiap kali pegawai **mengajukan lembur** atau **ijin/sakit/cuti** (termasuk pengajuan ulang setelah ditolak), admin menerima pesan WhatsApp berisi nama & kode pegawai, tanggal, alasan/keterangan, dan tautan halaman persetujuan. Notifikasi hanya dikirim bila kedua nomor admin terisi & berbeda; bila gateway gagal, pengajuan pegawai tetap tersimpan (kegagalan dicatat di log).
-- **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan** dan **pengaturan gateway** yang berdampingan, tombol **Muat ulang QR** & **Putuskan sesi**, serta **log semua pesan keluar** (uji kirim, notifikasi pengajuan, reset password, kirim ulang) dengan status **Terkirim / Pending / Gagal**, tombol **Kirim Ulang** per pesan, dan tombol **Hapus Semua Log**.
+- **Menu WhatsApp** (`/admin/whatsapp`): menampilkan **QR pairing** gateway WhatsApp (Baileys) untuk ditautkan sekali dari HP, status koneksi (terhubung / menunggu pindai / terputus), nomor tertaut, kondisi server gateway, **uji kirim pesan** dan **pengaturan gateway** yang berdampingan, tombol **Muat ulang QR** & **Putuskan sesi**, serta **log semua pesan keluar** (uji kirim, notifikasi pengajuan, reset password, pengingat absen pulang, kirim ulang) dengan status **Terkirim / Pending / Gagal**, tombol **Kirim Ulang** per pesan, dan tombol **Hapus Semua Log**.
   - **Form status koneksi** manual: nama server gateway, status terhubung/terputus, dan catatan yang disimpan ke tabel `settings` beserta waktu pembaruan terakhir.
   - Base URL bawaan `http://127.0.0.1:3000` (gateway mandiri dari `server.js` di root proyek); dapat diubah di halaman ini bila gateway berjalan di host/port lain. Boleh diisi URL skrip (`.../server.js`) karena sistem otomatis memakai alamat utamanya.
   - Tombol **WA** pada daftar Data Pegawai mengirim tautan reset password ke nomor pegawai tersebut (tombol nonaktif bila nomor belum diisi).
@@ -167,6 +168,22 @@ Endpoint gateway: `GET /health`, `GET /status/{deviceId}`, `GET /qr/{deviceId}`,
 
 **Catatan hosting**: hosting yang hanya mendukung PHP tidak dapat menjalankan `server.js`. Jalankan `node server.js` di VPS/server Node terpisah (atau proses daemon di server yang sama), lalu isi **Base URL** pada halaman **Admin → WhatsApp** dengan alamat yang dapat dijangkau Laravel, misalnya `http://IP-SERVER:3000` atau `https://wa.domainanda.com`. Disarankan mengisi `WA_API_KEY` bila gateway dapat diakses dari jaringan publik.
 
+### Penjadwal pengingat absen pulang (cron)
+
+Pengingat absen pulang 7,5 jam dan 8 jam setelah absen masuk dikirim oleh scheduler Laravel (`attendance:checkout-reminders`, dijadwalkan setiap menit di `routes/console.php`). Tambahkan cron berikut di server produksi agar pengingat berjalan tanpa membuka aplikasi:
+
+```cron
+* * * * * cd /home/USER/absenpegawai && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Sesuaikan path folder proyek dan path PHP di hosting Anda. Pengingat dikirim lewat WhatsApp ke nomor HP pegawai (kolom **Telepon** pada Data Pegawai; pastikan terisi) dan push FCM ke perangkat Android yang tokennya sudah terdaftar. Untuk menguji manual:
+
+```bash
+php artisan attendance:checkout-reminders
+```
+
+Di lingkungan pengembangan, `php artisan schedule:work` menjalankan scheduler setiap menit. Tanpa cron/scheduler, notifikasi Android lokal tetap dijadwalkan oleh aplikasi saat dibuka, tetapi pengingat WhatsApp dari server tidak akan terkirim tepat waktu.
+
 
 ### Akun demo (hasil seeder)
 
@@ -270,7 +287,7 @@ pengajuan dari web.
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
-**Versi:** `V26.12.3` (versionCode `261203`). APK dibangun dengan
+**Versi:** `V26.12.4` (versionCode `261204`). APK dibangun dengan
 `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=./debug-info`
 sehingga ukuran berkas lebih kecil dan nama kelas/fungsi Dart tersamarkan
 (melindungi kode dari *reverse-engineering*); hanya dua arsitektur ARM yang
@@ -283,7 +300,7 @@ didukung:
 | `absen-pegawai-armeabi-v7a.apk` | ponsel 32-bit lama |
 
 Aplikasi mengirim header `X-App-Version-Code` pada setiap permintaan API.
-Server menolak aplikasi dengan versionCode di bawah `261203` menggunakan HTTP
+Server menolak aplikasi dengan versionCode di bawah `261204` menggunakan HTTP
 426 beserta tautan unduhan APK terbaru, dan aplikasi menampilkan layar wajib
 perbarui dengan tombol unduhan `arm64-v8a` serta `armeabi-v7a`. Dashboard admin
 dan pegawai juga menampilkan tautan unduhan kedua APK tersebut.

@@ -18,6 +18,8 @@ class Attendance extends Model
         'check_in_at',
         'check_in_photo',
         'check_out_at',
+        'checkout_warning_sent_at',
+        'checkout_due_sent_at',
         'check_out_photo',
         'worked_minutes',
         'note',
@@ -29,6 +31,8 @@ class Attendance extends Model
             'work_date' => 'date',
             'check_in_at' => 'datetime',
             'check_out_at' => 'datetime',
+            'checkout_warning_sent_at' => 'datetime',
+            'checkout_due_sent_at' => 'datetime',
             'worked_minutes' => 'integer',
         ];
     }
@@ -76,6 +80,14 @@ class Attendance extends Model
     public function checkOutAvailableAt(int $workHours = 8): CarbonInterface
     {
         return $this->check_in_at->copy()->addMinutes(max(1, $workHours) * 60);
+    }
+
+    /**
+     * Waktu pengingat 30 menit sebelum jendela absen pulang terbuka.
+     */
+    public function checkOutWarningAt(int $workHours = 8): CarbonInterface
+    {
+        return $this->checkOutAvailableAt($workHours)->copy()->subMinutes(30);
     }
 
     /**

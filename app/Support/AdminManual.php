@@ -231,10 +231,12 @@ class AdminManual
                         ['title' => 'Form status koneksi', 'description' => 'Isi status koneksi secara manual bila gateway tidak dapat dijangkau dari server.'],
                         ['title' => 'Uji kirim pesan', 'description' => 'Kirim pesan percobaan ke nomor tujuan untuk memastikan gateway berfungsi.'],
                         ['title' => 'Pengaturan gateway', 'description' => 'Ubah base URL dan device ID gateway yang dipakai aplikasi.'],
-                        ['title' => 'Notifikasi pengajuan', 'description' => 'Menampilkan daftar pegawai aktif yang belum memiliki nomor WhatsApp sehingga tidak dapat menerima tautan reset password.'],
+                        ['title' => 'Log pesan & kirim ulang', 'description' => 'Menampilkan semua pesan keluar (uji kirim, notifikasi pengajuan, reset password, pengingat absen pulang) beserta status Terkirim/Pending/Gagal, tombol Kirim Ulang per pesan, dan Hapus Semua Log.'],
+                        ['title' => 'Pengingat absen pulang', 'description' => 'Pesan pengingat 30 menit sebelum dan saat jam kerja selesai untuk pegawai yang belum absen pulang juga tercatat pada log ini.'],
                     ],
                     'notes' => [
-                        'Sesi WhatsApp hanya perlu ditautkan sekali; tautan reset password pegawai dikirim otomatis melalui gateway ini.',
+                        'Sesi WhatsApp hanya perlu ditautkan sekali; tautan reset password pegawai dan pengingat absen pulang dikirim otomatis melalui gateway ini.',
+                        'Pengingat absen pulang dijalankan scheduler setiap menit; pastikan cron `php artisan schedule:run` aktif di server.',
                     ],
                     'related' => [
                         ['slug' => 'user', 'label' => 'User', 'description' => 'Nomor pengirim dan penerima notifikasi admin diatur di menu User dan wajib berbeda.'],
@@ -343,6 +345,7 @@ class AdminManual
                     'functions' => [
                         ['title' => 'Absen masuk', 'description' => 'Ambil foto lewat kamera lalu kirim; hanya bisa dilakukan dalam rentang jam absen masuk yang diatur admin.'],
                         ['title' => 'Absen pulang', 'description' => 'Aktif setelah jam kerja normal terpenuhi sejak absen masuk, sampai dengan batas akhir absen pulang yang diatur admin.'],
+                        ['title' => 'Pengingat absen pulang', 'description' => 'Pegawai menerima pengingat WhatsApp dan notifikasi Android 30 menit sebelum jam kerja selesai serta saat jam kerja selesai bila belum absen pulang.'],
                         ['title' => 'Bukti foto & lokasi', 'description' => 'Foto wajib diambil langsung dari kamera. Pada aplikasi Android, lokasi (geotag) ikut tercatat bila geofence aktif.'],
                     ],
                     'notes' => [

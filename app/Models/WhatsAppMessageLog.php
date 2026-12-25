@@ -86,6 +86,8 @@ class WhatsAppMessageLog extends Model
             'pengajuan_ijin' => 'Notifikasi ijin',
             'reset_password' => 'Reset password',
             'kirim_ulang' => 'Kirim ulang',
+            'pengingat_pulang_30' => 'Pengingat 30 menit pulang',
+            'pengingat_pulang' => 'Pengingat absen pulang',
             default => 'Manual',
         };
     }

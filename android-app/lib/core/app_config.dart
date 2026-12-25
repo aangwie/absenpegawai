@@ -14,15 +14,15 @@ class AppConfig {
 
   /// Versi yang ditampilkan di layar Profil. Samakan dengan `version` pada
   /// `pubspec.yaml` saat merilis APK baru.
-  static const String appVersion = 'V26.12.3';
+  static const String appVersion = 'V26.12.4';
 
   /// Android versionCode (bagian setelah `+` pada pubspec.yaml) yang dikirim
   /// ke server lewat header `X-App-Version-Code`.
-  static const int appVersionCode = 261203;
+  static const int appVersionCode = 261204;
 
   /// Versi minimum yang diterima server dan nama versi terbaru.
-  static const int minimumVersionCode = 261203;
-  static const String latestVersionName = 'V26.12.3';
+  static const int minimumVersionCode = 261204;
+  static const String latestVersionName = 'V26.12.4';
 
   /// Halaman rilis APK di GitHub.
   static const String releaseUrl =

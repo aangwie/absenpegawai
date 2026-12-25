@@ -227,14 +227,28 @@ class AppState extends ChangeNotifier {
       }
 
       // Saat aplikasi aktif, Android tidak menampilkan notifikasi otomatis,
-      // jadi tampilkan lewat notifikasi lokal.
-      unawaited(
-        notifications.showApprovalNotification(
-          id: (message.messageId ?? '').hashCode.abs() % 1000,
-          title: notification.title ?? 'Absen Pegawai',
-          body: notification.body ?? '',
-        ),
-      );
+      // jadi tampilkan lewat notifikasi lokal pada channel yang sesuai.
+      final id = (message.messageId ?? '').hashCode.abs() % 1000;
+      final title = notification.title ?? 'Absen Pegawai';
+      final body = notification.body ?? '';
+
+      if (message.data['type'] == 'attendance_reminder') {
+        unawaited(
+          notifications.showAttendanceNotification(
+            id: id,
+            title: title,
+            body: body,
+          ),
+        );
+      } else {
+        unawaited(
+          notifications.showApprovalNotification(
+            id: id,
+            title: title,
+            body: body,
+          ),
+        );
+      }
     });
   }
 
