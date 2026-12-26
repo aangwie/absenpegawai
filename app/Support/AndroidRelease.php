@@ -16,11 +16,11 @@ class AndroidRelease
 
     public const RELEASE_TAG = 'android-latest';
 
-    public const MIN_VERSION_CODE = 261204;
+    public const MIN_VERSION_CODE = 261205;
 
-    public const LATEST_VERSION_CODE = 261204;
+    public const LATEST_VERSION_CODE = 261205;
 
-    public const LATEST_VERSION_NAME = 'V26.12.4';
+    public const LATEST_VERSION_NAME = 'V26.12.5';
 
     public const HEADER = 'X-App-Version-Code';
 

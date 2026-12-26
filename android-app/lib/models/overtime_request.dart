@@ -122,6 +122,9 @@ class OvertimeRequest {
   /// Sesi sudah berakhir (diakhiri pegawai, habis waktu, atau absen pulang).
   bool get hasSessionFinished => isEnded || isExpired;
 
+  /// Menit lembur yang masuk rekap: jam yang disetujui admin.
+  int get recapMinutes => isApproved && hasApprovedHours ? approvedMinutes : 0;
+
   /// Jumlah foto proses yang tersimpan (field hitungan dari server atau daftar).
   int get totalProgressPhotos =>
       progressPhotosCount ?? progressPhotos.length;

@@ -228,7 +228,7 @@
                         </div>
                         <p class="mt-2 line-clamp-2 text-sm text-slate-700 dark:text-slate-300">{{ $todayOvertimeRequest->reason }}</p>
                         @if ($todayOvertimeRequest->approved_hours)
-                            <p class="mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">Batas lembur disetujui: {{ $todayOvertimeRequest->approvedHoursLabel() }}.</p>
+                            <p class="mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 p-2 text-xs text-emerald-700 dark:text-emerald-300">Jam lembur disetujui: {{ $todayOvertimeRequest->approvedHoursLabel() }} (dipakai untuk rekap).</p>
                         @endif
                         @if ($todayOvertimeRequest->admin_note)
                             <p class="mt-2 rounded-lg bg-white dark:bg-slate-900 p-2 text-xs text-slate-500 dark:text-slate-400">Catatan admin: {{ $todayOvertimeRequest->admin_note }}</p>

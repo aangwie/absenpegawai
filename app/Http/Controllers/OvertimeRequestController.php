@@ -145,8 +145,8 @@ class OvertimeRequestController extends Controller
     }
 
     /**
-     * Akhiri sesi lembur lebih awal. Upah lembur dihitung sampai waktu ini
-     * dan foto bukti diambil langsung dari kamera.
+     * Akhiri sesi lembur lebih awal dengan foto bukti dari kamera. Rekap
+     * lembur tetap memakai jam yang disetujui admin.
      */
     public function finish(Request $request, OvertimeRequest $overtimeRequest): RedirectResponse
     {
@@ -185,7 +185,7 @@ class OvertimeRequestController extends Controller
         $overtimeRequest->forceFill(['overtime_photo' => $photoPath])->save();
 
         return redirect()->route('pegawai.lembur')->with('success', sprintf(
-            'Lembur diakhiri pukul %s. Durasi lembur tercatat %s.',
+            'Lembur diakhiri pukul %s. Rekap lembur %s sesuai jam yang disetujui admin.',
             $overtimeRequest->overtime_ended_at?->format('H:i') ?? $endedAt->format('H:i'),
             duration_label($overtimeRequest->paidOvertimeMinutes())
         ));

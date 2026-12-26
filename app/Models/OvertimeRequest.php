@@ -262,20 +262,20 @@ class OvertimeRequest extends Model
     }
 
     /**
-     * Menit lembur yang dibayar berdasarkan waktu pengerjaan sebenarnya.
+     * Menit lembur yang masuk rekap gaji.
+     *
+     * Selama pengajuan disetujui admin dan pegawai sudah absen masuk pada
+     * tanggal lembur, rekap selalu memakai jam yang disetujui admin. Sesi yang
+     * diakhiri lebih awal (tombol "Akhiri Lembur", absen pulang, atau batas
+     * waktu) tidak mengurangi jam lembur pada rekap.
      */
     public function paidOvertimeMinutes(?Attendance $attendance = null, ?SalarySetting $setting = null): int
     {
-        $start = $this->sessionStartAt($attendance, $setting);
-        $end = $this->sessionEndAt($attendance, $setting);
-
-        if (! $start || ! $end) {
+        if (! $this->sessionStartAt($attendance, $setting)) {
             return 0;
         }
 
-        $minutes = (int) round($start->diffInMinutes($end));
-
-        return max(0, min($minutes, $this->approvedMinutes()));
+        return $this->approvedMinutes();
     }
 
     public function hasSessionEnded(): bool

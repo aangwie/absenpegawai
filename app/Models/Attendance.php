@@ -126,8 +126,8 @@ class Attendance extends Model
 
     /**
      * Lembur yang dihitung hanya jika ada pengajuan yang disetujui admin.
-     * Durasinya mengikuti sesi lembur sebenarnya (berhenti otomatis saat batas
-     * waktu atau saat pegawai menekan "Akhiri Lembur").
+     * Rekap selalu memakai jam yang disetujui admin, meskipun sesi diakhiri
+     * lebih awal.
      */
     public function overtimeMinutes(SalarySetting $setting, ?OvertimeRequest $approvedRequest = null): int
     {

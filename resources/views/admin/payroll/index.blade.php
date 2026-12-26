@@ -148,6 +148,6 @@
 
     <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-4 text-xs text-slate-500 dark:text-slate-400">
         <p class="font-semibold text-slate-700 dark:text-slate-300">Dasar perhitungan</p>
-        <p class="mt-1">Hari masuk dihitung jika absen masuk dan absen pulang lengkap. Gaji bulanan memakai gaji pokok tetap (hari diabaikan), gaji mingguan memakai (hari masuk ÷ 4) × gaji mingguan, dan gaji harian memakai hari masuk × gaji harian. Upah lembur = jam lembur × upah lembur per jam, dibatasi jam yang disetujui admin.</p>
+        <p class="mt-1">Hari masuk dihitung jika absen masuk dan absen pulang lengkap. Gaji bulanan memakai gaji pokok tetap (hari diabaikan), gaji mingguan memakai (hari masuk ÷ 4) × gaji mingguan, dan gaji harian memakai hari masuk × gaji harian. Upah lembur = jam lembur × upah lembur per jam, dan rekap lembur selalu memakai jam yang disetujui admin.</p>
     </div>
 @endsection

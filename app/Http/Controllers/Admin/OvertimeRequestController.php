@@ -88,7 +88,7 @@ class OvertimeRequestController extends Controller
         $notifier->overtimeProcessed($overtimeRequest->refresh()->load('user'));
 
         return back()->with('success', sprintf(
-            'Pengajuan lembur %s disetujui untuk maksimal %s.',
+            'Pengajuan lembur %s disetujui dengan jam lembur %s.',
             $overtimeRequest->user->name,
             duration_label($overtimeRequest->approvedMinutes())
         ));

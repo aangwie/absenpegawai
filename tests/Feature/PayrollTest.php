@@ -207,10 +207,11 @@ class PayrollTest extends TestCase
         $this->assertSame(200000.0, $recap['totals']['base_pay']);
         $this->assertTrue($recap['rows']->first()['is_paid_day']);
 
-        // Lembur dimulai setelah jam kerja normal 8 jam (16:00). Karena
-        // pegawai pulang tepat 16:00, belum ada lembur yang dibayar.
-        $this->assertSame(0, $recap['totals']['overtime_minutes']);
-        $this->assertSame(200000.0, $recap['totals']['total_pay']);
+        // Lembur dimulai setelah jam kerja normal 8 jam (16:00). Pengajuan
+        // disetujui 8 jam, sehingga rekap tetap memakai 8 jam yang disetujui.
+        $this->assertSame(480, $recap['totals']['overtime_minutes']);
+        $this->assertSame(240000.0, $recap['totals']['overtime_pay']);
+        $this->assertSame(440000.0, $recap['totals']['total_pay']);
     }
 
     public function test_sunday_overtime_starts_after_the_normal_work_hours(): void
@@ -240,12 +241,13 @@ class PayrollTest extends TestCase
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        // 08:00–17:30: lembur dimulai 16:00 (8 jam kerja normal), sehingga
-        // sesi berjalan 90 menit sampai pulang.
-        $this->assertSame(90, $recap['totals']['overtime_minutes']);
-        $this->assertSame(45000.0, $recap['totals']['overtime_pay']);
+        // 08:00–17:30: lembur dimulai 16:00 (8 jam kerja normal). Meskipun
+        // sesi hanya berjalan 90 menit sampai pulang, rekap memakai 3 jam
+        // yang disetujui admin.
+        $this->assertSame(180, $recap['totals']['overtime_minutes']);
+        $this->assertSame(90000.0, $recap['totals']['overtime_pay']);
         $this->assertSame(200000.0, $recap['totals']['base_pay']);
-        $this->assertSame(245000.0, $recap['totals']['total_pay']);
+        $this->assertSame(290000.0, $recap['totals']['total_pay']);
     }
 
     public function test_recap_ignores_attendance_without_check_out(): void

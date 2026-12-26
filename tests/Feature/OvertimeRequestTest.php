@@ -289,16 +289,16 @@ class OvertimeRequestTest extends TestCase
         );
     }
 
-    public function test_employee_can_end_overtime_early_and_pay_uses_actual_duration(): void
+    public function test_employee_can_end_overtime_early_and_recap_uses_approved_hours(): void
     {
         Storage::fake('public');
 
         $employee = $this->employeeWithSetting();
-        $request = $this->runningOvertime($employee, 5);
+        $request = $this->runningOvertime($employee, 3);
 
-        // Sesi dimulai 16:00 (absen masuk 08:00 + 8 jam kerja) dan dijadwalkan
-        // 5 jam sampai 21:00, tetapi pegawai mengakhirinya pukul 20:00.
-        $this->travelTo(Carbon::parse('2026-11-23 20:00:00'));
+        // Sesi dimulai 16:00 (absen masuk 08:00 + 8 jam kerja) dan disetujui
+        // 3 jam sampai 19:00, tetapi pegawai mengakhirinya pukul 17:00.
+        $this->travelTo(Carbon::parse('2026-11-23 17:00:00'));
 
         $response = $this->actingAs($employee)->post(route('pegawai.lembur.selesai', $request), [
             'photo' => $this->proofPhoto(),
@@ -309,12 +309,12 @@ class OvertimeRequestTest extends TestCase
 
         $request->refresh();
         $this->assertNotNull($request->overtime_ended_at);
-        $this->assertSame('20:00', $request->overtime_ended_at->format('H:i'));
-        $this->assertSame(240, $request->paidOvertimeMinutes());
+        $this->assertSame('17:00', $request->overtime_ended_at->format('H:i'));
+        $this->assertSame(180, $request->paidOvertimeMinutes());
         $this->assertNotNull($request->overtime_photo);
         Storage::disk('public')->assertExists($request->overtime_photo);
 
-        // Absen pulang setelahnya tidak menambah upah lembur.
+        // Absen pulang setelahnya: rekap tetap memakai 3 jam yang disetujui.
         $attendance = Attendance::firstOrFail();
         $attendance->update([
             'check_out_at' => '2026-11-23 22:00:00',
@@ -323,8 +323,8 @@ class OvertimeRequestTest extends TestCase
 
         $recap = app(PayrollService::class)->recap($employee, Carbon::parse('2026-11-01'));
 
-        $this->assertSame(240, $recap['totals']['overtime_minutes']);
-        $this->assertSame(120000.0, $recap['totals']['overtime_pay']);
+        $this->assertSame(180, $recap['totals']['overtime_minutes']);
+        $this->assertSame(90000.0, $recap['totals']['overtime_pay']);
     }
 
     public function test_overtime_stops_automatically_at_the_approved_deadline(): void

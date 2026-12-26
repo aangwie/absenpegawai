@@ -442,6 +442,29 @@ class ApiTest extends TestCase
         ]);
     }
 
+    public function test_finishing_overtime_early_keeps_approved_hours_in_recap(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-11-23 17:00:00'));
+        $employee = $this->employee();
+        $overtime = $this->runningOvertime($employee, 3);
+        $headers = [
+            'Authorization' => 'Bearer '.$this->tokenFor($employee),
+            'Accept' => 'application/json',
+        ];
+
+        $this->post("/api/overtime/{$overtime->id}/finish", [
+            'photo' => UploadedFile::fake()->image('bukti.jpg'),
+            'latitude' => -6.1753924,
+            'longitude' => 106.8271528,
+            'accuracy' => 6.5,
+        ], $headers)->assertOk()
+            ->assertJsonPath('data.session_state', OvertimeRequest::SESSION_ENDED)
+            ->assertJsonPath('data.overtime_ended_time', '17:00')
+            ->assertJsonPath('data.paid_minutes', 180)
+            ->assertJsonPath('data.paid_label', '3 jam');
+    }
+
     public function test_finishing_overtime_requires_location(): void
     {
         Storage::fake('public');

@@ -65,7 +65,7 @@
 
             <div class="card card-soft-amber card-body">
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">2. Upah lembur</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Dibayar per jam, hanya untuk lembur yang disetujui admin dan maksimal sesuai batas jam yang disetujui.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Dibayar per jam, hanya untuk lembur yang disetujui admin sebesar jam yang disetujui.</p>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <div>
@@ -117,7 +117,7 @@
                 <ul class="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-400">
                     <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Hari dihitung masuk jika absen masuk dan absen pulang sama-sama ada.</li>
                     <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Skema bulanan mengabaikan jumlah hari; skema mingguan memakai (hari masuk ÷ 4); skema harian memakai hari masuk.</li>
-                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Lembur wajib diajukan dan disetujui admin. Hitungannya dibatasi jam yang disetujui.</li>
+                    <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Lembur wajib diajukan dan disetujui admin. Rekap lembur memakai jam yang disetujui.</li>
                     <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Lembur mulai dihitung saat jam kerja normal ({{ $setting->work_hours_per_day }} jam) terpenuhi sejak absen masuk, sama untuk hari kerja maupun hari Minggu.</li>
                     <li class="flex gap-2"><x-icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> Waktu persetujuan admin tidak menggeser awal lembur; batas akhirnya tetap mengikuti jam yang disetujui.</li>
                 </ul>

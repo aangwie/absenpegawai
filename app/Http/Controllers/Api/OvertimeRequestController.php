@@ -185,7 +185,8 @@ class OvertimeRequestController extends Controller
     }
 
     /**
-     * Akhiri sesi lembur lebih awal dengan foto bukti dari kamera.
+     * Akhiri sesi lembur lebih awal dengan foto bukti dari kamera. Rekap
+     * lembur tetap memakai jam yang disetujui admin.
      */
     public function finish(Request $request, OvertimeRequest $overtimeRequest): JsonResponse
     {
@@ -242,7 +243,7 @@ class OvertimeRequestController extends Controller
 
         return response()->json([
             'message' => sprintf(
-                'Lembur diakhiri pukul %s. Durasi lembur tercatat %s.',
+                'Lembur diakhiri pukul %s. Rekap lembur %s sesuai jam yang disetujui admin.',
                 $overtimeRequest->overtime_ended_at?->format('H:i') ?? $endedAt->format('H:i'),
                 duration_label($overtimeRequest->paidOvertimeMinutes())
             ),

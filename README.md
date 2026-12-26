@@ -16,7 +16,7 @@ Aplikasi absensi pegawai berbasis **Laravel 12**, **Tailwind CSS v4**, dan pola 
 - **Hari Minggu kini tetap bisa absen** seperti hari biasa tanpa perlu pengajuan lembur lebih dulu.
 - **Menu Ijin** untuk mengajukan ijin, sakit, atau cuti beserta rentang tanggal dan keterangan; pengajuan harus disetujui admin dan hari yang disetujui ditandai pada dashboard.
 - Setelah pengajuan lembur disetujui, halaman **Lembur** menampilkan **hitung mundur** sesi lembur (langsung berjalan tanpa perlu memuat ulang halaman) beserta tombol **Akhiri Lembur**.
-- Mengakhiri lembur wajib menyertakan **foto bukti dari kamera**. Sesi berhenti otomatis saat batas waktu habis, dan durasi yang dibayar mengikuti waktu lembur benar-benar diakhiri.
+- Mengakhiri lembur wajib menyertakan **foto bukti dari kamera**. Lembur mulai dihitung setelah jam pulang yang ditetapkan, dan rekap lembur selalu memakai **jam yang disetujui admin** meskipun sesi diakhiri lebih awal.
 - Selama sesi lembur berjalan, tersedia form **Ambil Bukti Proses Lembur** untuk memotret kondisi pekerjaan langsung dari kamera perangkat (bisa berkali-kali) sebagai bukti proses.
 - Tombol **Kirim Pengajuan** dinonaktifkan selama masih ada lembur yang belum diselesaikan, sehingga pengajuan baru tidak bisa dikirim.
 - Melihat tarif gaji dan tarif lembur yang berlaku untuk dirinya.
@@ -95,12 +95,12 @@ Semua dropdown memakai komponen `<x-searchable-select>`: tombol dropdown dengan 
 | Gaji pokok bulanan | `monthly_rate` (jumlah hari diabaikan) |
 | Gaji pokok mingguan | `(jumlah hari masuk / 4) × weekly_rate` |
 | Gaji pokok harian | `jumlah hari masuk × daily_rate` |
-| Lembur | `min(durasi sesi lembur, approved_hours × 60) / 60 × upah lembur per jam` |
+| Lembur | `approved_hours × upah lembur per jam` (hanya untuk pengajuan disetujui) |
 | Total | gaji pokok + upah lembur |
 
-Lembur hanya dihitung jika pengajuan pegawai sudah disetujui admin. Admin menentukan batas jam lembur (`approved_hours`); kelebihan jam setelah batas tersebut tidak dihitung. Jendela absen pulang dan awal sesi lembur terbuka setelah jam kerja normal pegawai (`work_hours_per_day`, default 8 jam) terpenuhi sejak absen masuk — misalnya masuk 06:00 → jendela pulang/lembur terbuka 14:00. Waktu persetujuan admin (sebelum maupun sesudah jendela terbuka) tidak menggeser awal lembur, dan aturan ini **berlaku sama untuk hari kerja maupun hari Minggu**.
+Lembur hanya dihitung jika pengajuan pegawai sudah disetujui admin. Admin menentukan jam lembur yang disetujui (`approved_hours`). Rekap gaji selalu memakai jam yang disetujui admin, meskipun sesi diakhiri lebih awal — misalnya disetujui 3 jam lalu diakhiri setelah 1 jam, rekap tetap 3 jam. Jendela absen pulang dan awal sesi lembur terbuka setelah jam kerja normal pegawai (`work_hours_per_day`, default 8 jam) terpenuhi sejak absen masuk — misalnya masuk 07:00 → lembur mulai 15:00. Waktu persetujuan admin (sebelum maupun sesudah jendela terbuka) tidak menggeser awal lembur, dan aturan ini **berlaku sama untuk hari kerja maupun hari Minggu**.
 
-Selama sesi berjalan, halaman **Lembur** pegawai menampilkan hitung mundur sisa waktu dan tombol **Akhiri Lembur**. Sesi berakhir pada waktu paling awal dari: tombol “Akhiri Lembur” ditekan, batas waktu (`approved_hours`) tercapai (otomatis), atau pegawai absen pulang. Upah lembur dihitung dari durasi sebenarnya tersebut, misalnya disetujui 5 jam tetapi diakhiri setelah 4 jam → dibayar 4 jam.
+Selama sesi berjalan, halaman **Lembur** pegawai menampilkan hitung mundur sisa waktu dan tombol **Akhiri Lembur**. Sesi berakhir pada waktu paling awal dari: tombol “Akhiri Lembur” ditekan, batas waktu (`approved_hours`) tercapai (otomatis), atau pegawai absen pulang. Durasi sesi dipakai untuk hitung mundur dan bukti proses, sedangkan rekap gaji tetap memakai jam yang disetujui admin.
 
 Admin juga dapat mengatur rentang jam absen masuk dan batas akhir absen pulang (default 23:59) pada halaman **Pengaturan**. Jendela absen pulang terbuka otomatis setelah jam kerja normal masing-masing pegawai terpenuhi sejak absen masuk dan tetap tertutup setelah batas akhir. Absensi yang belum memiliki jam pulang belum dihitung pada rekap gaji.
 
@@ -287,7 +287,7 @@ pengajuan dari web.
 
 **Unduh APK:** <https://github.com/aangwie/absenpegawai/releases/latest/download/absen-pegawai.apk>
 
-**Versi:** `V26.12.4` (versionCode `261204`). APK dibangun dengan
+**Versi:** `V26.12.5` (versionCode `261205`). APK dibangun dengan
 `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=./debug-info`
 sehingga ukuran berkas lebih kecil dan nama kelas/fungsi Dart tersamarkan
 (melindungi kode dari *reverse-engineering*); hanya dua arsitektur ARM yang
@@ -300,7 +300,7 @@ didukung:
 | `absen-pegawai-armeabi-v7a.apk` | ponsel 32-bit lama |
 
 Aplikasi mengirim header `X-App-Version-Code` pada setiap permintaan API.
-Server menolak aplikasi dengan versionCode di bawah `261204` menggunakan HTTP
+Server menolak aplikasi dengan versionCode di bawah `261205` menggunakan HTTP
 426 beserta tautan unduhan APK terbaru, dan aplikasi menampilkan layar wajib
 perbarui dengan tombol unduhan `arm64-v8a` serta `armeabi-v7a`. Dashboard admin
 dan pegawai juga menampilkan tautan unduhan kedua APK tersebut.

@@ -202,8 +202,8 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
           title: 'Foto Bukti Lembur',
           instruction:
               'Ambil foto bukti pekerjaan lembur sebelum mengakhiri sesi. '
-              'Durasi lembur dihitung sampai waktu ini dan lokasi foto '
-              'ikut tersimpan.',
+              'Rekap lembur tetap sebesar jam yang disetujui admin meskipun '
+              'sesi diakhiri lebih awal, dan lokasi foto ikut tersimpan.',
           preferredCameraDevice: CameraDevice.rear,
           geofence: _geofence,
         ),
@@ -468,10 +468,10 @@ class _OvertimeCardState extends State<_OvertimeCard> {
             'Tekan "Akhiri Lembur" bila sudah selesai.';
       case OvertimeSession.ended:
         return 'Lembur diakhiri pukul ${request.overtimeEndedTime ?? '--:--'}. '
-            'Durasi dibayar ${request.paidLabel}.';
+            'Rekap lembur ${request.paidLabel} sesuai jam yang disetujui admin.';
       case OvertimeSession.expired:
         return 'Waktu lembur berakhir otomatis. '
-            'Durasi dibayar ${request.paidLabel}.';
+            'Rekap lembur ${request.paidLabel} sesuai jam yang disetujui admin.';
       default:
         return '';
     }
@@ -889,10 +889,9 @@ class _OvertimeFormSheetState extends State<_OvertimeFormSheet> {
             const SizedBox(height: 4),
             Text(
               'Pengajuan akan direview admin. Lembur mulai dihitung setelah '
-              'jam kerja normal (sejak absen masuk) terpenuhi, berlaku sama '
-              'untuk hari kerja maupun Minggu, dan maksimal sebesar jam yang '
-              'disetujui admin. Sesi berakhir otomatis saat batas waktu atau '
-              'saat absen pulang.',
+              'jam pulang (jam masuk + jam kerja normal), berlaku sama untuk '
+              'hari kerja maupun Minggu. Rekap lembur selalu memakai jam yang '
+              'disetujui admin meskipun sesi diakhiri lebih awal.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

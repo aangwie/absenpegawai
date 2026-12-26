@@ -90,15 +90,15 @@ jobs:
           tag_name: android-latest
           name: Absen Pegawai (Android)
           body: |
-            **Absen Pegawai V26.12.4** (versionCode 261204)
+            **Absen Pegawai V26.12.5** (versionCode 261205)
 
             APK terbaru, dibangun otomatis dari commit ${{ github.sha }}.
 
             Pembaruan:
-            - Pengingat "30 menit lagi waktunya absen pulang" 7,5 jam setelah absen masuk (notifikasi lokal Android + push FCM + WhatsApp).
-            - Pengingat "Waktunya absen pulang" 8 jam setelah absen masuk bila pegawai belum absen pulang (notifikasi lokal Android + push FCM + WhatsApp).
-            - Channel notifikasi absensi dibuat lebih awal agar push FCM absensi tampil pada channel yang benar.
-            - Versi di bawah V26.12.4 ditolak server dan wajib diperbarui.
+            - Lembur mulai dihitung setelah jam pulang yang ditetapkan (jam masuk + jam kerja normal), lalu berjalan sampai selesai, batas waktu, atau tombol "Akhiri Lembur" ditekan.
+            - Rekap lembur selalu memakai jam yang disetujui admin meskipun sesi diakhiri lebih awal (disetujui 3 jam, selesai 1 jam → rekap tetap 3 jam).
+            - Keterangan aturan lembur di halaman Lembur dan Beranda diperbarui agar sesuai aturan rekap baru.
+            - Versi di bawah V26.12.5 ditolak server dan wajib diperbarui.
 
             Server API: https://absensipegawai.medianetkom.net/api
 

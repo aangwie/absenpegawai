@@ -113,7 +113,7 @@ document.querySelectorAll('[data-overtime-timer]').forEach((panel) => {
         }
 
         if (status) {
-            status.textContent = `Waktu lembur berakhir otomatis pukul ${formatTime(deadline)}. Durasi dibayar ${approvedLabel}.`;
+            status.textContent = `Waktu lembur berakhir otomatis pukul ${formatTime(deadline)}. Rekap lembur ${approvedLabel} sesuai jam yang disetujui admin.`;
         }
 
         setProgress(approvedMinutes);

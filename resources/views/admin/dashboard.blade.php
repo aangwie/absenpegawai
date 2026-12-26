@@ -72,7 +72,7 @@
                     @if ($pendingRequestCount > 0)
                         Menampilkan {{ min(5, $pendingRequestCount) }} pengajuan terbaru dari {{ $pendingRequestCount }} pengajuan menunggu.
                     @else
-                        Setujui agar pegawai bisa melaksanakan lembur sesuai batas jam.
+                        Setujui agar pegawai bisa melaksanakan lembur sesuai jam yang disetujui.
                     @endif
                 </p>
             </div>
@@ -250,7 +250,7 @@
             </div>
             <div class="mt-4 rounded-xl bg-brand-700 p-3 text-xs text-brand-100">
                 <p class="font-semibold text-white">Aturan penggajian</p>
-                <p class="mt-1">Gaji pokok bisa diatur per bulan, per minggu, atau per hari. Upah lembur dibayar per jam hanya untuk pengajuan yang disetujui admin, maksimal sesuai batas jam yang disetujui.</p>
+                <p class="mt-1">Gaji pokok bisa diatur per bulan, per minggu, atau per hari. Upah lembur dibayar per jam hanya untuk pengajuan yang disetujui admin, sebesar jam yang disetujui.</p>
             </div>
         </div>
     </div>

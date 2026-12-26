@@ -75,10 +75,12 @@ Accept: application/json
 - **Area absensi (geofence)** — bila diaktifkan admin (radius maks 30 km),
   server menolak absensi di luar radius (HTTP 422). Respons `/api/dashboard`
   & `/api/overtime` menyertakan objek `geofence`.
-- **Lembur** hanya dibayar jika pengajuan disetujui admin; durasi mengikuti
-  sesi sebenarnya. Sesi mulai saat jendela pulang terbuka (setelah
-  `work_hours_per_day` jam sejak absen masuk), berakhir otomatis saat batas
-  waktu (`approved_hours`), tombol "Akhiri Lembur", atau absen pulang.
+- **Lembur** hanya dihitung jika pengajuan disetujui admin. Lembur mulai
+  dihitung setelah jam pulang yang ditetapkan (setelah `work_hours_per_day`
+  jam sejak absen masuk, misalnya masuk 07:00 → mulai 15:00), berakhir saat
+  batas waktu (`approved_hours`), tombol "Akhiri Lembur", atau absen pulang.
+  Rekap lembur (`overtime_minutes`, `paid_minutes`) selalu memakai jam yang
+  disetujui admin meskipun sesi diakhiri lebih awal.
   Status sesi: `inactive`, `waiting`, `running`, `ended`, `expired`.
 - Absen pulang otomatis mengakhiri sesi lembur hari itu.
 - **Ijin/sakit/cuti** diajukan pegawai dan harus disetujui admin. Pengajuan

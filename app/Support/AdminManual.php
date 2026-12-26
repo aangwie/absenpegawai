@@ -37,7 +37,7 @@ class AdminManual
                     ],
                     'notes' => [
                         'Angka pada kartu dan balon notifikasi mengikuti data terbaru; muat ulang halaman setelah menyetujui lembur atau menambah pegawai.',
-                        'Batas jam lembur wajib diisi saat menyetujui pengajuan, baik dari kartu dashboard maupun dari modal.',
+                        'Jam lembur wajib diisi saat menyetujui pengajuan, baik dari kartu dashboard maupun dari modal, dan menjadi acuan rekap lembur.',
                     ],
                     'related' => [
                         ['slug' => 'pegawai', 'label' => 'Data Pegawai', 'description' => 'Jumlah pegawai aktif dihitung dari akun pegawai berstatus aktif di menu ini.'],
@@ -95,7 +95,7 @@ class AdminManual
                     'related' => [
                         ['slug' => 'pengaturan', 'label' => 'Pengaturan', 'description' => 'Jam absen masuk, batas akhir absen pulang, dan area geofence yang membatasi absensi diatur di menu ini.'],
                         ['slug' => 'portal-absensi', 'label' => 'Absensi (Portal Pegawai)', 'description' => 'Seluruh catatan di halaman ini berasal dari absensi yang dilakukan pegawai.'],
-                        ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Tambahan jam lembur pada tabel mengikuti batas jam yang disetujui di Persetujuan Lembur.'],
+                        ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Tambahan jam lembur pada tabel mengikuti jam yang disetujui di Persetujuan Lembur.'],
                         ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Hari dihitung masuk pada rekap gaji hanya jika absen masuk dan pulang sama-sama tercatat.'],
                     ],
                 ],
@@ -105,17 +105,17 @@ class AdminManual
                     'icon' => 'calendar',
                     'tone' => 'card-soft-amber',
                     'route' => 'admin.lembur.index',
-                    'summary' => 'Memeriksa pengajuan lembur pegawai, menyetujui dengan batas jam tertentu, menolak, mengubah, atau menghapus pengajuan.',
+                    'summary' => 'Memeriksa pengajuan lembur pegawai, menyetujui dengan jam lembur tertentu, menolak, mengubah, atau menghapus pengajuan.',
                     'functions' => [
                         ['title' => 'Tab status', 'description' => 'Kelompokkan pengajuan berdasarkan status: Menunggu, Disetujui, Ditolak, atau Semua, lengkap dengan jumlahnya.'],
-                        ['title' => 'Setujui lembur', 'description' => 'Tentukan batas jam lembur (0,5 sampai 24 jam) dan catatan admin. Hanya lembur yang disetujui yang dihitung sebagai upah lembur.'],
+                        ['title' => 'Setujui lembur', 'description' => 'Tentukan jam lembur (0,5 sampai 24 jam) dan catatan admin. Hanya lembur yang disetujui yang dihitung sebagai upah lembur sebesar jam yang disetujui.'],
                         ['title' => 'Tolak lembur', 'description' => 'Tandai pengajuan ditolak disertai catatan admin sebagai alasan.'],
                         ['title' => 'Ubah pengajuan', 'description' => 'Perbaiki tanggal, alasan, batas jam, atau catatan admin untuk pengajuan yang sudah ada.'],
                         ['title' => 'Hapus pengajuan', 'description' => 'Menghapus pengajuan lembur secara permanen; riwayat di halaman pegawai ikut terhapus.'],
                     ],
                     'notes' => [
                         'Notifikasi pengajuan baru dikirim ke nomor penerima WhatsApp admin yang diatur di menu User.',
-                        'Kelebihan jam dari batas yang disetujui tidak dihitung sebagai lembur.',
+                        'Rekap lembur selalu memakai jam yang disetujui admin meskipun sesi diakhiri lebih awal.',
                     ],
                     'related' => [
                         ['slug' => 'portal-lembur', 'label' => 'Lembur (Portal Pegawai)', 'description' => 'Pengajuan berasal dari portal pegawai; pegawai juga mengakhiri sesi lembur dan mengirim foto bukti di sana.'],
@@ -163,7 +163,7 @@ class AdminManual
                     ],
                     'notes' => [
                         'Hari dihitung masuk bila absen masuk dan absen pulang sama-sama ada.',
-                        'Upah lembur dihitung per jam hanya untuk pengajuan yang disetujui admin, maksimal sesuai batas jam yang disetujui.',
+                        'Upah lembur dihitung per jam hanya untuk pengajuan yang disetujui admin, sebesar jam yang disetujui.',
                     ],
                     'related' => [
                         ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Nilai yang disimpan di sini dipakai untuk menghitung gaji pokok dan upah lembur pada rekap gaji.'],
@@ -190,7 +190,7 @@ class AdminManual
                     'related' => [
                         ['slug' => 'gaji', 'label' => 'Pengaturan Gaji', 'description' => 'Skema gaji pokok, upah lembur per jam, dan batas jam berasal dari Pengaturan Gaji.'],
                         ['slug' => 'absensi', 'label' => 'Monitoring Absensi', 'description' => 'Hari masuk dihitung dari catatan absensi yang memiliki jam masuk dan pulang.'],
-                        ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Jam lembur hanya diambil dari pengajuan berstatus Disetujui dan dibatasi jam yang disetujui.'],
+                        ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Jam lembur diambil dari pengajuan berstatus Disetujui sebesar jam yang disetujui.'],
                         ['slug' => 'izin', 'label' => 'Persetujuan Ijin', 'description' => 'Hari yang tercatat ijin tidak dihitung sebagai hari masuk.'],
                     ],
                 ],
@@ -355,7 +355,7 @@ class AdminManual
                     'related' => [
                         ['slug' => 'pengaturan', 'label' => 'Pengaturan', 'description' => 'Jam absen masuk, batas akhir pulang, dan area geofence diatur admin di menu Pengaturan.'],
                         ['slug' => 'absensi', 'label' => 'Monitoring Absensi', 'description' => 'Setiap absen masuk/pulang langsung tercatat di Monitoring Absensi milik admin.'],
-                        ['slug' => 'portal-lembur', 'label' => 'Lembur (Portal Pegawai)', 'description' => 'Lembur dihitung setelah batas jam kerja normal dan hanya bila pengajuannya disetujui admin.'],
+                        ['slug' => 'portal-lembur', 'label' => 'Lembur (Portal Pegawai)', 'description' => 'Lembur dihitung mulai setelah jam pulang (jam masuk + jam kerja normal) dan hanya bila pengajuannya disetujui admin.'],
                         ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Hari dengan absen masuk dan pulang lengkap dihitung sebagai hari masuk pada rekap gaji.'],
                     ],
                 ],
@@ -367,17 +367,17 @@ class AdminManual
                     'summary' => 'Tempat pegawai mengajukan lembur, mengakhiri sesi lembur, dan mengirim foto bukti pekerjaan.',
                     'functions' => [
                         ['title' => 'Ajukan lembur', 'description' => 'Pilih tanggal dan tulis alasan (minimal 10 karakter). Satu pegawai hanya boleh memiliki satu pengajuan lembur aktif.'],
-                        ['title' => 'Akhiri lembur', 'description' => 'Saat pekerjaan selesai, tekan Akhiri Lembur dan ambil foto bukti dari kamera. Durasi dihitung sampai waktu ini, maksimal sebesar jam yang disetujui.'],
+                        ['title' => 'Akhiri lembur', 'description' => 'Saat pekerjaan selesai, tekan Akhiri Lembur dan ambil foto bukti dari kamera. Sesi diakhiri, tetapi rekap lembur tetap sebesar jam yang disetujui admin.'],
                         ['title' => 'Kirim foto bukti', 'description' => 'Foto bukti dapat dikirim selama sesi lembur masih berjalan.'],
                         ['title' => 'Hapus pengajuan', 'description' => 'Pengajuan yang belum diproses dapat dihapus sendiri oleh pegawai.'],
                     ],
                     'notes' => [
-                        'Lembur tanpa persetujuan admin tidak dihitung; kelebihan jam dari batas yang disetujui juga tidak dihitung.',
+                        'Lembur tanpa persetujuan admin tidak dihitung; lembur yang disetujui masuk rekap sebesar jam yang disetujui admin.',
                     ],
                     'related' => [
-                        ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Admin menyetujui pengajuan beserta batas jam melalui menu Persetujuan Lembur.'],
-                        ['slug' => 'portal-absensi', 'label' => 'Absensi (Portal Pegawai)', 'description' => 'Lembur baru dihitung setelah batas jam kerja normal dari absensi.'],
-                        ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Jam lembur yang disetujui dan diselesaikan menjadi upah lembur di rekap gaji.'],
+                        ['slug' => 'lembur', 'label' => 'Persetujuan Lembur', 'description' => 'Admin menyetujui pengajuan beserta jam lembur melalui menu Persetujuan Lembur.'],
+                        ['slug' => 'portal-absensi', 'label' => 'Absensi (Portal Pegawai)', 'description' => 'Lembur mulai dihitung setelah jam pulang (jam masuk + jam kerja normal) dari absensi.'],
+                        ['slug' => 'payroll', 'label' => 'Rekap Gaji', 'description' => 'Jam yang disetujui admin menjadi upah lembur di rekap gaji meskipun sesi diakhiri lebih awal.'],
                         ['slug' => 'user', 'label' => 'User', 'description' => 'Notifikasi pengajuan dikirim ke nomor penerima WhatsApp admin.'],
                     ],
                 ],

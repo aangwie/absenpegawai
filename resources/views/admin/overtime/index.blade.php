@@ -14,7 +14,7 @@
 
     <div>
         <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Persetujuan lembur</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Semua lembur, termasuk masuk di hari Minggu, harus disetujui admin. Tentukan batas jam lembur saat menyetujui.</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Semua lembur, termasuk masuk di hari Minggu, harus disetujui admin. Jam yang disetujui saat menyetujui menjadi acuan rekap lembur.</p>
     </div>
 
     <div class="no-scrollbar flex gap-2 overflow-x-auto">
@@ -89,7 +89,7 @@
                                         </p>
                                         @if (in_array($adminSessionState, ['ended', 'expired'], true))
                                             <p class="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                                                Terpakai {{ duration_label($overtimeRequest->paidOvertimeMinutes()) }}
+                                                Rekap {{ duration_label($overtimeRequest->paidOvertimeMinutes()) }}
                                                 (selesai {{ $adminSessionEnd?->format('H:i') }})
                                             </p>
                                         @endif

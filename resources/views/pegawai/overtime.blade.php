@@ -9,7 +9,7 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Ajukan lembur</h2>
-                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Semua lembur harus diajukan lebih dulu. Admin akan menentukan batas jam lembur yang disetujui.</p>
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Semua lembur harus diajukan lebih dulu. Admin menentukan jam lembur yang disetujui, dan jam tersebut yang dipakai untuk rekap.</p>
                     </div>
                     <span class="stat-icon bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-icon name="sun" /></span>
                 </div>
@@ -34,7 +34,7 @@
                     <div>
                         <label for="requested_date" class="label">Tanggal lembur</label>
                         <input id="requested_date" name="requested_date" type="date" class="input" value="{{ old('requested_date', $defaultDate->toDateString()) }}" min="{{ now()->toDateString() }}" required @disabled($activeRequest !== null)>
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Lembur mulai dihitung saat jam kerja normal ({{ $setting->work_hours_per_day }} jam sejak absen masuk) terpenuhi dan berlaku sama untuk hari kerja maupun hari Minggu.</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Lembur mulai dihitung setelah jam pulang, yaitu {{ $setting->work_hours_per_day }} jam setelah absen masuk (contoh masuk 07:00 → lembur mulai 15:00). Berlaku sama untuk hari kerja maupun hari Minggu.</p>
                     </div>
 
                     <div>
@@ -138,10 +138,10 @@
                                                             Lembur berjalan sampai pukul {{ $sessionDeadline?->format('H:i') }}. Tekan "Akhiri Lembur" bila sudah selesai.
                                                             @break
                                                         @case('ended')
-                                                            Lembur diakhiri pukul {{ $sessionEnd?->format('H:i') }}. Durasi dibayar {{ duration_label($paidMinutes) }}.
+                                                            Lembur diakhiri pukul {{ $sessionEnd?->format('H:i') }}. Rekap lembur {{ duration_label($paidMinutes) }} sesuai jam yang disetujui admin.
                                                             @break
                                                         @case('expired')
-                                                            Waktu lembur berakhir otomatis pukul {{ $sessionDeadline?->format('H:i') }}. Durasi dibayar {{ duration_label($paidMinutes) }}.
+                                                            Waktu lembur berakhir otomatis pukul {{ $sessionDeadline?->format('H:i') }}. Rekap lembur {{ duration_label($paidMinutes) }} sesuai jam yang disetujui admin.
                                                             @break
                                                     @endswitch
                                                 </p>
@@ -151,6 +151,14 @@
                                                     {{ $sessionState === 'running' ? 'Lembur berjalan' : 'Menunggu dimulai' }}
                                                 </span>
                                             @endif
+                                        </div>
+                                        <div class="mt-2 flex flex-wrap gap-1.5">
+                                            <span class="rounded-full bg-white/70 dark:bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
+                                                Jam disetujui: {{ $request->approvedHoursLabel() }}
+                                            </span>
+                                            <span class="rounded-full bg-white/70 dark:bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
+                                                Rekap lembur: {{ duration_label($paidMinutes) }}
+                                            </span>
                                         </div>
                                         <div class="mt-3">
                                             <div class="flex items-center justify-between text-[11px] font-medium text-amber-800 dark:text-amber-200">
@@ -214,7 +222,7 @@
                                                     @csrf
 
                                                     <p class="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                                                        Ambil foto bukti lembur lewat kamera, lalu kirim. Durasi lembur dihitung sampai waktu pengiriman.
+                                                        Ambil foto bukti lembur lewat kamera, lalu kirim. Sesi diakhiri sekarang, tetapi rekap tetap dihitung {{ $request->approvedHoursLabel() }} sesuai jam yang disetujui admin.
                                                     </p>
 
                                                     @include('pegawai.partials.photo-field', [
@@ -313,16 +321,16 @@
                 <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Cara kerja lembur</h3>
                 <ol class="mt-3 space-y-3 text-sm text-slate-600 dark:text-slate-400">
                     <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">1</span> Pilih tanggal lembur dan tulis alasannya.</li>
-                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">2</span> Admin menyetujui sekaligus menentukan batas jam lembur.</li>
-                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">3</span> Setelah disetujui, lakukan absen masuk dan pulang seperti biasa.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">2</span> Admin menyetujui sekaligus menentukan jam lembur yang dipakai untuk rekap.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">3</span> Setelah disetujui, lakukan absen masuk dan pulang seperti biasa. Lembur mulai dihitung setelah jam pulang yang ditetapkan.</li>
                     <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">4</span> Saat pekerjaan selesai, tekan <strong>Akhiri Lembur</strong> dan ambil foto bukti lewat kamera.</li>
-                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">5</span> Durasi lembur dihitung sampai waktu lembur diakhiri, maksimal sebesar jam yang disetujui.</li>
+                    <li class="flex gap-3"><span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 text-xs font-bold text-brand-700 dark:text-brand-300">5</span> Rekap lembur selalu memakai jam yang disetujui admin, meskipun sesi diakhiri lebih awal.</li>
                 </ol>
             </div>
 
             <div class="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
                 <p class="flex items-center gap-1.5 font-semibold"><x-icon name="warning" class="size-4" /> Perhatian</p>
-                <p class="mt-1">Lembur tanpa persetujuan admin tidak dihitung. Kelebihan jam dari batas yang disetujui juga tidak dihitung.</p>
+                <p class="mt-1">Lembur tanpa persetujuan admin tidak dihitung. Lembur yang disetujui dihitung pada rekap sebesar jam yang disetujui admin.</p>
             </div>
         </div>
 

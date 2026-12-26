@@ -549,9 +549,8 @@ class _AttendanceCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Hari Minggu diperlakukan sama seperti hari kerja lain: '
-                    'absen seperti biasa, lembur mulai saat jendela pulang '
-                    'terbuka setelah jam kerja normal (wajib disetujui admin). '
-                    'Bila libur, ajukan Ijin.',
+                    'absen seperti biasa, lembur mulai dihitung setelah jam '
+                    'pulang (wajib disetujui admin). Bila libur, ajukan Ijin.',
                     style: theme.textTheme.bodySmall?.copyWith(color: accent),
                   ),
                 ),
@@ -906,9 +905,9 @@ class _OvertimeTodayCardState extends State<_OvertimeTodayCard> {
             ? 'Menunggu dimulai • sisa ${countdownLabel(_remainingSeconds)}'
             : 'Menunggu absen masuk';
       case OvertimeSession.ended:
-        return 'Sesi lembur selesai • dibayar ${request.paidLabel}';
+        return 'Sesi lembur selesai • rekap ${request.paidLabel}';
       case OvertimeSession.expired:
-        return 'Waktu lembur habis • dibayar ${request.paidLabel}';
+        return 'Waktu lembur habis • rekap ${request.paidLabel}';
       default:
         return request.statusLabel;
     }
